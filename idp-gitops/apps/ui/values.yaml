@@ -5,7 +5,7 @@ image:
   tag: "f474fb2"
 resources:
   requests:
-    cpu: 256m
+    cpu: 100m
     memory: 512Mi
   limits:
     cpu: 512m
@@ -36,6 +36,6 @@ env:
 # nếu hết chỗ thì CA thêm node.
 hpa:
   enabled: true
-  minReplicas: 2
+  minReplicas: 1
   maxReplicas: 6
   targetCPUUtilizationPercentage: 60

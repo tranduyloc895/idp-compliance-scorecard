@@ -37,25 +37,48 @@ if cluster_exists; then
   kc get pvc -A --no-headers 2>/dev/null | tee "$EVIDENCE_DIR/pvc-before.txt" || true
 
   if [ "$DRY_RUN" != "1" ]; then
-    # Chặn selfHeal tạo lại trong lúc xoá: xoá root trước (cascade nhờ finalizer).
-    log "1. delete Application root (cascade)"
-    kc -n argocd delete applications.argoproj.io root --wait=false --ignore-not-found
-    # Child app cũng có finalizer -> Argo CD xoá resource của chúng.
-    kc -n argocd delete applications.argoproj.io --all --wait=false --ignore-not-found || true
+    # Lab 2026-11-16: xoá root + child cùng lúc thì child hết sau ~3 phút nhưng root
+    # kẹt tới hết WAIT_TIMEOUT (đang có sync operation chờ app khác Healthy).
+    # Thứ tự mới: tắt auto-sync + huỷ operation của root (để root không tạo lại
+    # child) -> xoá child (cascade) -> xoá root (chỉ quản lý Application, timeout ngắn).
+    log "1a. root: tắt auto-sync, huỷ operation đang chạy"
+    kc -n argocd patch applications.argoproj.io root --type merge -p '{"spec":{"syncPolicy":null}}' 2>/dev/null || true
+    kc -n argocd patch applications.argoproj.io root --type json -p '[{"op":"remove","path":"/operation"}]' 2>/dev/null || true
 
+    remove_finalizers() { # remove_finalizers <application name>...
+      for a in "$@"; do
+        kc -n argocd patch applications.argoproj.io "$a" --type merge -p '{"metadata":{"finalizers":null}}' || true
+      done
+    }
+    children() { kc -n argocd get applications.argoproj.io --no-headers -o custom-columns=N:.metadata.name 2>/dev/null | grep -vx root || true; }
+
+    log "1b. xoá child Application (cascade nhờ finalizer)"
+    for a in $(children); do
+      kc -n argocd delete applications.argoproj.io "$a" --wait=false --ignore-not-found || true
+    done
     deadline=$(( $(date +%s) + WAIT_TIMEOUT ))
     while :; do
-      n=$(kc -n argocd get applications.argoproj.io --no-headers 2>/dev/null | grep -c . || true)
-      log "   Applications còn lại: $n"
+      left="$(children)"; n=$(printf '%s' "$left" | grep -c . || true)
+      log "   Applications còn lại (không tính root): $n"
       [ "$n" -eq 0 ] && break
       if [ "$(date +%s)" -gt "$deadline" ]; then
-        warn "Timeout chờ Application bị xoá; gỡ finalizer để tiếp tục (resource sẽ dọn ở bước 2)"
-        for a in $(kc -n argocd get applications.argoproj.io -o name 2>/dev/null); do
-          kc -n argocd patch "$a" --type merge -p '{"metadata":{"finalizers":null}}' || true
-        done
+        warn "Timeout chờ child Application bị xoá: $(echo $left); gỡ finalizer (resource sẽ dọn ở bước 2)"
+        remove_finalizers $left
         break
       fi
       sleep 15
+    done
+
+    log "1c. xoá root"
+    kc -n argocd delete applications.argoproj.io root --wait=false --ignore-not-found || true
+    deadline=$(( $(date +%s) + ${ROOT_TIMEOUT:-120} ))
+    while kc -n argocd get applications.argoproj.io root >/dev/null 2>&1; do
+      if [ "$(date +%s)" -gt "$deadline" ]; then
+        warn "root chưa xoá sau ${ROOT_TIMEOUT:-120}s; gỡ finalizer (child đã xoá ở 1b)"
+        remove_finalizers root
+        break
+      fi
+      sleep 10
     done
 
     log "2. xoá Service LoadBalancer + PVC còn lại (PVC của StatefulSet không bị cascade)"
@@ -81,8 +104,11 @@ else
 fi
 
 # ── kiểm ELB/EBS còn gắn cluster ─────────────────────────────────────────────
-orphans() { # in ra tài nguyên có thể mồ côi; trả 1 nếu có
-  local found=0 out
+orphans() { # orphans k8s|all — in ra tài nguyên có thể mồ côi; trả 1 nếu có
+  # k8s: chỉ tài nguyên do Kubernetes tạo (ELB, ENI, EBS) — dùng TRƯỚC destroy, khi
+  #      NAT/EIP vẫn do Terraform 01-network quản lý (lab 2026-11-16 báo NAT giả).
+  # all: thêm NAT/EIP — dùng SAU destroy.
+  local scope="${1:-all}" found=0 out
   if [ -n "$vpc_id" ]; then
     out="$(aws elb describe-load-balancers --query "LoadBalancerDescriptions[?VPCId=='$vpc_id'].LoadBalancerName" --output text 2>/dev/null || true)"
     [ -n "$out" ] && { warn "Classic ELB trong VPC: $out"; found=1; }
@@ -98,6 +124,7 @@ orphans() { # in ra tài nguyên có thể mồ côi; trả 1 nếu có
   out="$(aws ec2 describe-volumes --filters Name=tag-key,Values="kubernetes.io/cluster/$CLUSTER_NAME" Name=status,Values=available \
     --query 'Volumes[].VolumeId' --output text 2>/dev/null || true)"
   [ -n "$out" ] && { warn "EBS volume tag cluster chưa gắn: $out"; found=1; }
+  [ "$scope" = "k8s" ] && return $found
   local nat_filter=(Name=tag:Project,Values=idp-compliance-scorecard)
   [ -n "$vpc_id" ] && nat_filter=(Name=vpc-id,Values="$vpc_id")
   out="$(aws ec2 describe-nat-gateways --filter Name=state,Values=available,pending "${nat_filter[@]}" \
@@ -110,7 +137,7 @@ orphans() { # in ra tài nguyên có thể mồ côi; trả 1 nếu có
 }
 
 if [ "$DRY_RUN" != "1" ] && cluster_exists; then
-  if ! orphans > "$EVIDENCE_DIR/orphans-before-destroy.txt" 2>&1; then
+  if ! orphans k8s > "$EVIDENCE_DIR/orphans-before-destroy.txt" 2>&1; then
     cat "$EVIDENCE_DIR/orphans-before-destroy.txt" >&2
     warn "Còn LB/EBS gắn cluster trước khi destroy VPC. Terraform có thể kẹt ở subnet/IGW; xoá tay theo danh sách trên nếu cần."
   fi
@@ -126,7 +153,7 @@ timing destroy_network
 
 # ── 4. Kiểm tra mồ côi ──────────────────────────────────────────────────────
 log "4. kiểm tra tài nguyên mồ côi"
-if orphans 2>&1 | tee "$EVIDENCE_DIR/orphans-after.txt"; then
+if orphans all 2>&1 | tee "$EVIDENCE_DIR/orphans-after.txt"; then
   log "Không thấy ELB/EBS/ENI/NAT/EIP mồ côi."
   status=0
 else

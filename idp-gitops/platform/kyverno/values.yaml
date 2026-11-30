@@ -1,7 +1,13 @@
 replicaCount: 1
 
+# Request CPU cỡ lab (2x t3.large; lab 2026-11-16 thiếu CPU request).
 admissionController:
   replicas: 1
+  container:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
 
 backgroundController:
   enabled: true
@@ -10,14 +16,22 @@ backgroundController:
       cpu: 500m
       memory: 512Mi
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 128Mi
 
 reportsController:
   enabled: true   # Generates PolicyReport CRDs — required by Compliance Engine
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
 
 cleanupController:
   enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
 
 features:
   policyExceptions:

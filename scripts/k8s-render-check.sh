@@ -6,7 +6,7 @@
 #   2. kustomize build các thư mục kustomize
 #   3. manifest thuần (databases, namespace, experiments, kube-bench, policies, argocd)
 #   4. helm template chart upstream với values của repo (bắt version chart sai / values lỗi)
-# Tất cả đưa qua kubeconform (K8s 1.31) có CRD schema (Argo CD, Kyverno, Trivy, Prometheus).
+# Tất cả đưa qua kubeconform (K8s 1.35) có CRD schema (Argo CD, Kyverno, Trivy, Prometheus).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,7 +14,7 @@ G="$ROOT/idp-gitops"
 OUT="${OUT_DIR:-$ROOT/.render}"
 # Schema kubeconform (thư viện schema có thể chưa có bản mới nhất) và version
 # truyền cho helm template (= cluster_version trong Terraform) tách riêng.
-K8S_VERSION="${K8S_VERSION:-1.31.0}"
+K8S_VERSION="${K8S_VERSION:-1.35.0}"
 HELM_KUBE_VERSION="${HELM_KUBE_VERSION:-1.35.0}"
 rm -rf "$OUT" && mkdir -p "$OUT/ours" "$OUT/upstream"
 
@@ -98,11 +98,56 @@ for arg in "${KC[@]}"; do [ "$arg" = "-strict" ] || KC_LAX+=("$arg"); done
 "${KC_LAX[@]}" -ignore-missing-schemas "$OUT"/upstream/*.yaml
 
 echo "==> third-party images exist (docker manifest inspect)"
-imgs="$(cat "$OUT"/ours/*.yaml | awk '/^[[:space:]]+image:/ {print $2}' | tr -d '"' | sort -u   | grep -v -e 'ECR_REGISTRY_NOT_SET' -e '^compliance-engine$' -e 'dkr.ecr' || true)"
+# Quét cả chart upstream: lab 2026-11-16 gặp image bitnami/kubectl:1.28.5 (đã bị
+# xoá) trong CronJob của Kyverno 3.2.6 mà bước này không bắt được khi chỉ quét ours/.
+# Chỉ lấy image của container (containers/initContainers/ephemeralContainers) bằng
+# cách đọc YAML có cấu trúc — tránh text trong ConfigMap/policy (vd "!*:latest").
+python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+imgs="$(python3 - "$OUT"/ours/*.yaml "$OUT"/upstream/*.yaml <<'PY' | sort -u | grep -v -e 'ECR_REGISTRY_NOT_SET' -e '^compliance-engine$' -e 'dkr.ecr' || true
+import sys, yaml
+def walk(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in ("containers", "initContainers", "ephemeralContainers") and isinstance(v, list):
+                for c in v:
+                    if isinstance(c, dict) and isinstance(c.get("image"), str):
+                        print(c["image"])
+            walk(v)
+    elif isinstance(o, list):
+        for i in o:
+            walk(i)
+WORKLOADS = {"Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob"}
+OPERATOR_CRS = {"Prometheus", "Alertmanager", "ThanosRuler"}  # image ở spec.image
+for f in sys.argv[1:]:
+    for doc in yaml.safe_load_all(open(f, encoding="utf-8")):
+        if not isinstance(doc, dict):
+            continue
+        if doc.get("kind") in WORKLOADS:
+            walk(doc)
+        elif doc.get("kind") in OPERATOR_CRS and isinstance((doc.get("spec") or {}).get("image"), str):
+            print(doc["spec"]["image"])
+PY
+)"
+image_exists() { # buildx imagetools làm phương án dự phòng: `docker manifest inspect`
+  # báo sai với ecr-public.aws.com (redis của chart argo-cd 10.x) dù manifest tồn tại.
+  docker manifest inspect "$1" >/dev/null 2>&1 || docker buildx imagetools inspect "$1" >/dev/null 2>&1
+}
 missing=0
 for img in $imgs; do
-  if docker manifest inspect "$img" >/dev/null 2>&1; then echo "  ok   $img"; else echo "  MISSING $img"; missing=1; fi
+  # Thử lại có giãn cách: public registry thỉnh thoảng lỗi tạm thời/rate limit
+  # (PR #5: redis trên ecr-public.aws.com MISSING dù 2 run trước và registry API đều OK).
+  ok=0
+  for wait in 0 5 15; do
+    sleep "$wait"
+    if image_exists "$img"; then ok=1; break; fi
+  done
+  if [ "$ok" = 1 ]; then echo "  ok   $img"; else echo "  MISSING $img"; missing=1; fi
 done
 [ "$missing" -eq 0 ] || { echo "FAIL: image tag không tồn tại"; exit 1; }
+
+echo "==> CPU/memory request vs allocatable (node_desired_size x t3.large ~1930m)"
+# argocd-apps chỉ tạo Application (không có pod).
+python3 "$ROOT/scripts/resource-requests.py" "$(tfvar node_desired_size)" "${NODE_ALLOC_CPU_M:-1930}" \
+  "$OUT"/ours/*.yaml $(ls "$OUT"/upstream/*.yaml | grep -v argocd-apps)
 
 echo "k8s-render-check: OK"

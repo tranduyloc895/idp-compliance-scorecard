@@ -20,7 +20,7 @@ env:
   HELM_VERSION: v3.16.3
   KUSTOMIZE_VERSION: v5.5.0
   KUBECONFORM_VERSION: v0.6.7
-  KYVERNO_VERSION: v1.12.5
+  KYVERNO_VERSION: v1.19.2
   PYTHON_VERSION: "3.12"
   NODE_VERSION: "20.18.0"
 
@@ -73,6 +73,8 @@ jobs:
         with:
           name: rendered-manifests
           path: .render/
+          # upload-artifact >= 4.4 bỏ qua thư mục ẩn mặc định -> artifact chưa từng được tạo.
+          include-hidden-files: true
           retention-days: 7
 
   kyverno-policies:

@@ -168,8 +168,8 @@ Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên A
 | Argo CD app `Unknown`: `ComparisonError ... .status.terminatingReplicas: field not declared in schema` | Argo CD chart 5.51.4 (app v2.9) không biết trường Deployment status mới (K8s ≥ 1.33) | Nâng `argocd_chart_version` lên chart 10.x (Argo CD 3.x) — **chưa sửa** |
 | Pod `kyverno-clean-reports`, `kyverno-cleanup-*` `ImagePullBackOff`: `docker.io/bitnami/kubectl:1.28.5: not found` | Chart Kyverno 3.2.6 dùng image bitnami đã bị xoá | Nâng chart Kyverno hoặc override image cleanup — **chưa sửa** |
 | Pod Pending `0/2 nodes are available: 2 Insufficient cpu` (loki, cart, catalog, ui) | Tổng CPU request vượt 2× t3.large dù CPU dùng thật thấp; cluster-autoscaler không scale | Giảm request / tăng node; kiểm log autoscaler — **chưa sửa** |
-| `aws-down`: chờ xoá Application tới hết timeout 900s, rồi `application.argoproj.io/root patched` | `root` chờ child đang xoá, finalizer không kịp gỡ | Script tự gỡ finalizer; tài nguyên vẫn được dọn. Cải tiến: xoá child trước root |
-| `aws-down` cảnh báo `NAT gateway: nat-...` trước khi destroy VPC | Bước kiểm trước destroy tính cả NAT do Terraform quản lý | Bỏ qua: NAT bị destroy cùng `01-network` |
+| `aws-down`: chờ xoá Application tới hết timeout 900s, rồi `application.argoproj.io/root patched` | `root` chờ child đang xoá, finalizer không kịp gỡ | Đã sửa (2026-11-30): tắt auto-sync + huỷ operation của root, xoá child trước, root timeout 120s (`ROOT_TIMEOUT`) |
+| `aws-down` cảnh báo `NAT gateway: nat-...` trước khi destroy VPC | Bước kiểm trước destroy tính cả NAT do Terraform quản lý | Đã sửa (2026-11-30): trước destroy chỉ kiểm ELB/ENI/EBS do Kubernetes tạo |
 
 ## 7. Chi phí (cấu hình thật trong Terraform, us-east-1)
 

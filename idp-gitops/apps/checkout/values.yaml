@@ -5,7 +5,7 @@ image:
   tag: "f474fb2"
 resources:
   requests:
-    cpu: 128m
+    cpu: 64m
     memory: 256Mi
   limits:
     cpu: 256m

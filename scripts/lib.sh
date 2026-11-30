@@ -98,7 +98,14 @@ tf_destroy_or_plan() {
   fi
 }
 
-tf_output() { tf "$1" output -raw "$2" 2>/dev/null; }
+# Chỉ in giá trị khi output tồn tại. State rỗng (sau destroy) -> terraform in khung
+# cảnh báo "╷ ... No outputs found" ra stdout; trước đây bị nhận làm vpc_id.
+tf_output() {
+  local v
+  v="$(tf "$1" output -raw "$2" 2>/dev/null)" || return 1
+  case "$v" in *$'\n'*|*"╷"*|"") return 1 ;; esac
+  printf '%s' "$v"
+}
 
 # ── kubectl ──────────────────────────────────────────────────────────────────
 cluster_exists() {
@@ -164,6 +171,29 @@ evidence_init() { # evidence_init <prefix>
 }
 timing() { # timing <step>
   echo "$1=$(( $(date +%s) - T_START ))s $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$EVIDENCE_DIR/timings.txt"
+}
+
+# Chẩn đoán khi aws-up timeout hoặc smoke fail. Lab 2026-11-16: pod Pending
+# (Insufficient cpu) mà cluster-autoscaler không thêm node, không có log để biết
+# vì sao. Không chứa secret (không dump Secret/env).
+collect_diagnostics() {
+  local d="$EVIDENCE_DIR/diagnostics"; mkdir -p "$d"
+  log "diagnostics -> $d"
+  kc -n argocd get applications.argoproj.io \
+    -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.sync.status}{"\t"}{.status.health.status}{"\t"}{range .status.conditions[*]}{.type}={.message}{" | "}{end}{"\n"}{end}' \
+    > "$d/argocd-apps.tsv" 2>&1 || true
+  kc get nodes -o wide > "$d/nodes.txt" 2>&1 || true
+  kc describe nodes | sed -n '/^Name:/p;/Allocated resources:/,/Events:/p' > "$d/nodes-allocated.txt" 2>&1 || true
+  kc top nodes > "$d/top-nodes.txt" 2>&1 || true
+  kc get pods -A -o wide --no-headers 2>/dev/null | awk '$4!="Running" && $4!="Completed"' > "$d/pods-not-running.txt" || true
+  kc get events -A --field-selector type=Warning --sort-by=.lastTimestamp 2>/dev/null | tail -100 > "$d/events-warning.txt" || true
+  # Cluster autoscaler: log + trạng thái + ASG mà nó phải tìm thấy qua tag.
+  kc -n kube-system logs deploy/cluster-autoscaler-aws-cluster-autoscaler --tail=300 > "$d/cluster-autoscaler.log" 2>&1 || true
+  kc -n kube-system get configmap cluster-autoscaler-status -o jsonpath='{.data.status}' > "$d/cluster-autoscaler-status.txt" 2>&1 || true
+  aws autoscaling describe-auto-scaling-groups \
+    --filters "Name=tag-key,Values=k8s.io/cluster-autoscaler/$CLUSTER_NAME" \
+    --query 'AutoScalingGroups[].{name:AutoScalingGroupName,min:MinSize,max:MaxSize,desired:DesiredCapacity,tags:Tags[].Key}' \
+    --output json > "$d/asg.json" 2>&1 || true
 }
 
 parse_common_flags() {
