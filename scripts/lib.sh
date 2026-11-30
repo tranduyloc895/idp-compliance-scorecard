@@ -98,7 +98,14 @@ tf_destroy_or_plan() {
   fi
 }
 
-tf_output() { tf "$1" output -raw "$2" 2>/dev/null; }
+# Chỉ in giá trị khi output tồn tại. State rỗng (sau destroy) -> terraform in khung
+# cảnh báo "╷ ... No outputs found" ra stdout; trước đây bị nhận làm vpc_id.
+tf_output() {
+  local v
+  v="$(tf "$1" output -raw "$2" 2>/dev/null)" || return 1
+  case "$v" in *$'\n'*|*"╷"*|"") return 1 ;; esac
+  printf '%s' "$v"
+}
 
 # ── kubectl ──────────────────────────────────────────────────────────────────
 cluster_exists() {
