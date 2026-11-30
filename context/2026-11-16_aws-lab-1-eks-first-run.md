@@ -52,7 +52,7 @@ Lần đầu chạy lớp tạo-huỷ trên AWS (account 736508008585, us-east-1
 - Evidence: `docs/evidence/aws/20261116T044004Z-down/` (`aws-down.log`, `apps-before.txt`, `pvc-before.txt`, `orphans-*.txt`, `timings.txt`).
 
 ### Phát hiện thêm khi down
-6. **Không có Service LoadBalancer nào** lúc down: internal CLB `compliance-engine-internal` không được tạo dù app `compliance-engine` Synced/Healthy → cần kiểm kustomization (`service-internal-lb.yaml` có được include?) và annotation cloud provider. (#24 vẫn chưa kiểm chứng.)
+6. **[Đính chính 2026-11-30: SAI — CLB đã được tạo, xem `context/2026-11-30_aws-down-order-clb-correction.md`]** ~~Không có Service LoadBalancer nào~~ lúc down: internal CLB `compliance-engine-internal` không được tạo dù app `compliance-engine` Synced/Healthy → cần kiểm kustomization (`service-internal-lb.yaml` có được include?) và annotation cloud provider. (#24 vẫn chưa kiểm chứng.)
 7. `aws-down.sh`: xoá `root` cascade chờ tới timeout 900s (root Degraded, chờ child đang xoá) → nên xoá child app trước rồi mới xoá root, hoặc giảm timeout cho root.
 8. `aws-down.sh`: kiểm "orphans" **trước** destroy báo NAT gateway (do Terraform quản lý) → báo động giả; chỉ nên kiểm ELB/EBS/ENI do Kubernetes tạo ở bước này.
 
