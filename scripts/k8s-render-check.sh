@@ -100,10 +100,43 @@ for arg in "${KC[@]}"; do [ "$arg" = "-strict" ] || KC_LAX+=("$arg"); done
 echo "==> third-party images exist (docker manifest inspect)"
 # Quét cả chart upstream: lab 2026-11-16 gặp image bitnami/kubectl:1.28.5 (đã bị
 # xoá) trong CronJob của Kyverno 3.2.6 mà bước này không bắt được khi chỉ quét ours/.
-imgs="$(cat "$OUT"/ours/*.yaml "$OUT"/upstream/*.yaml | awk '/^[[:space:]]*(- )?image:[[:space:]]*[^[:space:]]/ {print $NF}' | tr -d "\"'" | sort -u   | grep -v -e 'ECR_REGISTRY_NOT_SET' -e '^compliance-engine$' -e 'dkr.ecr' -e '{{' || true)"
+# Chỉ lấy image của container (containers/initContainers/ephemeralContainers) bằng
+# cách đọc YAML có cấu trúc — tránh text trong ConfigMap/policy (vd "!*:latest").
+python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+imgs="$(python3 - "$OUT"/ours/*.yaml "$OUT"/upstream/*.yaml <<'PY' | sort -u | grep -v -e 'ECR_REGISTRY_NOT_SET' -e '^compliance-engine$' -e 'dkr.ecr' || true
+import sys, yaml
+def walk(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in ("containers", "initContainers", "ephemeralContainers") and isinstance(v, list):
+                for c in v:
+                    if isinstance(c, dict) and isinstance(c.get("image"), str):
+                        print(c["image"])
+            walk(v)
+    elif isinstance(o, list):
+        for i in o:
+            walk(i)
+WORKLOADS = {"Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob"}
+OPERATOR_CRS = {"Prometheus", "Alertmanager", "ThanosRuler"}  # image ở spec.image
+for f in sys.argv[1:]:
+    for doc in yaml.safe_load_all(open(f, encoding="utf-8")):
+        if not isinstance(doc, dict):
+            continue
+        if doc.get("kind") in WORKLOADS:
+            walk(doc)
+        elif doc.get("kind") in OPERATOR_CRS and isinstance((doc.get("spec") or {}).get("image"), str):
+            print(doc["spec"]["image"])
+PY
+)"
 missing=0
 for img in $imgs; do
-  if docker manifest inspect "$img" >/dev/null 2>&1; then echo "  ok   $img"; else echo "  MISSING $img"; missing=1; fi
+  # buildx imagetools làm phương án dự phòng: `docker manifest inspect` báo sai
+  # với ecr-public.aws.com (redis của chart argo-cd 10.x) dù manifest tồn tại.
+  if docker manifest inspect "$img" >/dev/null 2>&1 || docker buildx imagetools inspect "$img" >/dev/null 2>&1; then
+    echo "  ok   $img"
+  else
+    echo "  MISSING $img"; missing=1
+  fi
 done
 [ "$missing" -eq 0 ] || { echo "FAIL: image tag không tồn tại"; exit 1; }
 
