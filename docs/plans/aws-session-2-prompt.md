@@ -66,7 +66,9 @@ Ngoài phạm vi trừ khi tôi nói khác: 5.4 (≥ 20 rule, rubric/đo AI, tok
 
 ## Quy tắc buổi này
 - Luôn `--dry-run` trước, tóm tắt plan, **hỏi** trước khi chạy thật. Trước mỗi lệnh tạo tài nguyên/tốn tiền: ghi progress file (lệnh, thời điểm, chi phí ước tính) và commit.
-- Hỏi trước khi: merge PR, push lên `main`, `gh secret set`, chạy `build-all`, `terraform apply` ngoài `aws-up`. Push lên branch sửa lỗi thì được. Trước khi merge: kiểm workflow nào sẽ tự chạy (path filter) và báo tôi.
+- Hỏi trước khi: merge PR, push code/manifest/script lên `main`, `gh secret set`, chạy `build-all`, `terraform apply` ngoài `aws-up`. Push lên branch sửa lỗi thì được. Trước khi merge: kiểm workflow nào sẽ tự chạy (path filter) và báo tôi.
+- **Chỉ tài liệu `.md`** (context log, progress, SETUP, plans), không đổi code/manifest/script: commit và push thẳng lên `main`, không tạo branch/PR. Evidence (`docs/evidence/**`, gồm log `.txt`) đi cùng tài liệu.
+- Branch đã merge: xoá cả local và remote sau khi merge (kiểm `git cherry`/worktree trước khi xoá).
 - Không destroy lớp nền. Không sửa `docs/PROJECT_CONTEXT_AND_SETUP_AUDIT.md`.
 - Lỗi thật → sửa trong code/script, kiểm bằng `validate-local.sh` (+ CI nếu sửa manifest), commit nhỏ, message ghi mã audit; ghi vào Troubleshooting của `docs/SETUP.md`. Không đoán nguyên nhân khi có thể đọc log/evidence; nếu kết luận sai thì đính chính trong log.
 - Không coi điểm cao là bằng chứng hệ thống chạy đúng (audit 5.2): luôn đối chiếu số finding theo nguồn.
