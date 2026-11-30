@@ -176,4 +176,12 @@ Ghi chú: commit `wsl-tools.sh` (e886670) không vào được PR #1 (push sau k
 - [x] CPU request cỡ lab (5,1 → 2,96 core / 3,86 = 77%, CI kiểm budget 85%) + diagnostics cho autoscaler (nguyên nhân CA chưa xác định chắc; chart 9.59.0 có thể đã sửa). `context/2026-11-30_lab-sizing-cpu-autoscaler.md`
 - [x] Internal CLB: **đã được tạo** ở lab 1 (đọc nhầm evidence) — EKS→CLB kiểm chứng trên AWS; Backstage→CLB chưa kiểm
 - [x] `aws-down.sh`: xoá child trước root (root timeout 120s); kiểm mồ côi trước destroy chỉ xét tài nguyên k8s; `tf_output` không nhận khung cảnh báo — dry-run với AWS pass. `context/2026-11-30_aws-down-order-clb-correction.md`
-- [ ] PR → main (hỏi), rồi aws-up lần 2 → smoke → aws-down
+- [x] PR #5 → main (`3257e13`, 2026-11-30): rà diff + quét secret, CI 26/26, validate trên main 13/13; merge chỉ chạy `validate` (không build).
+- [ ] aws-up lần 2 → smoke → aws-down (xem bước tiếp theo)
+
+## Bước tiếp theo (cập nhật 2026-11-30)
+Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mục tiêu: hoàn tất hệ thống).
+1. Hỏi người dùng phạm vi: có gồm Backstage (#22) không (đề xuất: không, làm buổi riêng).
+2. Giai đoạn A (offline): audit 5.2 (missing data ≠ 100) + 5.3 (điểm riêng A/B/C, tách điểm hạ tầng) trong compliance-engine, fixture, engine-smoke, contract, `smoke.sh` → PR → merge (tự build image compliance-engine).
+3. Giai đoạn B: `aws-up` lần 2 (Argo CD 3.5, chart mới, CPU cỡ lab) → `smoke.sh` PASS → vòng E2E sửa workload A → scan lại.
+4. Giai đoạn C: `aws-down`, evidence, SETUP/progress/context.
