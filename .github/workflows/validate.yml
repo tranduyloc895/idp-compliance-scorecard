@@ -73,6 +73,8 @@ jobs:
         with:
           name: rendered-manifests
           path: .render/
+          # upload-artifact >= 4.4 bỏ qua thư mục ẩn mặc định -> artifact chưa từng được tạo.
+          include-hidden-files: true
           retention-days: 7
 
   kyverno-policies:

@@ -140,4 +140,9 @@ for img in $imgs; do
 done
 [ "$missing" -eq 0 ] || { echo "FAIL: image tag không tồn tại"; exit 1; }
 
+echo "==> CPU/memory request vs allocatable (node_desired_size x t3.large ~1930m)"
+# argocd-apps chỉ tạo Application (không có pod).
+python3 "$ROOT/scripts/resource-requests.py" "$(tfvar node_desired_size)" "${NODE_ALLOC_CPU_M:-1930}" \
+  "$OUT"/ours/*.yaml $(ls "$OUT"/upstream/*.yaml | grep -v argocd-apps)
+
 echo "k8s-render-check: OK"
