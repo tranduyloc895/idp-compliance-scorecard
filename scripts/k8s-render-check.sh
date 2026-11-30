@@ -128,15 +128,20 @@ for f in sys.argv[1:]:
             print(doc["spec"]["image"])
 PY
 )"
+image_exists() { # buildx imagetools làm phương án dự phòng: `docker manifest inspect`
+  # báo sai với ecr-public.aws.com (redis của chart argo-cd 10.x) dù manifest tồn tại.
+  docker manifest inspect "$1" >/dev/null 2>&1 || docker buildx imagetools inspect "$1" >/dev/null 2>&1
+}
 missing=0
 for img in $imgs; do
-  # buildx imagetools làm phương án dự phòng: `docker manifest inspect` báo sai
-  # với ecr-public.aws.com (redis của chart argo-cd 10.x) dù manifest tồn tại.
-  if docker manifest inspect "$img" >/dev/null 2>&1 || docker buildx imagetools inspect "$img" >/dev/null 2>&1; then
-    echo "  ok   $img"
-  else
-    echo "  MISSING $img"; missing=1
-  fi
+  # Thử lại có giãn cách: public registry thỉnh thoảng lỗi tạm thời/rate limit
+  # (PR #5: redis trên ecr-public.aws.com MISSING dù 2 run trước và registry API đều OK).
+  ok=0
+  for wait in 0 5 15; do
+    sleep "$wait"
+    if image_exists "$img"; then ok=1; break; fi
+  done
+  if [ "$ok" = 1 ]; then echo "  ok   $img"; else echo "  MISSING $img"; missing=1; fi
 done
 [ "$missing" -eq 0 ] || { echo "FAIL: image tag không tồn tại"; exit 1; }
 
