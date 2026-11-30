@@ -173,7 +173,7 @@ Ghi chú: commit `wsl-tools.sh` (e886670) không vào được PR #1 (push sau k
 
 ## 2026-11-30 — branch `fix/aws-lab-4`
 - [x] Nâng chart platform cho K8s 1.35 (Argo CD 10.11.7/v3.5.7, Kyverno 3.9.2, trivy-operator 0.38.1, kps 93.3.0, loki 7.6.0, promtail 6.17.1, metrics-server 3.14.0, cluster-autoscaler 9.59.0); kubeconform 1.35; kyverno CLI 1.19.2; CI kiểm image cả chart upstream — CI 14/14 pass (run 46341450394). Chi tiết `context/2026-11-30_chart-upgrades-k8s-1-35.md`.
-- [ ] CPU request + cluster-autoscaler không scale
+- [x] CPU request cỡ lab (5,1 → 2,96 core / 3,86 = 77%, CI kiểm budget 85%) + diagnostics cho autoscaler (nguyên nhân CA chưa xác định chắc; chart 9.59.0 có thể đã sửa). `context/2026-11-30_lab-sizing-cpu-autoscaler.md`
 - [ ] Internal CLB `compliance-engine-internal` không được tạo
 - [ ] `aws-down.sh`: xoá child trước root; bỏ cảnh báo NAT giả
 - [ ] PR → main (hỏi), rồi aws-up lần 2 → smoke → aws-down
