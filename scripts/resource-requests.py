@@ -64,34 +64,48 @@ def main():
     alloc_m = int(sys.argv[2])
     rows = defaultdict(lambda: [0, 0.0, []])  # ns -> cpu, mem, [items]
     transient = []
+    docs = []
+    hpa_min = {}  # (kind, name) -> minReplicas
     for f in sys.argv[3:]:
+        # helm template không có --namespace -> metadata.namespace=default; chart
+        # upstream gom theo tên release (file) cho dễ đọc.
+        upstream = os.sep + "upstream" + os.sep in os.path.normpath(f)
         for doc in yaml.safe_load_all(open(f, encoding="utf-8")):
             if not isinstance(doc, dict):
                 continue
-            kind = doc.get("kind")
-            meta = doc.get("metadata") or {}
-            ns = meta.get("namespace") or os.path.basename(f).rsplit(".", 1)[0]
-            spec = doc.get("spec") or {}
-            if kind in POD_KINDS:
-                n = spec.get("replicas", 1) or 0
-                c, m = pod_requests(((spec.get("template") or {}).get("spec")) or {})
-            elif kind == "DaemonSet":
-                n = nodes
-                c, m = pod_requests(((spec.get("template") or {}).get("spec")) or {})
-            elif kind in ("Prometheus", "Alertmanager"):
-                n = spec.get("replicas", 1) or 1
-                req = ((spec.get("resources") or {}).get("requests")) or {}
-                c, m = cpu_m(req.get("cpu")), mem_mi(req.get("memory"))
-            elif kind in ("Job", "CronJob"):
-                tpl = spec.get("jobTemplate", {}).get("spec", spec) if kind == "CronJob" else spec
-                c, m = pod_requests(((tpl.get("template") or {}).get("spec")) or {})
-                transient.append((ns, f"{kind}/{meta.get('name')}", c, m))
-                continue
-            else:
-                continue
-            rows[ns][0] += c * n
-            rows[ns][1] += m * n
-            rows[ns][2].append((f"{kind}/{meta.get('name')}", n, c, m))
+            docs.append((f, upstream, doc))
+            if doc.get("kind") == "HorizontalPodAutoscaler":
+                spec = doc.get("spec") or {}
+                ref = spec.get("scaleTargetRef") or {}
+                hpa_min[(ref.get("kind"), ref.get("name"))] = spec.get("minReplicas", 1) or 1
+    for f, upstream, doc in docs:
+        kind = doc.get("kind")
+        meta = doc.get("metadata") or {}
+        release = os.path.basename(f).rsplit(".", 1)[0]
+        ns = release if upstream else (meta.get("namespace") or release)
+        spec = doc.get("spec") or {}
+        if kind in POD_KINDS:
+            n = spec.get("replicas")
+            n = 1 if n is None else n  # Kubernetes mặc định 1 (vd chart kyverno để null)
+            n = max(n, hpa_min.get((kind, meta.get("name")), 0))
+            c, m = pod_requests(((spec.get("template") or {}).get("spec")) or {})
+        elif kind == "DaemonSet":
+            n = nodes
+            c, m = pod_requests(((spec.get("template") or {}).get("spec")) or {})
+        elif kind in ("Prometheus", "Alertmanager"):
+            n = spec.get("replicas", 1) or 1
+            req = ((spec.get("resources") or {}).get("requests")) or {}
+            c, m = cpu_m(req.get("cpu")), mem_mi(req.get("memory"))
+        elif kind in ("Job", "CronJob"):
+            tpl = spec.get("jobTemplate", {}).get("spec", spec) if kind == "CronJob" else spec
+            c, m = pod_requests(((tpl.get("template") or {}).get("spec")) or {})
+            transient.append((ns, f"{kind}/{meta.get('name')}", c, m))
+            continue
+        else:
+            continue
+        rows[ns][0] += c * n
+        rows[ns][1] += m * n
+        rows[ns][2].append((f"{kind}/{meta.get('name')}", n, c, m))
 
     total_c = sum(r[0] for r in rows.values()) + SYSTEM_PER_NODE_M * nodes + SYSTEM_FIXED_M
     total_m = sum(r[1] for r in rows.values())

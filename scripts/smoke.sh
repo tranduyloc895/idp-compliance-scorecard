@@ -130,6 +130,7 @@ except Exception as e:
 PY
 
 if [ "$fail" -ne 0 ]; then
+  collect_diagnostics
   warn "smoke: FAIL (xem $EVIDENCE_DIR/result.txt)"
   exit 1
 fi

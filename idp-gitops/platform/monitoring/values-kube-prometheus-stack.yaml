@@ -16,7 +16,7 @@ prometheus:
     # → request 2Gi không schedule nổi. 512Mi/1Gi đủ cho TSDB ~15 ngày retention.
     resources:
       requests:
-        cpu: 200m
+        cpu: 100m
         memory: 512Mi
       limits:
         cpu: 1000m

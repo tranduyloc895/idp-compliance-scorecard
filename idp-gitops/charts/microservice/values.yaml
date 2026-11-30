@@ -8,7 +8,8 @@ image:
   tag: "bootstrap"
   pullPolicy: IfNotPresent
 
-replicas: 2
+# Lab (2x t3.large): 1 replica; HPA/CA vẫn nâng khi có tải.
+replicas: 1
 containerPort: 8080
 
 # Biến môi trường truyền vào container (dạng list để hỗ trợ cả value lẫn
@@ -20,13 +21,13 @@ env: []
 # replicas nữa (để HPA toàn quyền quản lý, tránh ArgoCD selfHeal kéo về cố định).
 hpa:
   enabled: false
-  minReplicas: 2
+  minReplicas: 1
   maxReplicas: 6
   targetCPUUtilizationPercentage: 60
 
 resources:
   requests:
-    cpu: 128m
+    cpu: 64m
     memory: 128Mi
   limits:
     cpu: 256m

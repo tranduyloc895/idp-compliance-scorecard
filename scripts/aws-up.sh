@@ -109,6 +109,7 @@ while :; do
   if [ "$total" -gt 1 ] && [ "$bad" -eq 0 ]; then break; fi
   if [ "$(date +%s)" -gt "$deadline" ]; then
     echo "$table" | tee "$EVIDENCE_DIR/argocd-apps-timeout.txt"
+    collect_diagnostics
     die "Timeout chờ Argo CD apps. Xem: kubectl -n argocd get applications; cluster VẪN ĐANG CHẠY -> sửa hoặc chạy aws-down.sh"
   fi
   sleep 30
