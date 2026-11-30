@@ -6,7 +6,7 @@
 #   2. kustomize build các thư mục kustomize
 #   3. manifest thuần (databases, namespace, experiments, kube-bench, policies, argocd)
 #   4. helm template chart upstream với values của repo (bắt version chart sai / values lỗi)
-# Tất cả đưa qua kubeconform (K8s 1.31) có CRD schema (Argo CD, Kyverno, Trivy, Prometheus).
+# Tất cả đưa qua kubeconform (K8s 1.35) có CRD schema (Argo CD, Kyverno, Trivy, Prometheus).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,7 +14,7 @@ G="$ROOT/idp-gitops"
 OUT="${OUT_DIR:-$ROOT/.render}"
 # Schema kubeconform (thư viện schema có thể chưa có bản mới nhất) và version
 # truyền cho helm template (= cluster_version trong Terraform) tách riêng.
-K8S_VERSION="${K8S_VERSION:-1.31.0}"
+K8S_VERSION="${K8S_VERSION:-1.35.0}"
 HELM_KUBE_VERSION="${HELM_KUBE_VERSION:-1.35.0}"
 rm -rf "$OUT" && mkdir -p "$OUT/ours" "$OUT/upstream"
 
@@ -98,7 +98,9 @@ for arg in "${KC[@]}"; do [ "$arg" = "-strict" ] || KC_LAX+=("$arg"); done
 "${KC_LAX[@]}" -ignore-missing-schemas "$OUT"/upstream/*.yaml
 
 echo "==> third-party images exist (docker manifest inspect)"
-imgs="$(cat "$OUT"/ours/*.yaml | awk '/^[[:space:]]+image:/ {print $2}' | tr -d '"' | sort -u   | grep -v -e 'ECR_REGISTRY_NOT_SET' -e '^compliance-engine$' -e 'dkr.ecr' || true)"
+# Quét cả chart upstream: lab 2026-11-16 gặp image bitnami/kubectl:1.28.5 (đã bị
+# xoá) trong CronJob của Kyverno 3.2.6 mà bước này không bắt được khi chỉ quét ours/.
+imgs="$(cat "$OUT"/ours/*.yaml "$OUT"/upstream/*.yaml | awk '/^[[:space:]]*(- )?image:[[:space:]]*[^[:space:]]/ {print $NF}' | tr -d "\"'" | sort -u   | grep -v -e 'ECR_REGISTRY_NOT_SET' -e '^compliance-engine$' -e 'dkr.ecr' -e '{{' || true)"
 missing=0
 for img in $imgs; do
   if docker manifest inspect "$img" >/dev/null 2>&1; then echo "  ok   $img"; else echo "  MISSING $img"; missing=1; fi

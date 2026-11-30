@@ -84,7 +84,7 @@ variable "cluster_log_retention_days" {
 variable "argocd_chart_version" {
   description = "Helm chart version for ArgoCD"
   type        = string
-  default     = "5.51.4"
+  default     = "10.11.7"
 }
 
 variable "state_bucket" {
@@ -113,7 +113,7 @@ variable "gitops_root_path" {
 variable "argocd_apps_chart_version" {
   description = "Helm chart version cho argocd-apps (tạo root Application)"
   type        = string
-  default     = "2.0.2"
+  default     = "2.0.8"
 }
 
 variable "project" {
