@@ -10,13 +10,23 @@
 
 // ─── Response Types ──────────────────────────────────────────────────────────
 
+/** Audit 5.2: domain thiếu dữ liệu có status khác 'ok' và score null (không phải 100). */
+export type DomainStatus = 'ok' | 'missing' | 'error' | 'not_applicable';
+
+/** Audit 5.3: đơn vị chấm điểm. */
+export type ScoreScope = 'cluster' | 'namespace' | 'workload' | 'infrastructure';
+
+export type SourceState = 'ok' | 'missing' | 'error';
+
 export interface DomainScore {
   domain: 'cluster_security' | 'workload_security' | 'supply_chain' | 'platform_config';
-  score: number;
+  status: DomainStatus;
+  score: number | null;
   weight: number;
   total_checks: number;
   passed: number;
   failed: number;
+  warned: number;
   critical_count: number;
   high_count: number;
   medium_count: number;
@@ -25,11 +35,21 @@ export interface DomainScore {
 
 export interface ScoresResponse {
   scan_id: number;
-  overall_score: number;
-  classification: 'excellent' | 'good' | 'fair' | 'poor';
+  /** null khi không domain nào có dữ liệu */
+  overall_score: number | null;
+  classification: 'excellent' | 'good' | 'fair' | 'poor' | null;
   domains: DomainScore[];
   scanned_at: string;
   namespace: string | null;
+  scope: ScoreScope;
+  workload_kind: string | null;
+  workload_name: string | null;
+  /** Σ weight domain ok / Σ weight domain áp dụng (0–1) */
+  coverage: number;
+  /** true khi mọi domain áp dụng có dữ liệu */
+  valid: boolean;
+  sources: Record<string, SourceState>;
+  source_counts: Record<string, number>;
   total_findings: number;
   total_passed: number;
   total_failed: number;
@@ -54,6 +74,8 @@ export interface Finding {
   severity: 'critical' | 'high' | 'medium' | 'low' | 'info';
   status: 'pass' | 'fail' | 'warn' | 'skip';
   resource: FindingResource;
+  /** Workload sở hữu resource (ReplicaSet/Pod → Deployment); null cho finding cluster-scoped */
+  workload: { kind: string; name: string } | null;
   title: string;
   description: string;
   collected_at: string;
@@ -68,11 +90,21 @@ export interface FindingsResponse {
 /** Một điểm trong GET /scores/history */
 export interface ScoreHistoryPoint {
   scan_id: number;
-  overall_score: number;
+  overall_score: number | null;
   classification: ScoresResponse['classification'];
   scanned_at: string;
   total_findings: number;
   total_failed: number;
+  coverage: number | null;
+  valid: boolean | null;
+}
+
+/** GET /scores/workloads?namespace=... — điểm từng workload của một scan (audit 5.3) */
+export interface WorkloadScoresResponse {
+  scan_id: number;
+  namespace: string;
+  scanned_at: string;
+  workloads: ScoresResponse[];
 }
 
 export interface RuleRecommendation {
@@ -158,6 +190,12 @@ export interface ComplianceApi {
 
   /** GET /scores/{namespace} — scores for a specific namespace */
   getScoresByNamespace(namespace: string): Promise<ScoresResponse>;
+
+  /** GET /scores/workloads — điểm riêng từng workload trong namespace */
+  getWorkloadScores(namespace: string, scanId?: number): Promise<WorkloadScoresResponse>;
+
+  /** GET /scores/infrastructure — kube-bench + ClusterPolicyReport */
+  getInfrastructureScores(): Promise<ScoresResponse>;
 
   /** GET /scores/history — score history for trend chart */
   getScoreHistory(limit?: number): Promise<ScoreHistoryPoint[]>;

@@ -15,6 +15,7 @@ import type {
   RuleRecommendation,
   ScoreHistoryPoint,
   ScoresResponse,
+  WorkloadScoresResponse,
 } from './ComplianceApi';
 
 // ─── Raw backend shapes ──────────────────────────────────────────────────────
@@ -40,10 +41,21 @@ export interface RawFinding {
   resource_kind: string;
   resource_name: string;
   resource_namespace: string | null;
+  workload_kind?: string | null;
+  workload_name?: string | null;
   title: string;
   description: string | null;
   collected_at: string;
   scan_id: number;
+}
+
+/** GET /scores/workloads → {scan_id, namespace, scanned_at, count, workloads} */
+export interface RawWorkloadScoresEnvelope {
+  scan_id: number;
+  namespace: string;
+  scanned_at: string;
+  count: number;
+  workloads: (ScoresResponse & { cached?: boolean })[];
 }
 
 /** GET /scores/history → {history: [...], count} */
@@ -108,6 +120,10 @@ export function toFinding(raw: RawFinding): Finding {
       name: raw.resource_name,
       namespace: raw.resource_namespace,
     },
+    workload:
+      raw.workload_kind && raw.workload_name
+        ? { kind: raw.workload_kind, name: raw.workload_name }
+        : null,
     title: raw.title,
     description: raw.description ?? '',
     collected_at: raw.collected_at,
@@ -131,6 +147,15 @@ export function toScoresResponse(raw: ScoresResponse & { cached?: boolean }): Sc
 
 export function toHistory(raw: RawHistoryEnvelope): ScoreHistoryPoint[] {
   return raw.history ?? [];
+}
+
+export function toWorkloadScores(raw: RawWorkloadScoresEnvelope): WorkloadScoresResponse {
+  return {
+    scan_id: raw.scan_id,
+    namespace: raw.namespace,
+    scanned_at: raw.scanned_at,
+    workloads: (raw.workloads ?? []).map(toScoresResponse),
+  };
 }
 
 export function toRuleRecommendation(raw: RawRuleRecommendation): RuleRecommendation {

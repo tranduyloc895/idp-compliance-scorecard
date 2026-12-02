@@ -98,10 +98,11 @@ export function ScoreTrend({ history }: Props) {
 
   // Backend trả history theo thứ tự thời gian (cũ → mới), không cần đảo.
   const data = [...history]
+    .filter(s => s.overall_score !== null)
     .slice(-10)
     .map((s, i) => ({
       scan: `Scan ${i + 1}`,
-      score: Math.round(s.overall_score * 10) / 10,
+      score: Math.round((s.overall_score as number) * 10) / 10,
       classification: s.classification,
       date: new Date(s.scanned_at).toLocaleDateString(),
     }));
