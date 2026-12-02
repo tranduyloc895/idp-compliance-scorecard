@@ -196,5 +196,12 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 ## Bước tiếp theo (cập nhật 2026-12-02)
 1. Giai đoạn B: `aws sts get-caller-identity` (WSL, `AWS_PROFILE=idp`) → người dùng xác nhận account → `aws-up.sh --dry-run` → tóm tắt → hỏi → ghi nhật ký lệnh AWS vào file này + commit → `aws-up.sh --yes` (≈ $0.35/giờ).
 2. Image: compliance-engine `e3d6445` (5.2/5.3), 5 service Retail Store `f474fb2`.
+
+## Nhật ký lệnh AWS (buổi 2026-12-02)
+| Thời điểm (UTC) | Lệnh | Tạo gì | Chi phí ước tính | Kết quả |
+|---|---|---|---|---|
+| 2026-12-02 ~01:57 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account 736508008585, `arn:aws:iam::736508008585:user/idp` — người dùng xác nhận |
+| 2026-12-02 01:58 | `aws-up.sh --dry-run` | không | 0 | exit 1: preflight pass (6 image, engine `e3d6445`); 01-network plan 19 add/0/0; 02-cluster-eks plan lỗi `Unsupported attribute vpc_id` — **bug dry-run**: state 01 rỗng (sau aws-down) vẫn tồn tại trong S3, `state_exists` chỉ kiểm object → cố plan 02. Không ảnh hưởng chạy thật (01 apply trước). Sửa ở giai đoạn C. Evidence `docs/evidence/aws/20261202T015843Z-up/` |
+| **2026-12-02 ~02:05** | **`aws-up.sh --yes`** (người dùng đồng ý; chạy nền trong WSL) | VPC + NAT/EIP, EKS 1.35 + 2× t3.large, KMS, CloudWatch Logs, Argo CD + root app; sau sync: internal CLB + ~111 GB EBS | **≈ $0.35/giờ** tới khi `aws-down.sh` | (đang chạy) |
 - [ ] Giai đoạn B: `aws-up` lần 2 → smoke PASS → vòng E2E sửa workload A
 - [ ] Giai đoạn C: `aws-down`, evidence, SETUP/progress/context
