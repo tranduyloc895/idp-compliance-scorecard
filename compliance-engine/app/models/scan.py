@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 
-from sqlalchemy import Column, DateTime, Integer, String
+from sqlalchemy import JSON, Boolean, Column, DateTime, Integer, String
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -40,6 +40,12 @@ class ScanRecord(Base):
     # Summary (populated khi scan complete)
     total_findings = Column(Integer, default=0)
     error_message = Column(String(1000), nullable=True)
+
+    # Audit 5.2: scan hợp lệ khi mọi nguồn bắt buộc có dữ liệu
+    # (cluster: kyverno + trivy + kube-bench; namespace: kyverno + trivy).
+    valid = Column(Boolean, nullable=True)
+    # {source: {status, reports, findings, error}}
+    source_status = Column(JSON, nullable=True)
 
     # Relationships
     findings = relationship("FindingRecord", back_populates="scan", cascade="all, delete-orphan")

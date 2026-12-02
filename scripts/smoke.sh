@@ -2,7 +2,9 @@
 # Smoke test trên EKS thật (sau aws-up):
 #   - mọi Argo CD Application Healthy
 #   - có PolicyReport, VulnerabilityReport (compliance-test) và kết quả kube-bench
-#   - scan namespace compliance-test -> score/finding cho workload A/B/C -> rule recommendation
+#   - scan namespace compliance-test -> scan valid (audit 5.2), 3 điểm workload A/B/C
+#     riêng + điểm hạ tầng tách riêng (audit 5.3), thứ hạng A < C < B,
+#     finding theo nguồn -> scores-abc.md -> rule recommendation cho finding của A
 #   - evidence (scan ID, timestamp, image digest, thời gian từng bước) -> docs/evidence/aws/
 #
 #   bash scripts/smoke.sh
@@ -87,27 +89,102 @@ check "scan $scan_id completed" "[ '$status' = completed ]"
 timing scan
 
 api GET "/api/v1/scores/$NS_TEST" > "$EVIDENCE_DIR/scores.json" || true
-api GET "/api/v1/findings?scan_id=$scan_id&limit=200" > "$EVIDENCE_DIR/findings.json" || true
-check "findings for all 3 workloads + 3 sources" "python3 - '$EVIDENCE_DIR' <<'PY'
+api GET "/api/v1/scores/workloads?namespace=$NS_TEST&scan_id=$scan_id" > "$EVIDENCE_DIR/workloads.json" || true
+api GET "/api/v1/scores/infrastructure" > "$EVIDENCE_DIR/infrastructure.json" || true
+api GET "/api/v1/findings?scan_id=$scan_id&source=kyverno&status=fail&limit=200" > "$EVIDENCE_DIR/findings-kyverno-fail.json" || true
+for w in "${WORKLOADS[@]}"; do
+  for src in kyverno trivy; do
+    api GET "/api/v1/findings?scan_id=$scan_id&workload=$w&source=$src&limit=200" > "$EVIDENCE_DIR/findings-$w-$src.json" || true
+  done
+done
+api GET "/api/v1/findings?scan_id=$scan_id&source=kube-bench&limit=200" > "$EVIDENCE_DIR/findings-kube-bench.json" || true
+
+# Audit 5.2: scan chỉ hợp lệ khi Kyverno + Trivy có dữ liệu cho namespace
+check "scan $scan_id valid (kyverno+trivy ok)" "python3 - '$EVIDENCE_DIR' <<'PY'
+import json, sys, pathlib
+s = json.loads((pathlib.Path(sys.argv[1]) / 'scan.json').read_text())
+print('valid', s.get('valid'), {k: v.get('status') for k, v in s.get('sources', {}).items()})
+sys.exit(0 if s.get('valid') is True else 1)
+PY"
+
+# Audit 5.3: 3 điểm workload riêng, đủ dữ liệu, kube-bench tách sang điểm hạ tầng.
+# Bảng điểm + số finding theo nguồn → scores-abc.md (evidence cho DoD 4).
+python3 - "$EVIDENCE_DIR" "$scan_id" <<'PY' || true
+import json, sys, pathlib
+d, scan_id = pathlib.Path(sys.argv[1]), sys.argv[2]
+def load(n):
+    try:
+        return json.loads((d / n).read_text())
+    except Exception:
+        return {}
+def total(n):
+    return load(n).get("data", {}).get("total", "?")
+by = {w.get("workload_name"): w for w in load("workloads.json").get("workloads", [])}
+infra = load("infrastructure.json")
+rows = []
+for name in ("workload-a-poor", "workload-b-excellent", "workload-c-fair"):
+    w = by.get(name, {})
+    doms = " ".join(f"{x['domain'].split('_')[0]}={x['score'] if x['score'] is not None else x['status']}"
+                    for x in w.get("domains", []) if x.get("status") != "not_applicable")
+    rows.append(f"| {name} | {w.get('overall_score')} | {w.get('classification')} | {w.get('coverage')} | "
+                f"{w.get('valid')} | {total(f'findings-{name}-kyverno.json')} | {total(f'findings-{name}-trivy.json')} | {doms} |")
+lines = [
+    f"scan_id={scan_id} namespace=compliance-test",
+    "",
+    "| workload | score | class | coverage | valid | kyverno | trivy | domains |",
+    "|---|---|---|---|---|---|---|---|",
+    *rows,
+    "",
+    f"infrastructure: score={infra.get('overall_score')} class={infra.get('classification')} "
+    f"valid={infra.get('valid')} kube-bench findings={total('findings-kube-bench.json')} "
+    f"source_counts={infra.get('source_counts')}",
+]
+(d / "scores-abc.md").write_text("\n".join(lines) + "\n")
+print("\n".join(lines))
+PY
+
+check "3 workload scores (A/B/C), each valid, no kube-bench" "python3 - '$EVIDENCE_DIR' <<'PY'
 import json, sys, pathlib
 d = pathlib.Path(sys.argv[1])
-data = json.loads((d / 'findings.json').read_text())['data']['findings']
-names = {f['resource_name'] for f in data}
-srcs = {f['source'] for f in data}
-missing = [w for w in ('workload-a-poor','workload-b-excellent','workload-c-fair') if not any(n.startswith(w) for n in names)]
-print('sources', sorted(srcs), 'missing', missing)
-sys.exit(0 if not missing and srcs == {'kyverno','trivy','kube-bench'} else 1)
+ws = {w['workload_name']: w for w in json.loads((d / 'workloads.json').read_text())['workloads']}
+want = {'workload-a-poor', 'workload-b-excellent', 'workload-c-fair'}
+bad = [n for n in want if n not in ws or not ws[n]['valid'] or 'kube-bench' in ws[n]['source_counts']]
+print('workloads', sorted(ws), 'bad', bad)
+sys.exit(0 if not bad else 1)
+PY"
+check "each workload has Kyverno results (Trivy coverage is in valid)" "python3 - '$EVIDENCE_DIR' <<'PY'
+import json, sys, pathlib
+d = pathlib.Path(sys.argv[1])
+miss = []
+for w in ('workload-a-poor', 'workload-b-excellent', 'workload-c-fair'):
+    if json.loads((d / f'findings-{w}-kyverno.json').read_text())['data']['total'] == 0:
+        miss.append(w + ':kyverno')
+print('missing', miss)
+sys.exit(0 if not miss else 1)
+PY"
+check "infrastructure score from kube-bench only" "python3 - '$EVIDENCE_DIR' <<'PY'
+import json, sys, pathlib
+i = json.loads((pathlib.Path(sys.argv[1]) / 'infrastructure.json').read_text())
+print(i.get('scope'), i.get('source_counts'), i.get('valid'))
+sys.exit(0 if i.get('scope') == 'infrastructure' and i.get('valid') and 'kube-bench' in i.get('source_counts', {}) else 1)
+PY"
+check "ranking A < C < B" "python3 - '$EVIDENCE_DIR' <<'PY'
+import json, sys, pathlib
+ws = {w['workload_name']: w['overall_score'] for w in json.loads((pathlib.Path(sys.argv[1]) / 'workloads.json').read_text())['workloads']}
+a, b, c = ws.get('workload-a-poor'), ws.get('workload-b-excellent'), ws.get('workload-c-fair')
+print('A', a, 'C', c, 'B', b)
+sys.exit(0 if None not in (a, b, c) and a < c < b else 1)
 PY"
 
 rec_id=$(python3 -c '
 import json,sys
 fs=json.load(open(sys.argv[1]))["data"]["findings"]
-c=[f["id"] for f in fs if f["source"]=="kyverno" and f["status"]=="fail"]
-print(c[0] if c else "")' "$EVIDENCE_DIR/findings.json" || true)
+c=[f["id"] for f in fs if f.get("workload_name")=="workload-a-poor"]
+print(c[0] if c else "")' "$EVIDENCE_DIR/findings-kyverno-fail.json" || true)
 if [ -n "$rec_id" ]; then
   api GET "/api/v1/findings/$rec_id/recommendation" > "$EVIDENCE_DIR/recommendation.json" || true
 fi
-check "rule recommendation for a Kyverno FAIL" "[ -n '$rec_id' ] && grep -q '\"rule_based\"' '$EVIDENCE_DIR/recommendation.json'"
+check "rule recommendation for a Kyverno FAIL of workload A" "[ -n '$rec_id' ] && grep -q '\"rule_based\"' '$EVIDENCE_DIR/recommendation.json'"
 timing recommendation
 
 # ── 5. Evidence ─────────────────────────────────────────────────────────────
@@ -124,7 +201,8 @@ import json, sys, pathlib
 d = pathlib.Path(sys.argv[1])
 try:
     s = json.loads((d / "scores.json").read_text())
-    print(f"score={s.get('overall_score')} classification={s.get('classification')}")
+    print(f"namespace score={s.get('overall_score')} classification={s.get('classification')} "
+          f"coverage={s.get('coverage')} valid={s.get('valid')}")
 except Exception as e:
     print("scores.json unreadable:", e)
 PY

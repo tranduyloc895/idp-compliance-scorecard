@@ -16,7 +16,7 @@ from typing import Optional
 
 from kubernetes_asyncio.client import ApiClient, CoreV1Api
 
-from app.collector.base import BaseCollector
+from app.collector.base import BaseCollector, CollectorOutput
 from app.models.finding import RawFinding
 
 logger = logging.getLogger(__name__)
@@ -56,55 +56,34 @@ class KubeBenchCollector(BaseCollector):
         super().__init__(k8s_client)
         self.core_api = CoreV1Api(k8s_client)
 
-    async def collect(self, namespace: Optional[str] = None) -> list[RawFinding]:
+    source_name = "kube-bench"
+
+    async def _collect(self, namespace: Optional[str] = None) -> CollectorOutput:
         """
-        Collect kube-bench results.
+        Collect kube-bench results (namespace bị bỏ qua: kube-bench là check cấp node/cluster).
 
-        Note: kube-bench là cluster-level check, namespace param được bỏ qua.
-        Resource sẽ là cluster node, không phải workload namespace.
-
-        Returns:
-            list[RawFinding] với source="kube-bench"
+        - ConfigMap không đọc được (404, thiếu quyền) hoặc JSON hỏng → raise (error).
+        - ConfigMap còn placeholder `{}` (CronJob chưa chạy) → 0 report (empty).
         """
-        findings: list[RawFinding] = []
+        out = CollectorOutput()
+        raw_json = await self._get_results_from_configmap()
+        if not raw_json or raw_json.strip() in ("{}", "[]"):
+            logger.warning("kube-bench ConfigMap has no results yet")
+            return out
 
-        try:
-            raw_json = await self._get_results_from_configmap()
-            if not raw_json:
-                logger.warning("kube-bench ConfigMap not found or empty, skipping")
-                return []
-
-            results_data = json.loads(raw_json)
-            findings = self._parse_results(results_data)
-
-            logger.info(
-                "KubeBenchCollector: collected %d findings from ConfigMap",
-                len(findings),
-            )
-
-        except json.JSONDecodeError as e:
-            logger.error("Failed to parse kube-bench JSON: %s", e)
-        except Exception as e:
-            logger.error("KubeBenchCollector error: %s", e, exc_info=True)
-
-        return findings
+        results_data = json.loads(raw_json)
+        out.findings = self._parse_results(results_data)
+        out.reports = 1 if out.findings else 0
+        logger.info("KubeBenchCollector: collected %d findings from ConfigMap", len(out.findings))
+        return out
 
     async def _get_results_from_configmap(self) -> Optional[str]:
-        """Đọc kết quả kube-bench từ ConfigMap."""
-        try:
-            configmap = await self.core_api.read_namespaced_config_map(
-                name=KUBEBENCH_CONFIGMAP_NAME,
-                namespace=KUBEBENCH_CONFIGMAP_NAMESPACE,
-            )
-            return configmap.data.get(KUBEBENCH_CONFIGMAP_KEY) if configmap.data else None
-        except Exception as e:
-            logger.warning(
-                "ConfigMap %s/%s not found: %s",
-                KUBEBENCH_CONFIGMAP_NAMESPACE,
-                KUBEBENCH_CONFIGMAP_NAME,
-                e,
-            )
-            return None
+        """Đọc kết quả kube-bench từ ConfigMap. Raise nếu không đọc được."""
+        configmap = await self.core_api.read_namespaced_config_map(
+            name=KUBEBENCH_CONFIGMAP_NAME,
+            namespace=KUBEBENCH_CONFIGMAP_NAMESPACE,
+        )
+        return configmap.data.get(KUBEBENCH_CONFIGMAP_KEY) if configmap.data else None
 
     def _parse_results(self, data: dict | list) -> list[RawFinding]:
         """

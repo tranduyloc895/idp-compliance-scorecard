@@ -53,7 +53,7 @@ interface CustomTooltipProps {
 
 function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
-  const d = payload[0].payload as DomainScore & { name: string };
+  const d = payload[0].payload as DomainScore & { name: string; rawScore: number | null };
   return (
     <Box
       style={{
@@ -68,7 +68,14 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
       <Typography variant="subtitle2" style={{ color: '#94a3b8', marginBottom: 4 }}>
         {label}
       </Typography>
-      <div>Score: <strong style={{ color: getBarColor(d.score) }}>{d.score.toFixed(1)}</strong></div>
+      <div>
+        Score:{' '}
+        {d.rawScore === null ? (
+          <strong style={{ color: '#94a3b8' }}>no data ({d.status})</strong>
+        ) : (
+          <strong style={{ color: getBarColor(d.rawScore) }}>{d.rawScore.toFixed(1)}</strong>
+        )}
+      </div>
       <div>Weight: {(d.weight * 100).toFixed(0)}%</div>
       <div>Passed: {d.passed}/{d.total_checks}</div>
       <div>Critical: {d.critical_count} | High: {d.high_count}</div>
@@ -83,11 +90,16 @@ interface Props {
 export function DomainBreakdown({ domains }: Props) {
   const classes = useStyles();
 
-  const data = domains.map(d => ({
-    ...d,
-    name: DOMAIN_LABELS[d.domain] ?? d.domain,
-    score: Math.round(d.score * 10) / 10,
-  }));
+  // Domain không áp dụng cho phạm vi này (ví dụ cluster_security của một workload) bị ẩn.
+  // Domain thiếu dữ liệu (missing/error) vẫn hiện, thanh 0 màu xám (audit 5.2).
+  const data = domains
+    .filter(d => d.status !== 'not_applicable')
+    .map(d => ({
+      ...d,
+      name: DOMAIN_LABELS[d.domain] ?? d.domain,
+      rawScore: d.score,
+      score: d.score === null ? 0 : Math.round(d.score * 10) / 10,
+    }));
 
   return (
     <Box className={classes.root}>
@@ -118,7 +130,7 @@ export function DomainBreakdown({ domains }: Props) {
           <ReferenceLine x={75} stroke="#3b82f6" strokeDasharray="4 4" label={{ value: 'Good', fill: '#3b82f6', fontSize: 10 }} />
           <Bar dataKey="score" radius={[0, 4, 4, 0]} barSize={24} label={{ position: 'right', fill: '#94a3b8', fontSize: 11, formatter: (v: number) => `${v}` }}>
             {data.map((entry, idx) => (
-              <Cell key={idx} fill={getBarColor(entry.score)} />
+              <Cell key={idx} fill={entry.rawScore === null ? '#475569' : getBarColor(entry.score)} />
             ))}
           </Bar>
         </BarChart>

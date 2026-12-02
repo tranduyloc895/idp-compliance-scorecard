@@ -19,6 +19,7 @@ import type {
   AISummaryResponse,
   RemediationPlanResponse,
   BatchAnalyzeResponse,
+  WorkloadScoresResponse,
 } from './ComplianceApi';
 import {
   RawAIRecommendation,
@@ -26,12 +27,14 @@ import {
   RawFindingsEnvelope,
   RawHistoryEnvelope,
   RawRuleRecommendation,
+  RawWorkloadScoresEnvelope,
   toAIRecommendation,
   toCompareResponse,
   toFindingsResponse,
   toHistory,
   toRuleRecommendation,
   toScoresResponse,
+  toWorkloadScores,
 } from './adapters';
 
 export class ComplianceApiError extends Error {
@@ -88,6 +91,16 @@ export class ComplianceClient implements ComplianceApi {
     return toScoresResponse(
       await this.get<ScoresResponse & { cached?: boolean }>(`/scores/${encodeURIComponent(namespace)}`),
     );
+  }
+
+  async getWorkloadScores(namespace: string, scanId?: number): Promise<WorkloadScoresResponse> {
+    const q = new URLSearchParams({ namespace });
+    if (scanId !== undefined) q.set('scan_id', String(scanId));
+    return toWorkloadScores(await this.get<RawWorkloadScoresEnvelope>(`/scores/workloads?${q}`));
+  }
+
+  async getInfrastructureScores(): Promise<ScoresResponse> {
+    return toScoresResponse(await this.get<ScoresResponse>('/scores/infrastructure'));
   }
 
   async getScoreHistory(limit = 10): Promise<ScoreHistoryPoint[]> {

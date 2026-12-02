@@ -42,6 +42,14 @@ EXPECTED = {
     },
 }
 
+# Tên ReplicaSet giống thật (<deployment>-<pod-template-hash>): Trivy Operator gắn
+# VulnerabilityReport với ReplicaSet; engine quy về Deployment (audit 5.3).
+REPLICASETS = {
+    "workload-a-poor": "workload-a-poor-6d8c9f7b5d",
+    "workload-b-excellent": "workload-b-excellent-7f9b6c8d45",
+    "workload-c-fair": "workload-c-fair-5b7d9c6f84",
+}
+
 IMAGES = {
     "workload-a-poor": ("library/nginx", "latest"),
     "workload-b-excellent": ("nginxinc/nginx-unprivileged", "1.27.0"),
@@ -101,11 +109,11 @@ def vulnerability_reports() -> dict:
                 "apiVersion": "aquasecurity.github.io/v1alpha1",
                 "kind": "VulnerabilityReport",
                 "metadata": {
-                    "name": f"replicaset-{name}-fixture-app",
+                    "name": f"replicaset-{REPLICASETS[name]}-app",
                     "namespace": NS,
                     "labels": {
                         "trivy-operator.resource.kind": "ReplicaSet",
-                        "trivy-operator.resource.name": f"{name}-fixture",
+                        "trivy-operator.resource.name": REPLICASETS[name],
                         "trivy-operator.resource.namespace": NS,
                         "trivy-operator.container.name": "app",
                     },

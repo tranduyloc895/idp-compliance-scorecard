@@ -6,6 +6,7 @@ Thay đổi weights ảnh hưởng trực tiếp đến overall score calculatio
 """
 
 from app.models.finding import ComplianceCategory, Severity
+from app.models.score import ScoreScope
 
 # ---------------------------------------------------------------------------
 # Domain weights — phải sum = 1.0
@@ -36,3 +37,38 @@ SEVERITY_PENALTIES: dict[Severity, float] = {
 
 # Maximum penalty cap cho 1 domain (để tránh 1 domain kéo overall về 0)
 MAX_DOMAIN_PENALTY: float = 50.0
+
+# ---------------------------------------------------------------------------
+# Nguồn bắt buộc cho từng domain theo phạm vi chấm điểm (audit 5.2 / 5.3)
+# ---------------------------------------------------------------------------
+# Domain chỉ có điểm khi MỌI nguồn bắt buộc có dữ liệu cho phạm vi đó.
+# Domain không có nguồn bắt buộc: chấm nếu có finding (nguồn phụ, ví dụ
+# kube-bench section 4/5 hoặc ClusterPolicyReport), ngược lại not_applicable.
+_CS = ComplianceCategory.CLUSTER_SECURITY
+_WS = ComplianceCategory.WORKLOAD_SECURITY
+_SC = ComplianceCategory.SUPPLY_CHAIN
+_PC = ComplianceCategory.PLATFORM_CONFIG
+
+_WORKLOAD_SOURCES: dict[ComplianceCategory, frozenset[str]] = {
+    _CS: frozenset(),
+    _WS: frozenset({"kyverno"}),
+    _SC: frozenset({"kyverno", "trivy"}),  # disallow-latest-tag + CVE
+    _PC: frozenset({"kyverno"}),
+}
+
+REQUIRED_SOURCES: dict[ScoreScope, dict[ComplianceCategory, frozenset[str]]] = {
+    ScoreScope.CLUSTER: {**_WORKLOAD_SOURCES, _CS: frozenset({"kube-bench"})},
+    ScoreScope.NAMESPACE: _WORKLOAD_SOURCES,
+    ScoreScope.WORKLOAD: _WORKLOAD_SOURCES,
+    ScoreScope.INFRASTRUCTURE: {
+        _CS: frozenset({"kube-bench"}),
+        _WS: frozenset(),
+        _SC: frozenset(),
+        _PC: frozenset(),
+    },
+}
+
+# Nguồn chỉ báo vi phạm (không báo pass): có report mà 0 finding = sạch.
+# Nguồn còn lại (kyverno, kube-bench) báo cả pass/fail: 0 kết quả cho một
+# domain nghĩa là check của domain đó không chạy → missing.
+FAILURE_ONLY_SOURCES: frozenset[str] = frozenset({"trivy"})

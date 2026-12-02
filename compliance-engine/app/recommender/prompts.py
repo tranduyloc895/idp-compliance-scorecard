@@ -251,7 +251,7 @@ Response schema:
 
 
 def build_executive_summary_prompt(
-    overall_score: float,
+    overall_score: float | None,
     classification: str,
     domain_scores: str,
     total_findings: int,
@@ -264,7 +264,7 @@ def build_executive_summary_prompt(
 ) -> str:
     """Build executive summary prompt."""
     return EXECUTIVE_SUMMARY_PROMPT.format(
-        overall_score=round(overall_score, 1),
+        overall_score=round(overall_score, 1) if overall_score is not None else "N/A (no data)",
         classification=classification,
         domain_scores=domain_scores,
         total_findings=total_findings,

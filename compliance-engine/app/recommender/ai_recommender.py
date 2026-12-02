@@ -250,7 +250,11 @@ class AIRecommender:
 
         # Domain scores formatted
         domain_scores_text = "\n".join(
-            f"  - {d.domain.value}: {d.score:.1f}/100 (weight: {d.weight*100:.0f}%)"
+            (
+                f"  - {d.domain.value}: {d.score:.1f}/100 (weight: {d.weight*100:.0f}%)"
+                if d.score is not None
+                else f"  - {d.domain.value}: no data ({d.status.value}) (weight: {d.weight*100:.0f}%)"
+            )
             for d in score_result.domains
         )
 
@@ -265,7 +269,7 @@ class AIRecommender:
 
         prompt = build_executive_summary_prompt(
             overall_score=score_result.overall_score,
-            classification=score_result.classification.value,
+            classification=score_result.classification.value if score_result.classification else "unknown",
             domain_scores=domain_scores_text,
             total_findings=len(findings),
             critical=sev_counts["critical"],

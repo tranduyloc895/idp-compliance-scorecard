@@ -82,9 +82,11 @@ interface Props {
 
 export function ScoreOverview({ scores }: Props) {
   const classes = useStyles();
-  const color = CLASSIFICATION_COLORS[scores.classification] ?? '#94a3b8';
-  const label = CLASSIFICATION_LABELS[scores.classification] ?? scores.classification;
-  const pct = Math.round(scores.overall_score);
+  const color = (scores.classification && CLASSIFICATION_COLORS[scores.classification]) || '#94a3b8';
+  const label = scores.classification
+    ? CLASSIFICATION_LABELS[scores.classification] ?? scores.classification
+    : 'No data';
+  const pct = scores.overall_score === null ? 0 : Math.round(scores.overall_score);
 
   return (
     <Box className={classes.root}>
@@ -106,14 +108,14 @@ export function ScoreOverview({ scores }: Props) {
         />
         <div className={classes.scoreText}>
           <Typography variant="h3" className={classes.scoreValue} style={{ color }}>
-            {pct}
+            {scores.overall_score === null ? '—' : pct}
           </Typography>
           <span className={classes.scoreMax}>/ 100</span>
         </div>
       </div>
 
       <Chip
-        label={label}
+        label={scores.valid ? label : `${label} · coverage ${Math.round(scores.coverage * 100)}%`}
         className={classes.badge}
         style={{ backgroundColor: `${color}22`, color, border: `1px solid ${color}` }}
       />

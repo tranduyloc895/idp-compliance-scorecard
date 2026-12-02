@@ -124,7 +124,8 @@ export function EntityComplianceCard() {
     );
   }
 
-  const cls = CLASSIFICATION_CONFIG[scores.classification] ?? CLASSIFICATION_CONFIG.fair;
+  const cls =
+    (scores.classification && CLASSIFICATION_CONFIG[scores.classification]) || CLASSIFICATION_CONFIG.fair;
 
   return (
     <Card className={classes.card}>
@@ -138,7 +139,7 @@ export function EntityComplianceCard() {
 
         <Box className={classes.scoreRow}>
           <Typography variant="h3" className={classes.scoreValue} style={{ color: cls.color }}>
-            {Math.round(scores.overall_score)}
+            {scores.overall_score === null ? '—' : Math.round(scores.overall_score)}
           </Typography>
           <Typography style={{ color: '#475569', fontSize: '1rem' }}>/100</Typography>
         </Box>
