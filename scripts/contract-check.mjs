@@ -33,19 +33,43 @@ const check = (cond, msg) => {
 };
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const isStr = v => typeof v === 'string';
+const isNumOrNull = v => v === null || isNum(v);
+const DOMAIN_STATUS = ['ok', 'missing', 'error', 'not_applicable'];
+// Audit 5.2: score có mặt khi và chỉ khi domain có dữ liệu
+const domainConsistent = d =>
+  isStr(d.domain) && DOMAIN_STATUS.includes(d.status) && isNum(d.weight) &&
+  (d.status === 'ok' ? isNum(d.score) : d.score === null);
+const scoreShape = (s, scope) =>
+  s.scope === scope && isNum(s.coverage) && s.coverage >= 0 && s.coverage <= 1 &&
+  typeof s.valid === 'boolean' && isNumOrNull(s.overall_score) &&
+  typeof s.sources === 'object' && typeof s.source_counts === 'object' &&
+  Array.isArray(s.domains) && s.domains.length === 4 && s.domains.every(domainConsistent);
 
 console.log('scores.json -> ScoresResponse');
 const scores = adapters.toScoresResponse(load('scores.json'));
 check(isNum(scores.overall_score), 'overall_score is number');
 check(['excellent', 'good', 'fair', 'poor'].includes(scores.classification), 'classification enum');
 check(Array.isArray(scores.domains) && scores.domains.length === 4, '4 domains');
-check(scores.domains.every(d => isStr(d.domain) && isNum(d.score) && isNum(d.weight)), 'domain fields');
+check(scores.domains.every(domainConsistent), 'domain fields (status ok <=> score number)');
+check(scoreShape(scores, 'cluster'), 'scope=cluster, coverage, valid, sources');
+check(scores.valid === true && scores.coverage === 1, 'fixture cluster scan is valid with full coverage');
 check(!('cached' in scores), 'cached flag stripped');
 
 console.log('history.json -> ScoreHistoryPoint[]');
 const history = adapters.toHistory(load('history.json'));
 check(Array.isArray(history) && history.length >= 1, 'history is non-empty array');
-check(history.every(h => isNum(h.overall_score) && isStr(h.scanned_at) && isNum(h.scan_id)), 'history point fields');
+check(history.every(h => isNumOrNull(h.overall_score) && isStr(h.scanned_at) && isNum(h.scan_id)), 'history point fields');
+
+console.log('workloads.json -> WorkloadScoresResponse');
+const wl = adapters.toWorkloadScores(load('workloads.json'));
+check(isNum(wl.scan_id) && isStr(wl.namespace), 'scan_id, namespace');
+check(Array.isArray(wl.workloads) && wl.workloads.length === 3, '3 workload scores (A/B/C)');
+check(wl.workloads.every(w => scoreShape(w, 'workload') && isStr(w.workload_kind) && isStr(w.workload_name)), 'workload score shape');
+check(wl.workloads.every(w => !('cached' in w)), 'cached flag stripped');
+
+console.log('infrastructure.json -> ScoresResponse');
+const infra = adapters.toScoresResponse(load('infrastructure.json'));
+check(scoreShape(infra, 'infrastructure') && infra.namespace === null, 'scope=infrastructure, namespace null');
 
 console.log('findings.json -> FindingsResponse');
 const findings = adapters.toFindingsResponse(load('findings.json'));
@@ -56,6 +80,8 @@ check(isNum(f.id), 'finding.id (DB id) is number');
 check(isStr(f.finding_id), 'finding.finding_id is string');
 check(f.resource && isStr(f.resource.kind) && isStr(f.resource.name), 'finding.resource object');
 check(['kyverno', 'trivy', 'kube-bench'].includes(f.source), 'finding.source enum');
+check(findings.items.every(i => i.workload === null || (isStr(i.workload.kind) && isStr(i.workload.name))), 'finding.workload object|null');
+check(findings.items.some(i => i.workload !== null), 'some findings attributed to a workload');
 
 if (existsSync(join(dir, 'recommendation.json'))) {
   console.log('recommendation.json -> RuleRecommendation');
