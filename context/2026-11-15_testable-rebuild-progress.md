@@ -188,6 +188,8 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 
 ## 2026-12-02 — buổi lab 2 (hoàn tất hệ thống)
 - **Phạm vi (người dùng chốt 2026-12-02):** không gồm Backstage (#22) — làm giai đoạn A–C; Backstage để buổi riêng. Ngoài phạm vi: 5.4, #27, #22.
-- [ ] Giai đoạn A (offline, branch `fix/score-semantics`): audit 5.2 + 5.3, fixture A/B/C, engine-smoke, contract-check, `adapters.ts`, `smoke.sh` → PR → merge (hỏi)
+- [~] Giai đoạn A (offline, branch `fix/score-semantics`): audit 5.2 + 5.3, fixture A/B/C, engine-smoke, contract-check, `adapters.ts`, `smoke.sh` → PR → merge (hỏi)
+  - [x] Code + test (máy): pytest 104 passed, tsc OK, contract-check (response dựng từ pipeline) OK, đoạn score của smoke.sh với api giả 8/8, validate-local 6/6 — chi tiết `context/2026-12-02_score-semantics-5-2-5-3.md`
+  - [ ] CI (engine-smoke với PostgreSQL thật) → PR → hỏi merge → CI build image compliance-engine → tag mới trong `kustomization.yaml`
 - [ ] Giai đoạn B: `aws-up` lần 2 → smoke PASS → vòng E2E sửa workload A
 - [ ] Giai đoạn C: `aws-down`, evidence, SETUP/progress/context
