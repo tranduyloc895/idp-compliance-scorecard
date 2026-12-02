@@ -16,7 +16,7 @@ from typing import Optional
 
 from kubernetes_asyncio.client import ApiClient, CustomObjectsApi
 
-from app.collector.base import BaseCollector
+from app.collector.base import BaseCollector, CollectorOutput
 from app.models.finding import RawFinding
 
 logger = logging.getLogger(__name__)
@@ -40,81 +40,72 @@ class KyvernoCollector(BaseCollector):
         super().__init__(k8s_client)
         self.custom_api = CustomObjectsApi(k8s_client)
 
-    async def collect(self, namespace: Optional[str] = None) -> list[RawFinding]:
+    source_name = "kyverno"
+
+    async def _collect(self, namespace: Optional[str] = None) -> CollectorOutput:
         """
-        Collect PolicyReports.
+        Collect PolicyReports (+ ClusterPolicyReports).
 
-        Returns:
-            list[RawFinding] với source="kyverno"
+        Lỗi API (thiếu quyền, CRD chưa cài) được raise để aggregator ghi nhận
+        nguồn lỗi (audit 5.2), không trả list rỗng.
         """
-        findings: list[RawFinding] = []
+        out = CollectorOutput()
 
-        try:
-            # 1. Namespace-scoped PolicyReports
-            if namespace:
-                reports = await self._get_namespace_reports(namespace)
-            else:
-                reports = await self._get_all_namespace_reports()
+        # 1. Namespace-scoped PolicyReports
+        if namespace:
+            reports = await self._get_namespace_reports(namespace)
+        else:
+            reports = await self._get_all_namespace_reports()
 
-            for report in reports:
-                findings.extend(self._extract_findings_from_report(report))
+        for report in reports:
+            findings = self._extract_findings_from_report(report)
+            out.findings.extend(findings)
+            for f in findings:
+                d = f.raw_data
+                if d.get("resource_namespace"):
+                    out.covered.add((d["resource_namespace"], d["resource_kind"], d["resource_name"]))
 
-            # 2. Cluster-scoped ClusterPolicyReports (luôn lấy, không filter namespace)
-            cluster_reports = await self._get_cluster_reports()
-            for report in cluster_reports:
-                findings.extend(self._extract_findings_from_report(report, is_cluster_scoped=True))
+        # 2. Cluster-scoped ClusterPolicyReports (luôn lấy, không filter namespace)
+        cluster_reports = await self._get_cluster_reports()
+        for report in cluster_reports:
+            out.findings.extend(self._extract_findings_from_report(report, is_cluster_scoped=True))
 
-            logger.info(
-                "KyvernoCollector: collected %d findings from %d namespace reports + %d cluster reports",
-                len(findings),
-                len(reports),
-                len(cluster_reports),
-            )
-
-        except Exception as e:
-            logger.error("KyvernoCollector error: %s", e, exc_info=True)
-
-        return findings
+        out.reports = len(reports) + len(cluster_reports)
+        logger.info(
+            "KyvernoCollector: collected %d findings from %d namespace reports + %d cluster reports",
+            len(out.findings),
+            len(reports),
+            len(cluster_reports),
+        )
+        return out
 
     async def _get_namespace_reports(self, namespace: str) -> list[dict]:
         """Lấy PolicyReports trong 1 namespace cụ thể."""
-        try:
-            response = await self.custom_api.list_namespaced_custom_object(
-                group=POLICY_REPORT_GROUP,
-                version=POLICY_REPORT_VERSION,
-                namespace=namespace,
-                plural=POLICY_REPORT_PLURAL,
-            )
-            return response.get("items", [])
-        except Exception as e:
-            logger.warning("Failed to get PolicyReports in namespace %s: %s", namespace, e)
-            return []
+        response = await self.custom_api.list_namespaced_custom_object(
+            group=POLICY_REPORT_GROUP,
+            version=POLICY_REPORT_VERSION,
+            namespace=namespace,
+            plural=POLICY_REPORT_PLURAL,
+        )
+        return response.get("items", [])
 
     async def _get_all_namespace_reports(self) -> list[dict]:
         """Lấy tất cả PolicyReports trong cluster."""
-        try:
-            response = await self.custom_api.list_cluster_custom_object(
-                group=POLICY_REPORT_GROUP,
-                version=POLICY_REPORT_VERSION,
-                plural=POLICY_REPORT_PLURAL,
-            )
-            return response.get("items", [])
-        except Exception as e:
-            logger.warning("Failed to get all PolicyReports: %s", e)
-            return []
+        response = await self.custom_api.list_cluster_custom_object(
+            group=POLICY_REPORT_GROUP,
+            version=POLICY_REPORT_VERSION,
+            plural=POLICY_REPORT_PLURAL,
+        )
+        return response.get("items", [])
 
     async def _get_cluster_reports(self) -> list[dict]:
         """Lấy ClusterPolicyReports (cluster-scoped resources)."""
-        try:
-            response = await self.custom_api.list_cluster_custom_object(
-                group=POLICY_REPORT_GROUP,
-                version=POLICY_REPORT_VERSION,
-                plural=CLUSTER_POLICY_REPORT_PLURAL,
-            )
-            return response.get("items", [])
-        except Exception as e:
-            logger.warning("Failed to get ClusterPolicyReports: %s", e)
-            return []
+        response = await self.custom_api.list_cluster_custom_object(
+            group=POLICY_REPORT_GROUP,
+            version=POLICY_REPORT_VERSION,
+            plural=CLUSTER_POLICY_REPORT_PLURAL,
+        )
+        return response.get("items", [])
 
     def _extract_findings_from_report(
         self, report: dict, is_cluster_scoped: bool = False

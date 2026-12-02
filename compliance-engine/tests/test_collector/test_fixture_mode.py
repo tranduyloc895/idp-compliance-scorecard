@@ -5,15 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.collector.aggregator import ComplianceAggregator
-from app.normalizer.mapper import NormalizerMapper
-from app.scorer.engine import ComplianceScorer
+from app.collector.base import SourceStatus
 
 SCENARIO = Path(__file__).parents[2] / "fixtures" / "scenario-abc"
 
 
 async def test_fixture_aggregator_collects_all_three_sources():
     agg = ComplianceAggregator(None, fixtures_dir=str(SCENARIO))
-    raw = await agg.collect_all()
+    collected = await agg.collect_all()
+    raw = collected.findings
+    assert all(s.status == SourceStatus.OK for s in collected.sources.values())
     sources = {r.source for r in raw}
     assert sources == {"kyverno", "trivy", "kube-bench"}
     # 3 workload x 8 policy + 5 CVE + 5 CIS
@@ -22,18 +23,12 @@ async def test_fixture_aggregator_collects_all_three_sources():
 
 async def test_fixture_namespace_filter():
     agg = ComplianceAggregator(None, fixtures_dir=str(SCENARIO))
-    raw = await agg.collect_all("other-namespace")
-    # kube-bench luôn cluster-wide; Kyverno/Trivy bị lọc hết
-    assert {r.source for r in raw} == {"kube-bench"}
+    collected = await agg.collect_all("other-namespace")
+    # kube-bench luôn cluster-wide; Kyverno/Trivy bị lọc hết → không có report (empty)
+    assert {r.source for r in collected.findings} == {"kube-bench"}
+    assert collected.sources["trivy"].status == SourceStatus.EMPTY
+    assert collected.sources["kyverno"].status == SourceStatus.EMPTY
 
 
-async def test_fixture_pipeline_scores_workload_a_below_b():
-    agg = ComplianceAggregator(None, fixtures_dir=str(SCENARIO))
-    unified = NormalizerMapper().normalize_all(await agg.collect_all())
-    by_workload = {
-        name: [f for f in unified if f.resource.name.startswith(name)]
-        for name in ("workload-a-poor", "workload-b-excellent", "workload-c-fair")
-    }
-    scorer = ComplianceScorer()
-    scores = {k: scorer.calculate(v, scan_id=1).overall_score for k, v in by_workload.items()}
-    assert scores["workload-a-poor"] < scores["workload-c-fair"] < scores["workload-b-excellent"]
+# Điểm theo workload A/B/C: tests/test_scorer/test_scopes.py (audit 5.3)
+

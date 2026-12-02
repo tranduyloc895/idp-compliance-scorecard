@@ -21,7 +21,7 @@ from app.models.finding import (
     Severity,
     UnifiedComplianceFinding,
 )
-from app.models.score import Classification
+from app.models.score import Classification, DomainStatus, ScoreScope
 from app.scorer.classifier import classify_score
 from app.scorer.engine import ComplianceScorer
 
@@ -31,11 +31,12 @@ def make_finding(
     severity: Severity,
     status: FindingStatus,
     finding_id: str = "TEST-001",
+    source: str = "kyverno",
 ) -> UnifiedComplianceFinding:
     """Helper để tạo finding nhanh."""
     return UnifiedComplianceFinding(
         finding_id=finding_id,
-        source="kyverno",
+        source=source,
         category=category,
         severity=severity,
         status=status,
@@ -68,11 +69,12 @@ class TestComplianceScorer:
     def scorer(self):
         return ComplianceScorer()
 
-    def test_perfect_score_no_findings(self, scorer):
-        """No findings → score 100.0 Excellent."""
+    def test_no_findings_has_no_score(self, scorer):
+        """Audit 5.2: không có finding → không có điểm (trước đây 100 Excellent)."""
         result = scorer.calculate([], scan_id=1)
-        assert result.overall_score == 100.0
-        assert result.classification == Classification.EXCELLENT
+        assert result.overall_score is None
+        assert result.classification is None
+        assert result.valid is False
 
     def test_all_pass_findings(self, scorer):
         """All PASS findings → high score."""
@@ -103,10 +105,13 @@ class TestComplianceScorer:
         """Score không vượt ra ngoài [0, 100]."""
         # Many critical fails
         findings = [
-            make_finding(ComplianceCategory.CLUSTER_SECURITY, Severity.CRITICAL, FindingStatus.FAIL, f"F-{i}")
+            make_finding(
+                ComplianceCategory.CLUSTER_SECURITY, Severity.CRITICAL, FindingStatus.FAIL, f"F-{i}", "kube-bench"
+            )
             for i in range(20)
         ]
         result = scorer.calculate(findings, scan_id=1)
+        assert result.overall_score is not None
         assert 0.0 <= result.overall_score <= 100.0
 
     def test_poor_workload_simulation(self, scorer):
@@ -154,14 +159,18 @@ class TestComplianceScorer:
         assert result.classification == Classification.EXCELLENT
 
     def test_domain_scores_sum_to_overall(self, scorer):
-        """Overall score = Σ(domain_score × weight)."""
+        """Overall = Σ(score × weight) / Σ weight trên các domain có dữ liệu."""
         findings = [
             make_finding(ComplianceCategory.WORKLOAD_SECURITY, Severity.HIGH, FindingStatus.FAIL, "F-1"),
+            make_finding(ComplianceCategory.WORKLOAD_SECURITY, Severity.HIGH, FindingStatus.PASS, "F-1b"),
             make_finding(ComplianceCategory.SUPPLY_CHAIN, Severity.MEDIUM, FindingStatus.PASS, "F-2"),
+            make_finding(ComplianceCategory.SUPPLY_CHAIN, Severity.HIGH, FindingStatus.FAIL, "F-3", "trivy"),
         ]
-        result = scorer.calculate(findings, scan_id=1)
+        result = scorer.calculate(findings, scan_id=1, scope=ScoreScope.WORKLOAD)
 
-        computed = sum(d.score * d.weight for d in result.domains)
+        ok = [d for d in result.domains if d.status == DomainStatus.OK]
+        assert {d.domain for d in ok} == {ComplianceCategory.WORKLOAD_SECURITY, ComplianceCategory.SUPPLY_CHAIN}
+        computed = sum(d.score * d.weight for d in ok) / sum(d.weight for d in ok)
         assert abs(computed - result.overall_score) < 0.01  # floating point tolerance
 
     def test_counters_are_correct(self, scorer):

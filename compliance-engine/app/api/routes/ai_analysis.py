@@ -85,12 +85,20 @@ async def _load_latest_findings(db: AsyncSession) -> list[UnifiedComplianceFindi
 
 
 async def _load_latest_score(db: AsyncSession):
-    """Load score từ scan gần nhất."""
-    from sqlalchemy import select, desc
-    from app.models.score import ScoreRecord
+    """Load score cluster-wide (hoặc namespace) gần nhất — không lấy điểm workload/hạ tầng (audit 5.3)."""
+    from sqlalchemy import desc, or_, select
+    from app.models.score import ScoreRecord, ScoreScope
 
     result = await db.execute(
-        select(ScoreRecord).order_by(desc(ScoreRecord.id)).limit(1)
+        select(ScoreRecord)
+        .where(
+            or_(
+                ScoreRecord.scope.in_([ScoreScope.CLUSTER.value, ScoreScope.NAMESPACE.value]),
+                ScoreRecord.scope.is_(None),
+            )
+        )
+        .order_by(desc(ScoreRecord.id))
+        .limit(1)
     )
     record = result.scalar_one_or_none()
     if not record:

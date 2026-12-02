@@ -49,6 +49,10 @@ class ScanDetailResponse(BaseModel):
     completed_at: Optional[datetime]
     total_findings: int
     error_message: Optional[str]
+    # Audit 5.2: scan hợp lệ khi mọi nguồn bắt buộc có dữ liệu. None khi chưa xong.
+    valid: Optional[bool] = None
+    # {source: {status: ok|empty|error, reports, findings, error}}
+    sources: dict[str, dict] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -113,6 +117,8 @@ async def get_scan(scan_id: int, db: DBSession) -> ScanDetailResponse:
         completed_at=scan.completed_at,
         total_findings=scan.total_findings or 0,
         error_message=scan.error_message,
+        valid=scan.valid,
+        sources=scan.source_status or {},
     )
 
 
@@ -146,6 +152,7 @@ async def list_scans(
                 "started_at": s.started_at.isoformat(),
                 "completed_at": s.completed_at.isoformat() if s.completed_at else None,
                 "total_findings": s.total_findings or 0,
+                "valid": s.valid,
             }
             for s in scans
         ],
@@ -169,10 +176,10 @@ async def _run_scan_background(
     """
     from app.database import get_session_factory
     from app.collector.aggregator import ComplianceAggregator
-    from app.normalizer.mapper import NormalizerMapper
-    from app.scorer.engine import ComplianceScorer
+    from app.normalizer.mapper import NormalizerMapper, merge_duplicates
+    from app.scorer.scopes import build_scores
     from app.models.finding import FindingRecord
-    from app.models.score import ScoreRecord
+    from app.models.score import ScoreRecord, ScoreScope
 
     factory = get_session_factory()
 
@@ -197,16 +204,15 @@ async def _run_scan_background(
                     raise RuntimeError("K8s client not available — are you running in-cluster?")
                 aggregator = ComplianceAggregator(k8s_client)
 
-            # 1. Collect
-            raw_findings = await aggregator.collect_all(namespace)
+            # 1. Collect (kèm trạng thái từng nguồn — audit 5.2)
+            collected = await aggregator.collect_all(namespace)
 
-            # 2. Normalize
+            # 2. Normalize + gộp cùng check trên Deployment/ReplicaSet/Pod (audit 5.3)
             mapper = NormalizerMapper()
-            unified_findings = mapper.normalize_all(raw_findings)
+            unified_findings = merge_duplicates(mapper.normalize_all(collected.findings))
 
-            # 3. Score
-            scorer = ComplianceScorer()
-            score_result = scorer.calculate(unified_findings, scan_id, namespace)
+            # 3. Score theo phạm vi: cluster|namespace, infrastructure, từng workload
+            scan_scores = build_scores(unified_findings, collected.sources, scan_id, namespace)
 
             # 4. Persist findings
             for uf in unified_findings:
@@ -220,43 +226,43 @@ async def _run_scan_background(
                     resource_kind=uf.resource.kind,
                     resource_name=uf.resource.name,
                     resource_namespace=uf.resource.namespace,
+                    workload_kind=uf.workload_kind,
+                    workload_name=uf.workload_name,
                     title=uf.title,
                     description=uf.description,
                     collected_at=uf.collected_at,
                 )
                 db.add(record)
 
-            # 5. Persist score
-            score_record = ScoreRecord(
-                scan_id=scan_id,
-                overall_score=score_result.overall_score,
-                classification=score_result.classification.value,
-                domain_scores=[d.model_dump() for d in score_result.domains],
-                namespace=namespace,
-                scanned_at=score_result.scanned_at,
-                total_findings=score_result.total_findings,
-                total_passed=score_result.total_passed,
-                total_failed=score_result.total_failed,
-                critical_violations=score_result.critical_violations,
-                high_violations=score_result.high_violations,
-            )
-            db.add(score_record)
+            # 5. Persist scores
+            for score_result in scan_scores.scores:
+                db.add(ScoreRecord.from_score_result(score_result))
 
-            # 6. Update scan status
+            # 6. Update scan status. COMPLETED = pipeline chạy xong; `valid` cho
+            #    biết dữ liệu có đủ để dùng điểm hay không (audit 5.2).
             scan.status = ScanStatus.COMPLETED
             scan.completed_at = datetime.utcnow()
             scan.total_findings = len(unified_findings)
+            scan.valid = scan_scores.valid
+            scan.source_status = {k: v.summary() for k, v in collected.sources.items()}
+            if not scan_scores.valid:
+                bad = {k: v.status.value for k, v in collected.sources.items() if v.status.value != "ok"}
+                scan.error_message = f"Incomplete data — sources not ok: {bad}"[:1000]
             await db.commit()
 
             # 7. Invalidate cache
             await cache.invalidate_all_scan_results()
 
+            primary = scan_scores.scores[0]
             logger.info(
-                "Scan %d completed: %d findings, score=%.1f (%s)",
+                "Scan %d completed: %d findings, %s score=%s (%s), valid=%s, %d workload scores",
                 scan_id,
                 len(unified_findings),
-                score_result.overall_score,
-                score_result.classification.value,
+                primary.scope.value,
+                primary.overall_score,
+                primary.classification.value if primary.classification else "-",
+                scan_scores.valid,
+                sum(1 for r in scan_scores.scores if r.scope == ScoreScope.WORKLOAD),
             )
 
         except Exception as e:

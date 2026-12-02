@@ -31,6 +31,7 @@ async def list_findings(
     namespace: Optional[str] = Query(None, description="Filter by namespace"),
     source: Optional[str] = Query(None, description="Filter by source: kyverno,trivy,kube-bench"),
     scan_id: Optional[int] = Query(None, description="Filter by specific scan ID"),
+    workload: Optional[str] = Query(None, description="Filter by workload name (Deployment/StatefulSet...)"),
     # Pagination
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -42,7 +43,7 @@ async def list_findings(
     """
     # Build cache key từ query params
     cache_key = hashlib.md5(
-        f"{severity}:{category}:{status}:{namespace}:{source}:{scan_id}:{limit}:{offset}".encode()
+        f"{severity}:{category}:{status}:{namespace}:{source}:{scan_id}:{workload}:{limit}:{offset}".encode()
     ).hexdigest()
 
     cached = await cache.get_findings(cache_key)
@@ -63,6 +64,8 @@ async def list_findings(
         conditions.append(FindingRecord.source == source.lower())
     if scan_id:
         conditions.append(FindingRecord.scan_id == scan_id)
+    if workload:
+        conditions.append(FindingRecord.workload_name == workload)
 
     query = (
         select(FindingRecord)
@@ -100,6 +103,8 @@ async def list_findings(
                 "resource_kind": f.resource_kind,
                 "resource_name": f.resource_name,
                 "resource_namespace": f.resource_namespace,
+                "workload_kind": f.workload_kind,
+                "workload_name": f.workload_name,
                 "title": f.title,
                 "description": f.description,
                 "collected_at": f.collected_at.isoformat(),
@@ -138,6 +143,11 @@ async def get_finding(finding_db_id: int, db: DBSession) -> dict:
             "name": finding.resource_name,
             "namespace": finding.resource_namespace,
         },
+        "workload": (
+            {"kind": finding.workload_kind, "name": finding.workload_name}
+            if finding.workload_name
+            else None
+        ),
         "title": finding.title,
         "description": finding.description,
         "collected_at": finding.collected_at.isoformat(),

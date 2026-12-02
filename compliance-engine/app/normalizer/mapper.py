@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from datetime import datetime
 from typing import Optional
 
@@ -28,8 +29,47 @@ from app.normalizer.schema import (
     normalize_severity_from_str,
     normalize_status_from_kyverno,
 )
+from app.scorer.workloads import workload_of
 
 logger = logging.getLogger(__name__)
+
+# Kyverno autogen: rule `X` trên Pod thành `autogen-X` (Deployment...) và
+# `autogen-cronjob-X` (CronJob). Cùng một check → cùng một finding.
+_AUTOGEN_PREFIX = re.compile(r"^autogen-(cronjob-)?")
+
+# Thứ tự "xấu" khi gộp các kết quả của cùng một check
+_STATUS_RANK = {
+    FindingStatus.FAIL: 3,
+    FindingStatus.WARN: 2,
+    FindingStatus.PASS: 1,
+    FindingStatus.SKIP: 0,
+}
+
+
+def merge_duplicates(findings: list[UnifiedComplianceFinding]) -> list[UnifiedComplianceFinding]:
+    """
+    Gộp finding trùng finding_id (cùng check, cùng workload), giữ kết quả xấu nhất.
+
+    Ví dụ Kyverno báo require-run-as-non-root trên Deployment, ReplicaSet và Pod
+    của cùng workload → 1 finding. Ưu tiên bản ghi trên chính workload
+    (Deployment) làm đại diện khi trạng thái bằng nhau.
+    """
+    merged: dict[str, UnifiedComplianceFinding] = {}
+    for f in findings:
+        cur = merged.get(f.finding_id)
+        if cur is None:
+            merged[f.finding_id] = f
+            continue
+        f_rank, cur_rank = _STATUS_RANK[f.status], _STATUS_RANK[cur.status]
+        if f_rank > cur_rank or (
+            f_rank == cur_rank
+            and f.resource.kind == f.workload_kind
+            and cur.resource.kind != cur.workload_kind
+        ):
+            merged[f.finding_id] = f
+    if len(merged) != len(findings):
+        logger.info("Merged duplicate findings: %d → %d", len(findings), len(merged))
+    return list(merged.values())
 
 
 class NormalizerMapper:
@@ -99,9 +139,14 @@ class NormalizerMapper:
         resource_name = data.get("resource_name", "unknown")
         resource_namespace = data.get("resource_namespace")
 
-        # finding_id format: KYV-{policy}-{namespace}-{resource_name}
+        workload = workload_of(resource_kind, resource_name, resource_namespace)
+        rule_base = _AUTOGEN_PREFIX.sub("", data.get("rule", "") or "")
+
+        # finding_id theo workload + rule (không theo tên Pod/ReplicaSet) → ổn định
+        # qua các lần rollout, và trùng nhau giữa Deployment/ReplicaSet/Pod để gộp.
+        subject = f"{workload[0]}/{workload[1]}" if workload else f"{resource_kind}/{resource_name}"
         finding_id = self._make_finding_id(
-            "KYV", policy_name, resource_namespace, resource_name
+            "KYV", policy_name, resource_namespace, f"{subject}#{rule_base}"
         )
 
         return UnifiedComplianceFinding(
@@ -118,6 +163,8 @@ class NormalizerMapper:
             title=f"Policy violation: {policy_name}",
             description=data.get("message", f"Resource violates policy: {policy_name}"),
             collected_at=datetime.utcnow(),
+            workload_kind=workload[0] if workload else None,
+            workload_name=workload[1] if workload else None,
             raw_metadata=data,
         )
 
@@ -150,13 +197,18 @@ class NormalizerMapper:
             f"[Image: {image}]"
         ).strip()
 
-        # ID phải phân biệt container và package, không chỉ CVE + resource.
+        resource_kind = data.get("resource_kind", "Deployment")
+        workload = workload_of(resource_kind, resource_name, resource_namespace)
+        subject = f"{workload[0]}/{workload[1]}" if workload else f"{resource_kind}/{resource_name}"
+
+        # ID phải phân biệt container và package, không chỉ CVE + resource; theo
+        # workload để ReplicaSet cũ/mới của cùng Deployment không đếm 2 lần.
         container = data.get("container_name", "")
         finding_id = self._make_finding_id(
             "TRV",
             vuln_id,
             resource_namespace,
-            f"{data.get('resource_kind', '')}/{resource_name}/{container}/{package}@{installed}",
+            f"{subject}/{container}/{package}@{installed}",
         )
 
         return UnifiedComplianceFinding(
@@ -166,13 +218,15 @@ class NormalizerMapper:
             severity=severity,
             status=status,
             resource=K8sResource(
-                kind=data.get("resource_kind", "Deployment"),
+                kind=resource_kind,
                 name=resource_name,
                 namespace=resource_namespace,
             ),
             title=data.get("title", f"Vulnerability: {vuln_id}"),
             description=description,
             collected_at=datetime.utcnow(),
+            workload_kind=workload[0] if workload else None,
+            workload_name=workload[1] if workload else None,
             raw_metadata=data,
         )
 

@@ -3,20 +3,25 @@ ComplianceScorer — Weighted scoring engine.
 
 Algorithm:
   1. Group findings by ComplianceCategory
-  2. Per domain:
-     a. base_score = (passed / total) * 100
-     b. penalty = Σ(penalty[severity] for each FAIL finding with CRITICAL/HIGH)
-     c. domain_score = clamp(base_score - penalty, 0, 100)
-  3. overall_score = Σ(weight_i × domain_score_i)
-  4. Classify → Excellent/Good/Fair/Poor
-
-Note: Domains với 0 findings nhận score = 100.0 (no violations = pass).
+  2. Per domain — trạng thái dữ liệu trước (audit 5.2):
+     - error:          một nguồn bắt buộc lỗi khi thu thập
+     - missing:        một nguồn bắt buộc không có dữ liệu cho phạm vi này
+     - not_applicable: domain không có nguồn bắt buộc và không có finding
+     - ok:             tính điểm
+         base_score = (passed / total) * 100   (total = 0 chỉ xảy ra khi nguồn
+                                                 bắt buộc là Trivy và report sạch)
+         penalty    = Σ penalty[severity] cho mỗi FAIL CRITICAL/HIGH (cap)
+         score      = clamp(base_score - penalty, 0, 100)
+  3. overall_score = Σ(weight_i × score_i) / Σ weight_i trên các domain ok
+     (None nếu không domain nào ok — thiếu dữ liệu KHÔNG phải 100 điểm)
+  4. coverage = Σ weight domain ok / Σ weight domain áp dụng; valid = coverage == 1
+  5. Classify → Excellent/Good/Fair/Poor (None khi không có điểm)
 """
 
 from __future__ import annotations
 
 import logging
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Optional
 
@@ -26,9 +31,15 @@ from app.models.finding import (
     Severity,
     UnifiedComplianceFinding,
 )
-from app.models.score import DomainScore, ScoreResult
+from app.models.score import DomainScore, DomainStatus, ScoreResult, ScoreScope, SourceState
 from app.scorer.classifier import classify_score
-from app.scorer.weights import DOMAIN_WEIGHTS, MAX_DOMAIN_PENALTY, SEVERITY_PENALTIES
+from app.scorer.weights import (
+    DOMAIN_WEIGHTS,
+    FAILURE_ONLY_SOURCES,
+    MAX_DOMAIN_PENALTY,
+    REQUIRED_SOURCES,
+    SEVERITY_PENALTIES,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,22 +56,38 @@ class ComplianceScorer:
         findings: list[UnifiedComplianceFinding],
         scan_id: int,
         namespace: Optional[str] = None,
+        *,
+        scope: ScoreScope = ScoreScope.CLUSTER,
+        workload: Optional[tuple[str, str]] = None,
+        sources: Optional[dict[str, SourceState]] = None,
     ) -> ScoreResult:
         """
-        Tính toán compliance score.
+        Tính toán compliance score cho một phạm vi.
 
         Args:
-            findings: Tất cả unified findings từ normalizer.
+            findings: Unified findings ĐÃ lọc theo phạm vi.
             scan_id: ID của scan hiện tại.
-            namespace: Namespace filter (None = cluster-wide).
-
-        Returns:
-            ScoreResult với overall score và domain breakdown.
+            namespace: Namespace của phạm vi (None = cluster-wide / infrastructure).
+            scope: Đơn vị chấm điểm.
+            workload: (kind, name) khi scope = workload.
+            sources: Trạng thái các nguồn bắt buộc cho phạm vi này. None → suy
+                từ findings: nguồn chỉ được coi là có dữ liệu khi có finding.
         """
+        required = REQUIRED_SOURCES[scope]
+        required_names = sorted(set().union(*required.values()))
+        if sources is None:
+            present = {f.source for f in findings}
+            sources = {s: SourceState.OK if s in present else SourceState.MISSING for s in required_names}
+        else:
+            sources = {s: sources.get(s, SourceState.MISSING) for s in required_names}
+
         logger.info(
-            "Calculating compliance score: %d findings, namespace=%s",
+            "Calculating compliance score: %d findings, scope=%s namespace=%s workload=%s sources=%s",
             len(findings),
-            namespace or "all",
+            scope.value,
+            namespace or "-",
+            "/".join(workload) if workload else "-",
+            {k: v.value for k, v in sources.items()},
         )
 
         # 1. Group findings by category
@@ -68,31 +95,37 @@ class ComplianceScorer:
         for finding in findings:
             by_category[finding.category].append(finding)
 
-        # 2. Calculate per-domain scores
-        domain_scores: list[DomainScore] = []
-        for category, weight in DOMAIN_WEIGHTS.items():
-            domain_findings = by_category.get(category, [])
-            domain_score = self._calculate_domain_score(category, weight, domain_findings)
-            domain_scores.append(domain_score)
+        # 2. Per-domain status + score
+        domain_scores = [
+            self._calculate_domain_score(
+                category, weight, by_category.get(category, []), required[category], sources
+            )
+            for category, weight in DOMAIN_WEIGHTS.items()
+        ]
 
-        # 3. Weighted overall score
-        overall_score = sum(d.score * d.weight for d in domain_scores)
-        overall_score = round(min(max(overall_score, 0.0), 100.0), 2)
+        # 3. Overall trên domain có dữ liệu; coverage trên domain áp dụng
+        ok = [d for d in domain_scores if d.status == DomainStatus.OK]
+        applicable = [d for d in domain_scores if d.status != DomainStatus.NOT_APPLICABLE]
+        ok_weight = sum(d.weight for d in ok)
+        applicable_weight = sum(d.weight for d in applicable)
 
-        # 4. Classify
-        classification = classify_score(overall_score)
+        overall_score: Optional[float] = None
+        if ok_weight > 0:
+            overall = sum(d.score * d.weight for d in ok) / ok_weight  # type: ignore[operator]
+            overall_score = round(min(max(overall, 0.0), 100.0), 2)
+        coverage = round(ok_weight / applicable_weight, 4) if applicable_weight > 0 else 0.0
+        valid = bool(applicable) and len(ok) == len(applicable)
 
-        # 5. Summary counters
-        total_findings = len(findings)
+        classification = classify_score(overall_score) if overall_score is not None else None
+
+        # 4. Summary counters
         total_passed = sum(1 for f in findings if f.status == FindingStatus.PASS)
         total_failed = sum(1 for f in findings if f.status == FindingStatus.FAIL)
         critical_violations = sum(
-            1 for f in findings
-            if f.status == FindingStatus.FAIL and f.severity == Severity.CRITICAL
+            1 for f in findings if f.status == FindingStatus.FAIL and f.severity == Severity.CRITICAL
         )
         high_violations = sum(
-            1 for f in findings
-            if f.status == FindingStatus.FAIL and f.severity == Severity.HIGH
+            1 for f in findings if f.status == FindingStatus.FAIL and f.severity == Severity.HIGH
         )
 
         result = ScoreResult(
@@ -102,7 +135,14 @@ class ComplianceScorer:
             domains=domain_scores,
             scanned_at=datetime.utcnow(),
             namespace=namespace,
-            total_findings=total_findings,
+            scope=scope,
+            workload_kind=workload[0] if workload else None,
+            workload_name=workload[1] if workload else None,
+            coverage=coverage,
+            valid=valid,
+            sources=sources,
+            source_counts=dict(Counter(f.source for f in findings)),
+            total_findings=len(findings),
             total_passed=total_passed,
             total_failed=total_failed,
             critical_violations=critical_violations,
@@ -110,87 +150,81 @@ class ComplianceScorer:
         )
 
         logger.info(
-            "Score calculated: %.1f (%s) | %d total, %d pass, %d fail, %d critical",
+            "Score calculated: %s (%s) coverage=%.2f valid=%s | %d total, %d pass, %d fail",
             overall_score,
-            classification.value,
-            total_findings,
+            classification.value if classification else "-",
+            coverage,
+            valid,
+            len(findings),
             total_passed,
             total_failed,
-            critical_violations,
         )
-
         return result
+
+    def _domain_status(
+        self,
+        findings: list[UnifiedComplianceFinding],
+        required: frozenset[str],
+        sources: dict[str, SourceState],
+    ) -> DomainStatus:
+        if not required:
+            return DomainStatus.OK if findings else DomainStatus.NOT_APPLICABLE
+        states = {s: sources.get(s, SourceState.MISSING) for s in required}
+        if SourceState.ERROR in states.values():
+            return DomainStatus.ERROR
+        if SourceState.MISSING in states.values():
+            return DomainStatus.MISSING
+        present = {f.source for f in findings}
+        for s in required:
+            # Nguồn báo cả pass/fail mà không có kết quả nào cho domain → check không chạy
+            if s not in FAILURE_ONLY_SOURCES and s not in present:
+                return DomainStatus.MISSING
+        return DomainStatus.OK
 
     def _calculate_domain_score(
         self,
         category: ComplianceCategory,
         weight: float,
         findings: list[UnifiedComplianceFinding],
+        required: frozenset[str],
+        sources: dict[str, SourceState],
     ) -> DomainScore:
         """
         Tính score cho 1 compliance domain.
 
-        Công thức:
-          base = (passed / total) * 100    [nếu total = 0 → base = 100]
+        Công thức (khi status = ok):
+          base = (passed / total) * 100    [total = 0 → 100: chỉ khi nguồn bắt buộc
+                                            chỉ báo vi phạm (Trivy) và report sạch]
           penalty = Σ penalty[sev] for each FAIL with CRITICAL/HIGH
           score = clamp(base - penalty, 0, 100)
         """
-        if not findings:
-            # No findings → perfect score (no violations detected)
-            return DomainScore(
-                domain=category,
-                score=100.0,
-                weight=weight,
-                total_checks=0,
-                passed=0,
-                failed=0,
-                warned=0,
-                critical_count=0,
-                high_count=0,
-                medium_count=0,
-                low_count=0,
-            )
-
         total = len(findings)
         passed = sum(1 for f in findings if f.status == FindingStatus.PASS)
         failed = sum(1 for f in findings if f.status == FindingStatus.FAIL)
         warned = sum(1 for f in findings if f.status == FindingStatus.WARN)
 
-        # Severity breakdown (failed only)
-        critical_count = sum(
-            1 for f in findings
-            if f.status == FindingStatus.FAIL and f.severity == Severity.CRITICAL
-        )
-        high_count = sum(
-            1 for f in findings
-            if f.status == FindingStatus.FAIL and f.severity == Severity.HIGH
-        )
-        medium_count = sum(
-            1 for f in findings
-            if f.status == FindingStatus.FAIL and f.severity == Severity.MEDIUM
-        )
-        low_count = sum(
-            1 for f in findings
-            if f.status == FindingStatus.FAIL and f.severity == Severity.LOW
-        )
+        def failed_with(sev: Severity) -> int:
+            return sum(1 for f in findings if f.status == FindingStatus.FAIL and f.severity == sev)
 
-        # Base score từ pass rate
-        base_score = (passed / total) * 100.0
+        critical_count = failed_with(Severity.CRITICAL)
+        high_count = failed_with(Severity.HIGH)
 
-        # Severity penalty (chỉ CRITICAL và HIGH)
-        penalty = (
-            critical_count * SEVERITY_PENALTIES[Severity.CRITICAL]
-            + high_count * SEVERITY_PENALTIES[Severity.HIGH]
-        )
-        # Cap penalty để không kéo domain về 0 quá dễ
-        penalty = min(penalty, MAX_DOMAIN_PENALTY)
-
-        domain_score = max(0.0, min(100.0, base_score - penalty))
-        domain_score = round(domain_score, 2)
+        status = self._domain_status(findings, required, sources)
+        score: Optional[float] = None
+        if status == DomainStatus.OK:
+            base_score = (passed / total) * 100.0 if total else 100.0
+            penalty = (
+                critical_count * SEVERITY_PENALTIES[Severity.CRITICAL]
+                + high_count * SEVERITY_PENALTIES[Severity.HIGH]
+            )
+            # Cap penalty để không kéo domain về 0 quá dễ
+            penalty = min(penalty, MAX_DOMAIN_PENALTY)
+            score = round(max(0.0, min(100.0, base_score - penalty)), 2)
 
         return DomainScore(
             domain=category,
-            score=domain_score,
+            status=status,
+            score=score,
             weight=weight,
             total_checks=total,
             passed=passed,
@@ -198,6 +232,6 @@ class ComplianceScorer:
             warned=warned,
             critical_count=critical_count,
             high_count=high_count,
-            medium_count=medium_count,
-            low_count=low_count,
+            medium_count=failed_with(Severity.MEDIUM),
+            low_count=failed_with(Severity.LOW),
         )

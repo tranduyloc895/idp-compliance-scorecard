@@ -85,6 +85,11 @@ class UnifiedComplianceFinding(BaseModel):
     description: str
     collected_at: datetime = Field(default_factory=datetime.utcnow)
 
+    # Workload sở hữu resource (ReplicaSet/Pod → Deployment...). None cho
+    # finding cluster-scoped (kube-bench, ClusterPolicyReport). Audit 5.3.
+    workload_kind: Optional[str] = None
+    workload_name: Optional[str] = None
+
     # Optional raw metadata (không persist, chỉ dùng cho recommender context)
     raw_metadata: Optional[dict[str, Any]] = Field(default=None, exclude=True)
 
@@ -127,6 +132,8 @@ class FindingRecord(Base):
     resource_kind = Column(String(100), nullable=False)
     resource_name = Column(String(255), nullable=False)
     resource_namespace = Column(String(255), nullable=True, index=True)
+    workload_kind = Column(String(100), nullable=True)
+    workload_name = Column(String(255), nullable=True, index=True)
 
     # Human-readable
     title = Column(String(500), nullable=False)
@@ -152,4 +159,6 @@ class FindingRecord(Base):
             title=self.title,
             description=self.description or "",
             collected_at=self.collected_at,
+            workload_kind=self.workload_kind,
+            workload_name=self.workload_name,
         )

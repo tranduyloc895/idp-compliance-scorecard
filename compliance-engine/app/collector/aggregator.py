@@ -10,17 +10,24 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
-from itertools import chain
+from dataclasses import dataclass, field
 from typing import Optional
 
 from kubernetes_asyncio.client import ApiClient
 
+from app.collector.base import SourceResult, SourceStatus
 from app.collector.kyverno import KyvernoCollector
 from app.collector.trivy import TrivyCollector
 from app.collector.kubebench import KubeBenchCollector
 from app.models.finding import RawFinding
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class CollectionResult:
+    findings: list[RawFinding] = field(default_factory=list)
+    sources: dict[str, SourceResult] = field(default_factory=dict)
 
 
 class ComplianceAggregator:
@@ -52,7 +59,7 @@ class ComplianceAggregator:
         self.trivy = TrivyCollector(k8s_client)
         self.kubebench = KubeBenchCollector(k8s_client)
 
-    async def collect_all(self, namespace: Optional[str] = None) -> list[RawFinding]:
+    async def collect_all(self, namespace: Optional[str] = None) -> CollectionResult:
         """
         Thu thập compliance data từ tất cả sources song song.
 
@@ -61,38 +68,37 @@ class ComplianceAggregator:
                        kube-bench luôn cluster-wide.
 
         Returns:
-            list[RawFinding] đã deduplicate.
+            CollectionResult: findings đã deduplicate + trạng thái từng nguồn
+            (ok / empty / error). Một nguồn lỗi không dừng các nguồn khác, nhưng
+            được ghi lại để scorer không coi thiếu dữ liệu là 100 điểm (audit 5.2).
         """
         logger.info("Starting compliance collection (namespace=%s)", namespace or "all")
 
-        # Thu thập song song — giảm latency đáng kể (3x nhanh hơn tuần tự)
         results = await asyncio.gather(
-            self.kyverno.collect(namespace),
-            self.trivy.collect(namespace),
-            self.kubebench.collect(),  # kube-bench always cluster-wide
-            return_exceptions=True,  # Không fail toàn bộ nếu 1 source lỗi
+            self.kyverno.collect_result(namespace),
+            self.trivy.collect_result(namespace),
+            self.kubebench.collect_result(),  # kube-bench always cluster-wide
         )
+        sources = {r.source: r for r in results}
 
         all_findings: list[RawFinding] = []
-
-        for i, result in enumerate(results):
-            source_name = ["kyverno", "trivy", "kube-bench"][i]
-            if isinstance(result, Exception):
-                logger.error("Collector %s failed: %s", source_name, result, exc_info=result)
-                # Continue với các source khác
+        for r in results:
+            if r.status == SourceStatus.ERROR:
+                logger.error("Collector %s failed: %s", r.source, r.error)
             else:
-                logger.info("Collected %d findings from %s", len(result), source_name)
-                all_findings.extend(result)
+                logger.info(
+                    "Collected %d findings from %s (%d reports, status=%s)",
+                    len(r.findings), r.source, r.reports, r.status.value,
+                )
+            all_findings.extend(r.findings)
 
-        # Deduplicate
         deduped = self._deduplicate(all_findings)
         logger.info(
             "Aggregation complete: %d raw → %d deduplicated findings",
             len(all_findings),
             len(deduped),
         )
-
-        return deduped
+        return CollectionResult(findings=deduped, sources=sources)
 
     def _deduplicate(self, findings: list[RawFinding]) -> list[RawFinding]:
         """
@@ -118,7 +124,7 @@ class ComplianceAggregator:
 
         # Source-specific key components
         if finding.source == "kyverno":
-            key_str = f"kyverno:{data.get('policy', '')}:{data.get('resource_kind', '')}:{data.get('resource_name', '')}:{data.get('resource_namespace', '')}"
+            key_str = f"kyverno:{data.get('policy', '')}:{data.get('rule', '')}:{data.get('resource_kind', '')}:{data.get('resource_name', '')}:{data.get('resource_namespace', '')}"
         elif finding.source == "trivy":
             # Cùng CVE có thể xuất hiện ở nhiều namespace/container/package khác nhau;
             # thiếu thành phần nào thì các finding khác nhau bị gộp nhầm.
@@ -144,9 +150,5 @@ class ComplianceAggregator:
             self.kubebench.health_check(),
             return_exceptions=True,
         )
-
-        return {
-            "kyverno": results[0] if not isinstance(results[0], Exception) else False,
-            "trivy": results[1] if not isinstance(results[1], Exception) else False,
-            "kube-bench": results[2] if not isinstance(results[2], Exception) else False,
-        }
+        names = ["kyverno", "trivy", "kube-bench"]
+        return {n: (r is True) for n, r in zip(names, results)}

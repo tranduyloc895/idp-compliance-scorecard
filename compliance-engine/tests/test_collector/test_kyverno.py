@@ -72,12 +72,13 @@ async def test_extract_findings_fields(kyverno_collector, sample_policy_report):
 
 
 @pytest.mark.asyncio
-async def test_collect_returns_empty_on_api_error(kyverno_collector):
-    """Test collector không raise exception khi K8s API fail."""
+async def test_collect_raises_on_api_error(kyverno_collector):
+    """Audit 5.2: lỗi K8s API không bị nuốt thành [] (trước đây trả list rỗng → 100 điểm)."""
     collector, mock_api = kyverno_collector
     mock_api.list_namespaced_custom_object = AsyncMock(side_effect=Exception("K8s API error"))
     mock_api.list_cluster_custom_object = AsyncMock(side_effect=Exception("K8s API error"))
 
-    # Should not raise, return empty list
-    findings = await collector.collect(namespace="test")
-    assert findings == []
+    with pytest.raises(Exception, match="K8s API error"):
+        await collector.collect(namespace="test")
+    result = await collector.collect_result(namespace="test")
+    assert result.status.value == "error"
