@@ -150,7 +150,7 @@ Evidence mỗi lần chạy nằm trong `docs/evidence/aws/<timestamp>-<up|smoke
 
 ## 6. Troubleshooting
 
-Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên AWS bổ sung dần từ buổi lab 2026-11-16 (lần dựng đầu: up tới secret ~21 phút, down ~32 phút).
+Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên AWS bổ sung dần từ các buổi lab. Lab 1 (2026-11-16): up tới secret ~21 phút, down ~32 phút. Lab 2 (2026-12-02): up tới secret ~22 phút (network 3m, EKS 20,5m, secret 1m), Argo CD 21/22 app Synced sau ~8 phút; down **18,4 phút** (xoá app 3m, destroy EKS 13,5m, network 1,5m).
 
 | Triệu chứng | Nguyên nhân | Cách xử lý |
 |---|---|---|
@@ -165,15 +165,28 @@ Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên A
 | CI: `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity` | Repo bật *immutable subject*: `sub` = `repo:<owner>@<owner_id>/<repo>@<repo_id>:...`, không khớp pattern `repo:<owner>/<repo>:*` | `04-oidc` chấp nhận cả hai dạng (`github_owner_id`, `github_repo_id`); kiểm bằng `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` |
 | `build-all`: 5 job Retail Store fail ở bước Trivy (`Total: 9–10 (CRITICAL)`), không push image | Trivy v0.70.0 (trivy-action v0.36.0) phát hiện CVE CRITICAL trong netty/tomcat/spring 6.2/thymeleaf, grpc-go, gói npm | Retail Store dùng `trivy_gate: false` (report-only); `compliance-engine` vẫn bị gate |
 | CI `update GitOps`: `remote: Permission to <repo>.git denied to github-actions[bot]` (403) ngay lần push đầu, dù token có `Contents: write` và job khác push được | Chưa rõ; gặp khi 6 workflow chạy đồng thời sau merge (2026-11-16), rerun thì hết | `gh run rerun <run-id> --failed` từng run một; nếu lặp lại, đặt secret `GITOPS_TOKEN` (PAT fine-grained, Contents: Read and write) |
-| Argo CD app `Unknown`: `ComparisonError ... .status.terminatingReplicas: field not declared in schema` | Argo CD chart 5.51.4 (app v2.9) không biết trường Deployment status mới (K8s ≥ 1.33) | Nâng `argocd_chart_version` lên chart 10.x (Argo CD 3.x) — **chưa sửa** |
-| Pod `kyverno-clean-reports`, `kyverno-cleanup-*` `ImagePullBackOff`: `docker.io/bitnami/kubectl:1.28.5: not found` | Chart Kyverno 3.2.6 dùng image bitnami đã bị xoá | Nâng chart Kyverno hoặc override image cleanup — **chưa sửa** |
-| Pod Pending `0/2 nodes are available: 2 Insufficient cpu` (loki, cart, catalog, ui) | Tổng CPU request vượt 2× t3.large dù CPU dùng thật thấp; cluster-autoscaler không scale | Giảm request / tăng node; kiểm log autoscaler — **chưa sửa** |
+| Argo CD app `Unknown`: `ComparisonError ... .status.terminatingReplicas: field not declared in schema` | Argo CD chart 5.51.4 (app v2.9) không biết trường Deployment status mới (K8s ≥ 1.33) | Đã sửa (2026-11-30): chart 10.11.7 (Argo CD v3.5.7) — **kiểm trên EKS 2026-12-02: không còn ComparisonError** |
+| Pod `kyverno-clean-reports`, `kyverno-cleanup-*` `ImagePullBackOff`: `docker.io/bitnami/kubectl:1.28.5: not found` | Chart Kyverno 3.2.6 dùng image bitnami đã bị xoá | Đã sửa (2026-11-30): chart Kyverno 3.9.2 — kiểm trên EKS 2026-12-02: không còn ImagePullBackOff |
+| Pod Pending `0/2 nodes are available: 2 Insufficient cpu` (loki, cart, catalog, ui) | Tổng CPU request vượt 2× t3.large dù CPU dùng thật thấp; cluster-autoscaler không scale | Đã sửa (2026-11-30): request cỡ lab — kiểm trên EKS 2026-12-02: request 3008m/3860m (78%), không pod Pending; CA log `No unschedulable pods` |
 | `aws-down`: chờ xoá Application tới hết timeout 900s, rồi `application.argoproj.io/root patched` | `root` chờ child đang xoá, finalizer không kịp gỡ | Đã sửa (2026-11-30): tắt auto-sync + huỷ operation của root, xoá child trước, root timeout 120s (`ROOT_TIMEOUT`) |
-| `aws-down` cảnh báo `NAT gateway: nat-...` trước khi destroy VPC | Bước kiểm trước destroy tính cả NAT do Terraform quản lý | Đã sửa (2026-11-30): trước destroy chỉ kiểm ELB/ENI/EBS do Kubernetes tạo |
+| `aws-down` cảnh báo `NAT gateway: nat-...` trước khi destroy VPC | Bước kiểm trước destroy tính cả NAT do Terraform quản lý | Đã sửa (2026-11-30): trước destroy chỉ kiểm ELB/ENI/EBS do Kubernetes tạo. Lab 2: xoá 17 child app trong 2,5 phút, root 5 giây |
+| `aws-up --dry-run` exit 1 ở `[02-cluster-eks]`: `Unsupported attribute ... "vpc_id"` | Sau `aws-down`, object state `01-network` vẫn còn trong S3 nhưng rỗng; `state_exists` chỉ kiểm object nên dry-run cố plan 02 | PR #10: `state_has_resources` (kiểm `resources` khác rỗng). Không ảnh hưởng `aws-up` thật (01 apply trước) |
+| Argo CD `platform-kyverno` **OutOfSync** mãi (Healthy, sync Succeeded); `argocd app diff`: 11 CRD `policies.kyverno.io` lệch `labels: {}` | Subchart `kyverno-api` (chart Kyverno 3.9.2) render `labels: {{ toYaml .Values.labels }}` mặc định `{}`; API server bỏ map rỗng | `ignoreDifferences /metadata/labels` **không có tác dụng** với `ServerSideApply=true` (PR #8). `kyverno-api.labels` (PR #9) đưa label lên live nhưng controller **vẫn OutOfSync** (diff phía client rỗng) — **chưa sửa**; hướng tiếp: annotation `argocd.argoproj.io/compare-options: ServerSideDiff=true`. Dữ liệu: `docs/evidence/aws/20261202T033500Z-snapshot/` |
+| Argo CD `root` OutOfSync: `platform-kyverno` lệch `pre-delete-finalizer.argocd.argoproj.io(/cleanup)` | Argo CD 3.5 tự thêm finalizer cho app có hook PreDelete (chart Kyverno 3.9) | Đã sửa (PR #8): khai báo 2 finalizer trong manifest Application — `root` Synced |
+| trivy-operator: scan job `Error` `unable to initialize fs cache: cache may be in use by another process: timeout`; container `publish` OOMKilled | Chế độ `Standalone`: pod nhiều container quét song song tranh lock cache/DB; giới hạn 500M | Chưa sửa. Không chặn A/B/C (1 container/pod, đủ 3 VulnerabilityReport). Hướng: `trivy.mode: ClientServer` hoặc tăng memory scan job |
 
 ## 7. Chi phí (cấu hình thật trong Terraform, us-east-1)
 
 Giá tham khảo theo bảng giá công khai, **chưa đối chiếu lại với giá hôm nay**. Kiểm lại bằng AWS Pricing Calculator trước khi báo cáo. Không gồm thuế và data transfer.
+
+Thời gian tính tiền theo giờ thực tế (ước tính theo bảng dưới, chưa đối chiếu hoá đơn AWS):
+
+| Buổi | Tính tiền từ → tới | Thời lượng | Ước tính |
+|---|---|---|---|
+| Lab 1 (2026-11-16) | 04:01 → 05:12 UTC | ~71 phút | ≈ $0.42 |
+| Lab 2 (2026-12-02) | 02:04 → 03:55 UTC | ~111 phút | ≈ $0.65 |
+
+Cộng thêm: KMS key của mỗi lần dựng ($1/tháng, chờ xoá 7 ngày) và CloudWatch Logs ingest (nhỏ).
 
 ### Theo giờ (chỉ khi lớp tạo-huỷ đang chạy)
 

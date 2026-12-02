@@ -205,6 +205,13 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 | **2026-12-02 02:03** | **`aws-up.sh --yes`** (người dùng đồng ý; chạy nền trong WSL) | VPC + NAT/EIP, EKS 1.35 + 2× t3.large, KMS, CloudWatch Logs, Argo CD + root app; sau sync: internal CLB + ~111 GB EBS | **≈ $0.35/giờ** tới khi `aws-down.sh` | exit 1 lúc 03:05 (timeout chờ Argo CD): network 19 add (~3m), EKS 46 add (~17m), secret 5, 22 app — 21 Synced/Healthy, `platform-kyverno` OutOfSync/Healthy. Evidence `20261202T020328Z-up/` |
 | 2026-12-02 02:36–03:19 | PR #8 (`d3be6dc`), PR #9 (`1a84592`) — người dùng đồng ý merge | không (GitOps) | 0 | `root` hết OutOfSync (finalizer); Kyverno CRD có label thật nhưng app vẫn OutOfSync |
 | 2026-12-02 03:07 | `smoke.sh` | kube-bench job, scan 3 | 0 | exit 1: chỉ FAIL "mọi app Synced"; còn lại PASS — scan 3 valid, A=4.62 < C=34.49 < B=69.23. Evidence `20261202T030757Z-smoke/` |
-| 2026-12-02 ~03:37 | `aws-down.sh --yes` (người dùng chọn phương án 3: huỷ, sửa Kyverno offline) | xoá lớp tạo-huỷ | dừng tính tiền | (đang chạy) |
-- [ ] Giai đoạn B: `aws-up` lần 2 → smoke PASS → vòng E2E sửa workload A
-- [ ] Giai đoạn C: `aws-down`, evidence, SETUP/progress/context
+| 2026-12-02 03:37 | `aws-down.sh --yes` (người dùng chọn phương án 3: huỷ, sửa Kyverno offline) | xoá lớp tạo-huỷ | dừng tính tiền | **exit 0, 1106s**: app 2,5m (root 5s), LB/PV 0, destroy 02 46 (~13,5m), 01 19 (~1,5m), không mồ côi; CLI xác nhận sạch, lớp nền còn. Tổng tính tiền ~111 phút ≈ $0.65. Evidence `20261202T033716Z-down/` |
+| 2026-12-02 03:56 | `aws-up.sh --dry-run` trên branch PR #10 | không | 0 | exit 0: 01 plan 19 add, bỏ qua 02 có cảnh báo (state rỗng) |
+- [~] Giai đoạn B: `aws-up` lần 2 (hạ tầng + 22 app, 21 Synced) → smoke: mọi check PASS trừ "mọi app Synced" (Kyverno OutOfSync) → điểm thật A=4.62 < C=34.49 < B=69.23 (scan 3 valid). **Vòng E2E (DoD 5) chưa làm** — người dùng chọn aws-down để sửa Kyverno offline. Chi tiết `context/2026-12-02_aws-lab-2-eks-smoke.md`
+- [x] Giai đoạn C: `aws-down` OK (1106s, không mồ côi), evidence, SETUP (Troubleshooting/thời gian/chi phí), context log
+
+## Bước tiếp theo (cập nhật 2026-12-02 03:58)
+1. Hỏi người dùng merge PR #10 (dry-run `state_has_resources`; chỉ `validate` chạy).
+2. Sửa Kyverno OutOfSync offline: thử annotation `argocd.argoproj.io/compare-options: ServerSideDiff=true` trên `platform-kyverno` (hoặc bỏ SSA cho CRD). Dữ liệu `docs/evidence/aws/20261202T033500Z-snapshot/`. Không kiểm được bằng CI (cần Argo CD thật) → kiểm ở buổi lab sau ngay sau aws-up.
+3. Buổi lab sau: aws-up → Kyverno Synced → smoke PASS trọn → vòng E2E sửa workload A (DoD 5): rule recommendation → commit sửa `idp-gitops/experiments/workload-a-poor` → Argo CD sync → scan lại → điểm A tăng, finding biến mất (ID ổn định theo workload).
+4. Tuỳ chọn: trivy `ClientServer` (lỗi lock cache ở pod nhiều container).
