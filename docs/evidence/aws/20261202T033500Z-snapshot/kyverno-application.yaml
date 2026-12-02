@@ -1,0 +1,720 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+    argocd.argoproj.io/tracking-id: root:argoproj.io/Application:argocd/platform-kyverno
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"argoproj.io/v1alpha1","kind":"Application","metadata":{"annotations":{"argocd.argoproj.io/sync-wave":"-5","argocd.argoproj.io/tracking-id":"root:argoproj.io/Application:argocd/platform-kyverno"},"finalizers":["resources-finalizer.argocd.argoproj.io","pre-delete-finalizer.argocd.argoproj.io","pre-delete-finalizer.argocd.argoproj.io/cleanup"],"labels":{"app.kubernetes.io/part-of":"idp-platform"},"name":"platform-kyverno","namespace":"argocd"},"spec":{"destination":{"namespace":"kyverno","server":"https://kubernetes.default.svc"},"project":"default","sources":[{"chart":"kyverno","helm":{"releaseName":"kyverno","valueFiles":["$values/idp-gitops/platform/kyverno/values.yaml"]},"repoURL":"https://kyverno.github.io/kyverno/","targetRevision":"3.9.2"},{"ref":"values","repoURL":"https://github.com/tranduyloc895/idp-compliance-scorecard.git","targetRevision":"main"}],"syncPolicy":{"automated":{"prune":true,"selfHeal":true},"retry":{"backoff":{"duration":"30s","factor":2,"maxDuration":"5m"},"limit":5},"syncOptions":["CreateNamespace=true","ServerSideApply=true"]}}}
+  creationTimestamp: "2026-12-02T02:24:03Z"
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  - pre-delete-finalizer.argocd.argoproj.io
+  - pre-delete-finalizer.argocd.argoproj.io/cleanup
+  generation: 202
+  labels:
+    app.kubernetes.io/part-of: idp-platform
+  name: platform-kyverno
+  namespace: argocd
+  resourceVersion: "39674"
+  uid: e2b5fd47-3e9e-4d1f-9852-61afc067f690
+spec:
+  destination:
+    namespace: kyverno
+    server: https://kubernetes.default.svc
+  project: default
+  sources:
+  - chart: kyverno
+    helm:
+      releaseName: kyverno
+      valueFiles:
+      - $values/idp-gitops/platform/kyverno/values.yaml
+    repoURL: https://kyverno.github.io/kyverno/
+    targetRevision: 3.9.2
+  - ref: values
+    repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+    targetRevision: main
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+      limit: 5
+    syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+status:
+  controllerNamespace: argocd
+  health:
+    lastTransitionTime: "2026-12-02T02:25:43Z"
+    status: Healthy
+  history:
+  - deployStartedAt: "2026-12-02T02:24:12Z"
+    deployedAt: "2026-12-02T02:30:47Z"
+    id: 0
+    initiatedBy:
+      automated: true
+    revisions:
+    - 3.9.2
+    - 664ab039139bf73435ef3746a90ab8d39fb81561
+    source:
+      repoURL: ""
+    sources:
+    - chart: kyverno
+      helm:
+        releaseName: kyverno
+        valueFiles:
+        - $values/idp-gitops/platform/kyverno/values.yaml
+      repoURL: https://kyverno.github.io/kyverno/
+      targetRevision: 3.9.2
+    - ref: values
+      repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+      targetRevision: main
+  - deployStartedAt: "2026-12-02T02:49:55Z"
+    deployedAt: "2026-12-02T02:50:37Z"
+    id: 1
+    initiatedBy:
+      automated: true
+    revisions:
+    - 3.9.2
+    - d3be6dc6d6e53c6ba6b6952f70d4d18377068dd5
+    source:
+      repoURL: ""
+    sources:
+    - chart: kyverno
+      helm:
+        releaseName: kyverno
+        valueFiles:
+        - $values/idp-gitops/platform/kyverno/values.yaml
+      repoURL: https://kyverno.github.io/kyverno/
+      targetRevision: 3.9.2
+    - ref: values
+      repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+      targetRevision: main
+  - deployStartedAt: "2026-12-02T03:20:07Z"
+    deployedAt: "2026-12-02T03:20:36Z"
+    id: 2
+    initiatedBy:
+      automated: true
+    revisions:
+    - 3.9.2
+    - 1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+    source:
+      repoURL: ""
+    sources:
+    - chart: kyverno
+      helm:
+        releaseName: kyverno
+        valueFiles:
+        - $values/idp-gitops/platform/kyverno/values.yaml
+      repoURL: https://kyverno.github.io/kyverno/
+      targetRevision: 3.9.2
+    - ref: values
+      repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+      targetRevision: main
+  operationState:
+    finishedAt: "2026-12-02T03:35:12Z"
+    message: successfully synced (all tasks run)
+    operation:
+      initiatedBy:
+        automated: true
+      retry:
+        backoff:
+          duration: 30s
+          factor: 2
+          maxDuration: 5m
+        limit: 5
+      sync:
+        autoHealAttemptsCount: 8
+        prune: true
+        resources:
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: deletingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: validatingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: mutatingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: namespacedmutatingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: namespacedimagevalidatingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: imagevalidatingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: namespaceddeletingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: generatingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: namespacedvalidatingpolicies.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: policyexceptions.policies.kyverno.io
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          name: namespacedgeneratingpolicies.policies.kyverno.io
+        - group: batch
+          kind: Job
+          name: kyverno-migrate-resources
+        revisions:
+        - 3.9.2
+        - 1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+        sources:
+        - chart: kyverno
+          helm:
+            releaseName: kyverno
+            valueFiles:
+            - $values/idp-gitops/platform/kyverno/values.yaml
+          repoURL: https://kyverno.github.io/kyverno/
+          targetRevision: 3.9.2
+        - ref: values
+          repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+          targetRevision: main
+        syncOptions:
+        - CreateNamespace=true
+        - ServerSideApply=true
+    phase: Succeeded
+    startedAt: "2026-12-02T03:35:08Z"
+    syncResult:
+      resources:
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/policyexceptions.policies.kyverno.io
+          serverside-applied
+        name: policyexceptions.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/namespacedgeneratingpolicies.policies.kyverno.io
+          serverside-applied
+        name: namespacedgeneratingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/generatingpolicies.policies.kyverno.io
+          serverside-applied
+        name: generatingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/deletingpolicies.policies.kyverno.io
+          serverside-applied
+        name: deletingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/namespaceddeletingpolicies.policies.kyverno.io
+          serverside-applied
+        name: namespaceddeletingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/namespacedvalidatingpolicies.policies.kyverno.io
+          serverside-applied
+        name: namespacedvalidatingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/namespacedmutatingpolicies.policies.kyverno.io
+          serverside-applied
+        name: namespacedmutatingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/validatingpolicies.policies.kyverno.io
+          serverside-applied
+        name: validatingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/namespacedimagevalidatingpolicies.policies.kyverno.io
+          serverside-applied
+        name: namespacedimagevalidatingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/mutatingpolicies.policies.kyverno.io
+          serverside-applied
+        name: mutatingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      - group: apiextensions.k8s.io
+        hookPhase: Running
+        kind: CustomResourceDefinition
+        message: customresourcedefinition.apiextensions.k8s.io/imagevalidatingpolicies.policies.kyverno.io
+          serverside-applied
+        name: imagevalidatingpolicies.policies.kyverno.io
+        namespace: kyverno
+        status: Synced
+        syncPhase: Sync
+        version: v1
+      revision: ""
+      revisions:
+      - 3.9.2
+      - 1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+      source:
+        repoURL: ""
+      sources:
+      - chart: kyverno
+        helm:
+          releaseName: kyverno
+          valueFiles:
+          - $values/idp-gitops/platform/kyverno/values.yaml
+        repoURL: https://kyverno.github.io/kyverno/
+        targetRevision: 3.9.2
+      - ref: values
+        repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+        targetRevision: main
+  reconciledAt: "2026-12-02T03:35:12Z"
+  resourceHealthSource: appTree
+  resources:
+  - kind: ConfigMap
+    name: kyverno
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: ConfigMap
+    name: kyverno-metrics
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: Service
+    name: kyverno-background-controller-metrics
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: Service
+    name: kyverno-cleanup-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: Service
+    name: kyverno-cleanup-controller-metrics
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: Service
+    name: kyverno-reports-controller-metrics
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: Service
+    name: kyverno-svc
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: Service
+    name: kyverno-svc-metrics
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: ServiceAccount
+    name: kyverno-admission-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: ServiceAccount
+    name: kyverno-background-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: ServiceAccount
+    name: kyverno-cleanup-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - kind: ServiceAccount
+    name: kyverno-reports-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: cleanuppolicies.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: clustercleanuppolicies.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: clusterephemeralreports.reports.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: clusterpolicies.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: clusterpolicyreports.wgpolicyk8s.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: deletingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: ephemeralreports.reports.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: generatingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: globalcontextentries.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: imagevalidatingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: mutatingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: namespaceddeletingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: namespacedgeneratingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: namespacedimagevalidatingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: namespacedmutatingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: namespacedvalidatingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: policies.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: policyexceptions.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: policyexceptions.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: policyreports.wgpolicyk8s.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: updaterequests.kyverno.io
+    status: Synced
+    version: v1
+  - group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: validatingpolicies.policies.kyverno.io
+    status: OutOfSync
+    version: v1
+  - group: apps
+    kind: Deployment
+    name: kyverno-admission-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: apps
+    kind: Deployment
+    name: kyverno-background-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: apps
+    kind: Deployment
+    name: kyverno-cleanup-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: apps
+    kind: Deployment
+    name: kyverno-reports-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: batch
+    hook: true
+    kind: Job
+    name: kyverno-migrate-resources
+    namespace: kyverno
+    requiresPruning: true
+    syncWave: 200
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:admission-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:admission-controller:core
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:background-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:background-controller:core
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:cleanup-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:cleanup-controller:core
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:admin:policies
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:admin:policyreports
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:admin:reports
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:admin:updaterequests
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:view:policies
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:view:policyreports
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:view:reports
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:rbac:view:updaterequests
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:reports-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: kyverno:reports-controller:core
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRoleBinding
+    name: kyverno:admission-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRoleBinding
+    name: kyverno:admission-controller:view
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRoleBinding
+    name: kyverno:background-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRoleBinding
+    name: kyverno:background-controller:view
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRoleBinding
+    name: kyverno:cleanup-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRoleBinding
+    name: kyverno:reports-controller
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: ClusterRoleBinding
+    name: kyverno:reports-controller:view
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: Role
+    name: kyverno:admission-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: Role
+    name: kyverno:background-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: Role
+    name: kyverno:cleanup-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: Role
+    name: kyverno:reports-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: RoleBinding
+    name: kyverno:admission-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: RoleBinding
+    name: kyverno:background-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: RoleBinding
+    name: kyverno:cleanup-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  - group: rbac.authorization.k8s.io
+    kind: RoleBinding
+    name: kyverno:reports-controller
+    namespace: kyverno
+    status: Synced
+    version: v1
+  sourceHydrator: {}
+  sourceTypes:
+  - Helm
+  - ""
+  summary:
+    images:
+    - reg.kyverno.io/kyverno/background-controller:v1.19.2
+    - reg.kyverno.io/kyverno/cleanup-controller:v1.19.2
+    - reg.kyverno.io/kyverno/kyverno-cli:v1.19.2
+    - reg.kyverno.io/kyverno/kyverno:v1.19.2
+    - reg.kyverno.io/kyverno/kyvernopre:v1.19.2
+    - reg.kyverno.io/kyverno/reports-controller:v1.19.2
+  sync:
+    comparedTo:
+      destination:
+        namespace: kyverno
+        server: https://kubernetes.default.svc
+      source:
+        repoURL: ""
+      sources:
+      - chart: kyverno
+        helm:
+          releaseName: kyverno
+          valueFiles:
+          - $values/idp-gitops/platform/kyverno/values.yaml
+        repoURL: https://kyverno.github.io/kyverno/
+        targetRevision: 3.9.2
+      - ref: values
+        repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+        targetRevision: main
+    revisions:
+    - 3.9.2
+    - 1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+    status: OutOfSync

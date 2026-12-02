@@ -1,0 +1,23 @@
+NAME                             SYNC        HEALTH    REVISIONS                                                                             REVISION
+compliance-engine                Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+experiments                      Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+platform-cluster-autoscaler      Synced      Healthy   [9.59.0 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]                                     <none>
+platform-dashboards              Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+platform-kube-bench              Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+platform-kube-prometheus-stack   Synced      Healthy   [93.3.0 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]                                     <none>
+platform-kyverno                 OutOfSync   Healthy   [3.9.2 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]                                      <none>
+platform-kyverno-policies        Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+platform-loki                    Synced      Healthy   [7.6.0 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]                                      <none>
+platform-metrics-server          Synced      Healthy   [3.14.0 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]                                     <none>
+platform-namespace               Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+platform-promtail                Synced      Healthy   [6.17.1 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]                                     <none>
+platform-storageclass            Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+platform-trivy-operator          Synced      Healthy   [0.38.1 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]                                     <none>
+retail-store-cart                Synced      Healthy   [1a84592394bd5935d8e9c62e7ccf8f541eb452bc 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]   <none>
+retail-store-catalog             Synced      Healthy   [1a84592394bd5935d8e9c62e7ccf8f541eb452bc 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]   <none>
+retail-store-checkout            Synced      Healthy   [1a84592394bd5935d8e9c62e7ccf8f541eb452bc 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]   <none>
+retail-store-databases           Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+retail-store-namespace           Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc
+retail-store-orders              Synced      Healthy   [1a84592394bd5935d8e9c62e7ccf8f541eb452bc 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]   <none>
+retail-store-ui                  Synced      Healthy   [1a84592394bd5935d8e9c62e7ccf8f541eb452bc 1a84592394bd5935d8e9c62e7ccf8f541eb452bc]   <none>
+root                             Synced      Healthy   <none>                                                                                1a84592394bd5935d8e9c62e7ccf8f541eb452bc

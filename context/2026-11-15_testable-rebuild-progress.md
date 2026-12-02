@@ -202,6 +202,9 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 |---|---|---|---|---|
 | 2026-12-02 ~01:57 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account 736508008585, `arn:aws:iam::736508008585:user/idp` — người dùng xác nhận |
 | 2026-12-02 01:58 | `aws-up.sh --dry-run` | không | 0 | exit 1: preflight pass (6 image, engine `e3d6445`); 01-network plan 19 add/0/0; 02-cluster-eks plan lỗi `Unsupported attribute vpc_id` — **bug dry-run**: state 01 rỗng (sau aws-down) vẫn tồn tại trong S3, `state_exists` chỉ kiểm object → cố plan 02. Không ảnh hưởng chạy thật (01 apply trước). Sửa ở giai đoạn C. Evidence `docs/evidence/aws/20261202T015843Z-up/` |
-| **2026-12-02 ~02:05** | **`aws-up.sh --yes`** (người dùng đồng ý; chạy nền trong WSL) | VPC + NAT/EIP, EKS 1.35 + 2× t3.large, KMS, CloudWatch Logs, Argo CD + root app; sau sync: internal CLB + ~111 GB EBS | **≈ $0.35/giờ** tới khi `aws-down.sh` | (đang chạy) |
+| **2026-12-02 02:03** | **`aws-up.sh --yes`** (người dùng đồng ý; chạy nền trong WSL) | VPC + NAT/EIP, EKS 1.35 + 2× t3.large, KMS, CloudWatch Logs, Argo CD + root app; sau sync: internal CLB + ~111 GB EBS | **≈ $0.35/giờ** tới khi `aws-down.sh` | exit 1 lúc 03:05 (timeout chờ Argo CD): network 19 add (~3m), EKS 46 add (~17m), secret 5, 22 app — 21 Synced/Healthy, `platform-kyverno` OutOfSync/Healthy. Evidence `20261202T020328Z-up/` |
+| 2026-12-02 02:36–03:19 | PR #8 (`d3be6dc`), PR #9 (`1a84592`) — người dùng đồng ý merge | không (GitOps) | 0 | `root` hết OutOfSync (finalizer); Kyverno CRD có label thật nhưng app vẫn OutOfSync |
+| 2026-12-02 03:07 | `smoke.sh` | kube-bench job, scan 3 | 0 | exit 1: chỉ FAIL "mọi app Synced"; còn lại PASS — scan 3 valid, A=4.62 < C=34.49 < B=69.23. Evidence `20261202T030757Z-smoke/` |
+| 2026-12-02 ~03:37 | `aws-down.sh --yes` (người dùng chọn phương án 3: huỷ, sửa Kyverno offline) | xoá lớp tạo-huỷ | dừng tính tiền | (đang chạy) |
 - [ ] Giai đoạn B: `aws-up` lần 2 → smoke PASS → vòng E2E sửa workload A
 - [ ] Giai đoạn C: `aws-down`, evidence, SETUP/progress/context

@@ -1,0 +1,15 @@
+[
+    {
+        "name": "eks-main_nodes-20261202021844507700000012-9ed11a46-082c-e0d6-5f52-06800c925831",
+        "min": 2,
+        "max": 3,
+        "desired": 2,
+        "tags": [
+            "eks:cluster-name",
+            "eks:nodegroup-name",
+            "k8s.io/cluster-autoscaler/ecommerce-cluster",
+            "k8s.io/cluster-autoscaler/enabled",
+            "kubernetes.io/cluster/ecommerce-cluster"
+        ]
+    }
+]

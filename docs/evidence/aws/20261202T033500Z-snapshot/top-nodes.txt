@@ -1,0 +1,3 @@
+NAME                         CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+ip-10-0-1-93.ec2.internal    282m         14%      3862Mi          54%         
+ip-10-0-2-176.ec2.internal   191m         9%       2850Mi          40%         

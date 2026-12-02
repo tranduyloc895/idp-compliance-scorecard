@@ -1,0 +1,8 @@
+     23 argocd
+     19 compliance
+     12 compliance-test
+     26 kube-system
+     19 kyverno
+     39 monitoring
+     31 retail-store
+      4 trivy-system
