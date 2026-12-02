@@ -14,4 +14,4 @@ resources:
 images:
   - name: compliance-engine
     newName: 736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/compliance-engine
-    newTag: f474fb2
+    newTag: e3d6445
