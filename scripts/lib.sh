@@ -56,6 +56,13 @@ state_exists() { # state_exists 01-network
   aws s3api head-object --bucket "$TF_STATE_BUCKET" --key "$1/terraform.tfstate" >/dev/null 2>&1
 }
 
+# State có resource thật? Sau aws-down, object state vẫn còn trong S3 nhưng rỗng
+# (resources: []) → state_exists đúng mà output không có gì (lab 2: dry-run cố plan
+# 02-cluster-eks rồi lỗi `Unsupported attribute vpc_id`).
+state_has_resources() { # state_has_resources 01-network
+  aws s3 cp "s3://$TF_STATE_BUCKET/$1/terraform.tfstate" - 2>/dev/null     | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("resources") else 1)' 2>/dev/null
+}
+
 # ── terraform ────────────────────────────────────────────────────────────────
 tf() { local mod="$1"; shift; terraform -chdir="$INFRA/$mod" "$@"; }
 
