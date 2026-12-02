@@ -44,3 +44,12 @@ grafana:
 # wgpolicyk8s.io PolicyReport). Không ghi đè bằng boolean — chart lỗi render.
 crds:
   install: true
+
+# Subchart kyverno-api (CRD policies.kyverno.io, chart 3.9.2) render
+# `labels: {{ toYaml .Values.labels }}` với mặc định `{}` → `labels: {}`. API
+# server bỏ map rỗng nên Argo CD (ServerSideApply) thấy 11 CRD lệch mãi
+# (lab 2, 2026-12-02). ignoreDifferences /metadata/labels KHÔNG hết lệch với
+# ServerSideApply, nên đặt label thật để desired khớp live.
+kyverno-api:
+  labels:
+    app.kubernetes.io/part-of: kyverno
