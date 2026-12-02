@@ -211,6 +211,7 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 - [x] Giai đoạn C: `aws-down` OK (1106s, không mồ côi), evidence, SETUP (Troubleshooting/thời gian/chi phí), context log
 
 ## Bước tiếp theo (cập nhật 2026-12-02 03:58)
+0. Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-3-prompt.md` (Argo CD sạch + vòng E2E sửa workload A).
 1. [x] PR #10 merge `24dcbcf` (2026-12-02, người dùng đồng ý; CI 14/14) — dry-run `state_has_resources`. Branch đã xoá.
 2. Sửa Kyverno OutOfSync offline: thử annotation `argocd.argoproj.io/compare-options: ServerSideDiff=true` trên `platform-kyverno` (hoặc bỏ SSA cho CRD). Dữ liệu `docs/evidence/aws/20261202T033500Z-snapshot/`. Không kiểm được bằng CI (cần Argo CD thật) → kiểm ở buổi lab sau ngay sau aws-up.
 3. Buổi lab sau: aws-up → Kyverno Synced → smoke PASS trọn → vòng E2E sửa workload A (DoD 5): rule recommendation → commit sửa `idp-gitops/experiments/workload-a-poor` → Argo CD sync → scan lại → điểm A tăng, finding biến mất (ID ổn định theo workload).
