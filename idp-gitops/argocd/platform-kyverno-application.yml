@@ -35,3 +35,12 @@ spec:
     retry:
       limit: 5
       backoff: { duration: 30s, maxDuration: 5m, factor: 2 }
+  # Chart 3.9.2 render 11 CRD policies.kyverno.io với `metadata.labels: {}`.
+  # API server bỏ map rỗng khi lưu → Argo CD (ServerSideApply) thấy lệch mãi:
+  # OutOfSync vĩnh viễn dù sync Succeeded (lab 2, 2026-12-02, `argocd app diff`:
+  # `>   labels: {}`). Chỉ bỏ qua khi so sánh, không đổi resource.
+  ignoreDifferences:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      jsonPointers:
+        - /metadata/labels
