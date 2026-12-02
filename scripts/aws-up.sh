@@ -78,8 +78,8 @@ echo "aws-up started $(date -u +%FT%TZ) account=$ACCOUNT_ID" >> "$EVIDENCE_DIR/s
 tf_apply_or_plan 01-network
 timing network
 
-if [ "$DRY_RUN" = "1" ] && ! state_exists 01-network; then
-  warn "Dry-run: 01-network chưa có state nên không plan được 02-cluster-eks (remote state)."
+if [ "$DRY_RUN" = "1" ] && ! state_has_resources 01-network; then
+  warn "Dry-run: 01-network chưa có resource (chưa dựng hoặc đã aws-down) nên không plan được 02-cluster-eks (remote state)."
   log "Dry-run xong. Evidence: $EVIDENCE_DIR"
   exit 0
 fi
