@@ -185,3 +185,9 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 2. Giai đoạn A (offline): audit 5.2 (missing data ≠ 100) + 5.3 (điểm riêng A/B/C, tách điểm hạ tầng) trong compliance-engine, fixture, engine-smoke, contract, `smoke.sh` → PR → merge (tự build image compliance-engine).
 3. Giai đoạn B: `aws-up` lần 2 (Argo CD 3.5, chart mới, CPU cỡ lab) → `smoke.sh` PASS → vòng E2E sửa workload A → scan lại.
 4. Giai đoạn C: `aws-down`, evidence, SETUP/progress/context.
+
+## 2026-12-02 — buổi lab 2 (hoàn tất hệ thống)
+- **Phạm vi (người dùng chốt 2026-12-02):** không gồm Backstage (#22) — làm giai đoạn A–C; Backstage để buổi riêng. Ngoài phạm vi: 5.4, #27, #22.
+- [ ] Giai đoạn A (offline, branch `fix/score-semantics`): audit 5.2 + 5.3, fixture A/B/C, engine-smoke, contract-check, `adapters.ts`, `smoke.sh` → PR → merge (hỏi)
+- [ ] Giai đoạn B: `aws-up` lần 2 → smoke PASS → vòng E2E sửa workload A
+- [ ] Giai đoạn C: `aws-down`, evidence, SETUP/progress/context
