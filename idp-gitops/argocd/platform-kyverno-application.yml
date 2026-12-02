@@ -9,6 +9,11 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
+    # Argo CD 3.5 tự thêm 2 finalizer này cho app có hook PreDelete (chart
+    # Kyverno 3.9). Khai báo sẵn để app `root` không thấy lệch (OutOfSync
+    # vĩnh viễn, lab 2 2026-12-02). Thứ tự giữ đúng như controller ghi.
+    - pre-delete-finalizer.argocd.argoproj.io
+    - pre-delete-finalizer.argocd.argoproj.io/cleanup
   labels:
     app.kubernetes.io/part-of: idp-platform
 spec:
