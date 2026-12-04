@@ -1,118 +1,42 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ============================================================
-#  deploy.sh — Deploy Backstage IDP Portal to EC2
+#  deploy.sh — đổi image Backstage trên EC2 đang chạy (không cần SSH, qua SSM Run Command).
 #
-#  Usage:
-#    chmod +x scripts/deploy.sh
-#    ./scripts/deploy.sh <elastic-ip>
+#  Lần dựng đầu do `scripts/aws-up.sh --with-backstage` làm (userdata pull image + compose up).
+#  Script này chỉ dùng khi CI đã push tag mới và muốn đổi image mà không tạo lại EC2:
 #
-#  Prerequisites:
-#    - SSH key pair OR SSM Session Manager access
-#    - .env file filled in (see .env.example)
-#    - EC2 instance running (terraform apply in 05-backstage-ec2/)
+#    AWS_PROFILE=idp bash backstage/scripts/deploy.sh <tag>
+#
+#  Image build ở CI (ci-backstage.yml) → ECR retail-store/backstage. EC2 không build.
 # ============================================================
 set -euo pipefail
 
-ELASTIC_IP="${1:-}"
-APP_DIR="/opt/backstage"
-REPO_URL="https://github.com/tranduyloc895/idp-compliance-scorecard.git"  # monorepo
-BACKSTAGE_SUBDIR="backstage"
+TAG="${1:?Usage: $0 <image-tag>}"
+REGION="${AWS_REGION:-us-east-1}"
+ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+IMAGE="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com/retail-store/backstage:${TAG}"
 
-# ─── Validate ──────────────────────────────────────────────
-if [ -z "${ELASTIC_IP}" ]; then
-  echo "Usage: $0 <elastic-ip>"
-  echo ""
-  echo "Get the IP from: cd infrastructure/05-backstage-ec2 && terraform output elastic_ip"
-  exit 1
-fi
+aws ecr describe-images --region "$REGION" --repository-name retail-store/backstage \
+  --image-ids "imageTag=$TAG" >/dev/null || { echo "Không có $IMAGE trong ECR"; exit 1; }
 
-echo "🚀 Deploying Backstage to EC2 @ ${ELASTIC_IP}..."
+INSTANCE_ID="$(aws ec2 describe-instances --region "$REGION" \
+  --filters "Name=tag:Name,Values=backstage-portal" "Name=instance-state-name,Values=running" \
+  --query 'Reservations[0].Instances[0].InstanceId' --output text)"
+[ "$INSTANCE_ID" != "None" ] || { echo "Không có EC2 backstage-portal đang chạy"; exit 1; }
 
-# ─── Step 1: Check SSH connectivity ────────────────────────
-echo ""
-echo "=== Step 1: Checking SSH connectivity ==="
-if ! ssh -o ConnectTimeout=10 -o BatchMode=yes "ec2-user@${ELASTIC_IP}" "echo 'SSH OK'" 2>/dev/null; then
-  echo "⚠️  SSH failed. Trying SSM Session Manager..."
-  echo ""
-  echo "Run manually via SSM:"
-  echo "  aws ssm start-session --target <instance-id>"
-  echo ""
-  echo "Then inside the instance, run:"
-  echo "  cd ${APP_DIR} && bash scripts/deploy-local.sh"
-  exit 1
-fi
+echo "Deploy $IMAGE → $INSTANCE_ID"
+CMD_ID="$(aws ssm send-command --region "$REGION" --instance-ids "$INSTANCE_ID" \
+  --document-name AWS-RunShellScript --comment "backstage deploy $TAG" \
+  --parameters "commands=[
+    \"set -euo pipefail\",
+    \"cd /opt/backstage\",
+    \"aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin ${IMAGE%%/*}\",
+    \"sed -i 's#^BACKSTAGE_IMAGE=.*#BACKSTAGE_IMAGE=$IMAGE#' .env\",
+    \"docker compose pull backstage\",
+    \"docker compose up -d --no-build\",
+    \"docker compose ps\"
+  ]" --query Command.CommandId --output text)"
 
-# ─── Step 2: Clone or update repo ──────────────────────────
-echo ""
-echo "=== Step 2: Clone / update repo ==="
-ssh "ec2-user@${ELASTIC_IP}" bash <<EOF
-set -euo pipefail
-if [ -d "${APP_DIR}/.git" ]; then
-  echo "Pulling latest changes..."
-  cd "${APP_DIR}"
-  git pull --rebase
-else
-  echo "Cloning repository..."
-  git clone "${REPO_URL}" /tmp/idp-clone
-  cp -r /tmp/idp-clone/${BACKSTAGE_SUBDIR}/. "${APP_DIR}/"
-  rm -rf /tmp/idp-clone
-fi
-EOF
-
-# ─── Step 3: Copy .env if not present ──────────────────────
-echo ""
-echo "=== Step 3: Environment variables ==="
-if ! ssh "ec2-user@${ELASTIC_IP}" "test -f ${APP_DIR}/.env"; then
-  echo "📋 .env not found on EC2. Creating from template..."
-  scp .env.example "ec2-user@${ELASTIC_IP}:${APP_DIR}/.env"
-  echo ""
-  echo "⚠️  IMPORTANT: Edit the .env file on the EC2 instance before continuing!"
-  echo "  ssh ec2-user@${ELASTIC_IP}"
-  echo "  nano ${APP_DIR}/.env"
-  echo ""
-  read -r -p "Press Enter after you've filled in the .env file..." _
-else
-  echo "✅ .env already exists on EC2"
-fi
-
-# ─── Step 4: Build + start docker compose ──────────────────
-echo ""
-echo "=== Step 4: docker compose build && up ==="
-ssh "ec2-user@${ELASTIC_IP}" bash <<EOF
-set -euo pipefail
-cd "${APP_DIR}"
-echo "Building images..."
-docker compose build --no-cache
-
-echo "Starting services..."
-docker compose up -d
-
-echo "Waiting for health checks..."
-sleep 30
-docker compose ps
-EOF
-
-# ─── Step 5: Health check ──────────────────────────────────
-echo ""
-echo "=== Step 5: Health check ==="
-MAX_RETRIES=10
-RETRY=0
-until curl -sf "http://${ELASTIC_IP}:7007/api/health" > /dev/null 2>&1; do
-  RETRY=$((RETRY + 1))
-  if [ ${RETRY} -ge ${MAX_RETRIES} ]; then
-    echo "❌ Health check failed after ${MAX_RETRIES} retries"
-    echo "Check logs: ssh ec2-user@${ELASTIC_IP} 'cd ${APP_DIR} && docker compose logs backstage'"
-    exit 1
-  fi
-  echo "Waiting for Backstage API... (attempt ${RETRY}/${MAX_RETRIES})"
-  sleep 15
-done
-
-echo ""
-echo "✅ Backstage is running!"
-echo ""
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  UI:      http://${ELASTIC_IP}:7007"
-echo "  API:     http://${ELASTIC_IP}:7007/api/health"
-echo "  Logs:    ssh ec2-user@${ELASTIC_IP} 'docker compose -f ${APP_DIR}/docker-compose.yml logs -f'"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+aws ssm wait command-executed --region "$REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" || true
+aws ssm get-command-invocation --region "$REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+  --query '[Status,StandardOutputContent,StandardErrorContent]' --output text

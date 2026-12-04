@@ -118,7 +118,7 @@ jobs:
         with:
           node-version: ${{ env.BACKSTAGE_NODE_VERSION }}
       - run: corepack enable
-      - uses: actions/cache@v4.1.2
+      - uses: actions/cache@v4.2.3
         with:
           path: ~/.yarn/berry/cache
           key: yarn-${{ runner.os }}-${{ hashFiles('backstage/yarn.lock') }}
@@ -209,7 +209,7 @@ jobs:
         with:
           node-version: ${{ env.BACKSTAGE_NODE_VERSION }}
       - run: corepack enable
-      - uses: actions/cache@v4.1.2
+      - uses: actions/cache@v4.2.3
         with:
           path: ~/.yarn/berry/cache
           key: yarn-${{ runner.os }}-${{ hashFiles('backstage/yarn.lock') }}
