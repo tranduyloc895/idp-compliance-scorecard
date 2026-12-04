@@ -32,6 +32,7 @@ const useStyles = makeStyles(theme => ({
     padding: theme.spacing(2),
   },
   title: {
+    color: '#e2e8f0',
     fontWeight: 600,
     marginBottom: theme.spacing(2),
   },
