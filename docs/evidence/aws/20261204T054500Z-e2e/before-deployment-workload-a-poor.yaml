@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/tracking-id: experiments:apps/Deployment:compliance-test/workload-a-poor
+    deployment.kubernetes.io/revision: "1"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{"argocd.argoproj.io/tracking-id":"experiments:apps/Deployment:compliance-test/workload-a-poor"},"labels":{"app.kubernetes.io/name":"workload-a-poor"},"name":"workload-a-poor","namespace":"compliance-test"},"spec":{"replicas":1,"selector":{"matchLabels":{"app.kubernetes.io/name":"workload-a-poor"}},"template":{"metadata":{"labels":{"app.kubernetes.io/name":"workload-a-poor"}},"spec":{"containers":[{"image":"nginx:latest","name":"app","ports":[{"containerPort":80}]}]}}}}
+  creationTimestamp: "2026-12-04T05:23:30Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/name: workload-a-poor
+  name: workload-a-poor
+  namespace: compliance-test
+  resourceVersion: "11079"
+  uid: e3726874-ce5c-48fb-9bce-1c6033c3a6d6
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: workload-a-poor
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: workload-a-poor
+    spec:
+      containers:
+      - image: nginx:latest
+        imagePullPolicy: Always
+        name: app
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-12-04T05:23:34Z"
+    lastUpdateTime: "2026-12-04T05:23:34Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  - lastTransitionTime: "2026-12-04T05:23:30Z"
+    lastUpdateTime: "2026-12-04T05:23:34Z"
+    message: ReplicaSet "workload-a-poor-857d7669b6" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  observedGeneration: 1
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 0
+  updatedReplicas: 1

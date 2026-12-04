@@ -1,0 +1,15 @@
+PASS argocd: all Applications Synced+Healthy
+PASS workload workload-a-poor available
+PASS workload workload-b-excellent available
+PASS workload workload-c-fair available
+PASS kube-bench job completed
+PASS kube-bench ConfigMap has results
+PASS PolicyReport >= 3 in compliance-test
+PASS VulnerabilityReport >= 3 in compliance-test
+PASS scan 2 completed
+PASS scan 2 valid (kyverno+trivy ok)
+PASS 3 workload scores (A/B/C), each valid, no kube-bench
+PASS each workload has Kyverno results (Trivy coverage is in valid)
+PASS infrastructure score from kube-bench only
+PASS ranking A < C < B
+PASS rule recommendation for a Kyverno FAIL of workload A

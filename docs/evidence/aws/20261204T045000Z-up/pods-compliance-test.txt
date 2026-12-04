@@ -1,0 +1,4 @@
+NAME                                    READY   STATUS    RESTARTS   AGE   IP           NODE                         NOMINATED NODE   READINESS GATES
+workload-a-poor-857d7669b6-hb4ns        1/1     Running   0          79s   10.0.1.61    ip-10-0-1-7.ec2.internal     <none>           <none>
+workload-b-excellent-78f98574d9-8hxvd   1/1     Running   0          79s   10.0.1.132   ip-10-0-1-7.ec2.internal     <none>           <none>
+workload-c-fair-67b58946f7-26cbx        1/1     Running   0          79s   10.0.2.141   ip-10-0-2-237.ec2.internal   <none>           <none>
