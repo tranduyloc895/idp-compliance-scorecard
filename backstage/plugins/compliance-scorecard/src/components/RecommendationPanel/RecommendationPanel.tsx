@@ -15,14 +15,11 @@ import {
   CircularProgress,
   Button,
   Chip,
-  Divider,
-  Paper,
 } from '@material-ui/core';
 import CompareArrowsIcon from '@material-ui/icons/CompareArrows';
 import type { Finding, RuleRecommendation, AIRecommendation } from '../../api/ComplianceApi';
-import { ComplianceClient } from '../../api/ComplianceClient';
-
-const client = new ComplianceClient();
+import { useApi } from '@backstage/core-plugin-api';
+import { complianceApiRef } from '../../api/ref';
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -136,6 +133,7 @@ interface Props {
 }
 
 export function RecommendationPanel({ finding }: Props) {
+  const client = useApi(complianceApiRef);
   const classes = useStyles();
   const [tab, setTab] = useState(0);
   const [loading, setLoading] = useState(false);

@@ -5,7 +5,6 @@
  * Shows overall score, classification, and severity breakdown.
  */
 
-import React from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,

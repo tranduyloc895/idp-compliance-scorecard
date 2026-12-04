@@ -1,59 +1,67 @@
+# Cấu hình gốc (dev: `yarn start`, frontend :3000, backend :7007).
+# Production (image Docker, EC2) ghi đè bằng app-config.production.yaml.
+# Workspace scaffold từ @backstage/create-app 0.9.4 --legacy, release xem backstage.json.
 app:
   title: IDP Portal — Retail Store
-  baseUrl: http://${BACKSTAGE_HOST}:7007
+  baseUrl: http://localhost:3000
 
 organization:
   name: Retail Store Platform
 
 backend:
-  baseUrl: http://${BACKSTAGE_HOST}:7007
+  baseUrl: http://localhost:7007
   listen:
     port: 7007
-    host: 0.0.0.0
   csp:
     connect-src: ["'self'", 'http:', 'https:']
   cors:
-    origin: http://${BACKSTAGE_HOST}:7007
+    origin: http://localhost:3000
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
     credentials: true
+  # Dev: SQLite trong bộ nhớ. Production dùng PostgreSQL (app-config.production.yaml).
   database:
-    client: pg
-    connection:
-      host: ${POSTGRES_HOST}
-      port: ${POSTGRES_PORT}
-      user: ${POSTGRES_USER}
-      password: ${POSTGRES_PASSWORD}
-      ssl:
-        require: false
-        rejectUnauthorized: false
-
-auth:
-  environment: development
-  providers:
-    github:
-      development:
-        clientId: ${AUTH_GITHUB_CLIENT_ID}
-        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+    client: better-sqlite3
+    connection: ':memory:'
+  actions:
+    pluginSources:
+      - auth
+      - catalog
+      - scaffolder
 
 integrations:
   github:
     - host: github.com
+      # PAT, tuỳ chọn. Chỉ cần khi chạy template (publish:github). Không commit.
       token: ${GITHUB_TOKEN}
 
+# Frontend gọi /api/proxy/compliance-engine/<path> → ${COMPLIANCE_ENGINE_URL}/api/v1/<path>
+# (proxy bỏ prefix). Proxy backend mới yêu cầu token người dùng: plugin gọi qua fetchApi.
+# COMPLIANCE_ENGINE_URL: local/CI = http://localhost:8000 hoặc tên service compose;
+# EC2 = http://<internal LB DNS>:8000, aws-up ghi vào SSM /idp/backstage/compliance-engine-url (audit #24).
 proxy:
   endpoints:
-    /argocd/api:
-      target: ${ARGOCD_URL}/api/v1/
-      changeOrigin: true
-      headers:
-        Cookie:
-          $env: ARGOCD_AUTH_TOKEN
-    # /api/proxy/compliance-engine/<path> -> ${COMPLIANCE_ENGINE_URL}/api/v1/<path>
-    # COMPLIANCE_ENGINE_URL = http://<internal LB DNS>:8000, do scripts/aws-up.sh ghi
-    # vào SSM /idp/backstage/compliance-engine-url (audit #24). Proxy tự bỏ prefix.
     '/compliance-engine':
       target: ${COMPLIANCE_ENGINE_URL}/api/v1
       changeOrigin: true
+
+techdocs:
+  builder: 'local'
+  generator:
+    runIn: 'local'
+  publisher:
+    type: 'local'
+
+# Đăng nhập: guest provider, CHỈ cho lab/local (không có xác thực thật).
+# GitHub OAuth + sign-in resolver (audit #25) chưa làm, xem docs/SETUP.md.
+auth:
+  providers:
+    guest: {}
+
+scaffolder:
+  defaultAuthor:
+    name: Backstage
+    email: backstage@idp-platform.internal
+  defaultCommitMessage: 'chore: scaffold new service via Backstage'
 
 catalog:
   import:
@@ -61,31 +69,17 @@ catalog:
     pullRequestBranchName: backstage-integration
   rules:
     - allow: [Component, System, API, Resource, Location, Template, Group, User]
+  # Dev: đường dẫn tính từ packages/backend (thư mục chạy backend).
   locations:
     - type: file
-      target: ./catalog/all.yaml
+      target: ../../catalog/all.yaml
 
-scaffolder:
-  defaultAuthor:
-    name: Backstage
-    email: backstage@idp-platform.internal
-  defaultCommitMessage: "chore: scaffold new service via Backstage"
+kubernetes:
+  # Chưa dùng plugin Kubernetes.
 
-# ─── ArgoCD Plugin ──────────────────────────────────────────────────────────
-argocd:
-  username: admin
-  password: ${ARGOCD_ADMIN_PASSWORD}
-  appLocatorMethods:
-    - type: config
-      instances:
-        - name: main
-          url: ${ARGOCD_URL}
-          token: ${ARGOCD_AUTH_TOKEN}
+permission:
+  enabled: true
 
-# ─── Kubernetes (future) ────────────────────────────────────────────────────
-# kubernetes:
-#   serviceLocatorMethod:
-#     type: multiTenant
-#   clusterLocatorMethods:
-#     - type: config
-#       clusters: []
+mcpActions:
+  name: 'IDP Portal'
+  description: 'Catalog, templates and compliance scorecard of the Retail Store IDP'

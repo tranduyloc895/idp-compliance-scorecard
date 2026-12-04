@@ -5,7 +5,6 @@
  * threshold reference lines at 75 (Good) and 90 (Excellent).
  */
 
-import React from 'react';
 import {
   LineChart,
   Line,

@@ -1,14 +1,9 @@
 ﻿import { useState, useEffect, useCallback } from 'react';
-import type { FindingsResponse } from '../api/ComplianceApi';
-import { ComplianceClient } from '../api/ComplianceClient';
+import type { FindingsQuery, FindingsResponse } from '../api/ComplianceApi';
+import { useApi } from '@backstage/core-plugin-api';
+import { complianceApiRef } from '../api/ref';
 
-const client = new ComplianceClient();
-
-export interface FindingFilters {
-  severity?: string;
-  category?: string;
-  status?: string;
-}
+export type FindingFilters = FindingsQuery;
 
 export interface UseFindingsResult {
   data: FindingsResponse | null;
@@ -20,6 +15,7 @@ export interface UseFindingsResult {
 }
 
 export function useFindings(initialFilters?: FindingFilters): UseFindingsResult {
+  const client = useApi(complianceApiRef);
   const [data, setData] = useState<FindingsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +32,7 @@ export function useFindings(initialFilters?: FindingFilters): UseFindingsResult 
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [client, filters]);
 
   useEffect(() => {
     fetchData();

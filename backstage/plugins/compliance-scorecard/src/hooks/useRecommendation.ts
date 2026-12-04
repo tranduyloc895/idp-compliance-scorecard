@@ -1,8 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { RuleRecommendation, AIRecommendation, AISummaryResponse } from '../api/ComplianceApi';
-import { ComplianceClient } from '../api/ComplianceClient';
-
-const client = new ComplianceClient();
+import { useApi } from '@backstage/core-plugin-api';
+import { complianceApiRef } from '../api/ref';
 
 export interface UseRecommendationResult {
   ruleRec: RuleRecommendation | null;
@@ -17,6 +16,7 @@ export interface UseRecommendationResult {
 }
 
 export function useRecommendation(): UseRecommendationResult {
+  const client = useApi(complianceApiRef);
   const [ruleRec, setRuleRec] = useState<RuleRecommendation | null>(null);
   const [basicRec, setBasicRec] = useState<AIRecommendation | null>(null);
   const [enrichedRec, setEnrichedRec] = useState<AIRecommendation | null>(null);

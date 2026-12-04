@@ -9,7 +9,7 @@
  *   5. Recommendation Panel (Rule + AI Basic + AI Enriched + Compare)
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,
@@ -19,6 +19,7 @@ import {
   Paper,
   CircularProgress,
   Snackbar,
+  Chip,
 } from '@material-ui/core';
 import RefreshIcon from '@material-ui/icons/Refresh';
 import SecurityIcon from '@material-ui/icons/Security';
@@ -30,10 +31,11 @@ import { FindingsTable } from '../FindingsTable/FindingsTable';
 import { ScoreTrend } from '../ScoreTrend/ScoreTrend';
 import { RecommendationPanel } from '../RecommendationPanel/RecommendationPanel';
 import { AISummaryPanel } from '../AISummaryPanel/AISummaryPanel';
-import { ComplianceClient } from '../../api/ComplianceClient';
+import { WorkloadScoresPanel } from '../WorkloadScoresPanel/WorkloadScoresPanel';
+import { useWorkloadScores } from '../../hooks/useWorkloadScores';
+import { useApi } from '@backstage/core-plugin-api';
+import { complianceApiRef } from '../../api/ref';
 import type { Finding } from '../../api/ComplianceApi';
-
-const client = new ComplianceClient();
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -88,10 +90,20 @@ const useStyles = makeStyles(theme => ({
 }));
 
 export function CompliancePage() {
+  const client = useApi(complianceApiRef);
   const classes = useStyles();
   const { scores, history, loading: scoresLoading, error: scoresError, refresh: refreshScores } = useScores();
   const { data: findingsData, loading: findingsLoading, error: findingsError, setFilters, refresh: refreshFindings } = useFindings();
+  const wl = useWorkloadScores();
+  const [selectedWorkload, setSelectedWorkload] = useState<string | null>(null);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
+
+  // Lọc finding theo workload (GET /findings?namespace=&workload=), bỏ lọc khi bấm lại.
+  const selectWorkload = (name: string | null) => {
+    setSelectedWorkload(name);
+    setSelectedFinding(null);
+    setFilters(name ? { namespace: wl.namespace, workload: name } : {});
+  };
   const [scanning, setScanning] = useState(false);
   const [snackMsg, setSnackMsg] = useState('');
 
@@ -100,7 +112,7 @@ export function CompliancePage() {
     try {
       const result = await client.triggerScan();
       setSnackMsg(`✅ Scan triggered (ID: ${result.scan_id}). Results in ~30s.`);
-      setTimeout(() => { refreshScores(); refreshFindings(); }, 5000);
+      setTimeout(() => { refreshScores(); refreshFindings(); wl.refresh(); }, 5000);
     } catch (e: any) {
       setSnackMsg(`❌ Scan failed: ${e?.message}`);
     } finally {
@@ -189,6 +201,19 @@ export function CompliancePage() {
         </Grid>
       )}
 
+      {/* Điểm theo workload + hạ tầng (audit 5.3) */}
+      {scores && (
+        <WorkloadScoresPanel
+          namespace={wl.namespace}
+          workloads={wl.workloads?.workloads ?? null}
+          infrastructure={wl.infrastructure}
+          loading={wl.loading}
+          error={wl.error}
+          selectedWorkload={selectedWorkload}
+          onSelectWorkload={selectWorkload}
+        />
+      )}
+
       {/* Score Trend */}
       {history.length > 0 && (
         <Paper className={classes.panel} style={{ marginBottom: 16 }}>
@@ -197,7 +222,23 @@ export function CompliancePage() {
       )}
 
       {/* Findings Table */}
-      <Paper className={classes.panel} style={{ marginBottom: 16 }}>
+      <Paper className={classes.panel} style={{ marginBottom: 16 }} data-testid="findings-panel">
+        <Box px={2} pt={2} display="flex" alignItems="center" style={{ gap: 8 }}>
+          <Typography variant="subtitle1" style={{ color: '#e2e8f0', fontWeight: 600 }}>
+            Findings{findingsData ? ` (${findingsData.total})` : ''}
+          </Typography>
+          {selectedWorkload && (
+            <Chip
+              size="small"
+              label={`workload: ${selectedWorkload}`}
+              onDelete={() => selectWorkload(null)}
+              style={{ backgroundColor: '#312e81', color: '#e0e7ff' }}
+            />
+          )}
+          {findingsError && (
+            <Typography variant="caption" style={{ color: '#f87171' }}>⚠️ {findingsError}</Typography>
+          )}
+        </Box>
         <FindingsTable
           findings={findingsData?.items ?? []}
           loading={findingsLoading}

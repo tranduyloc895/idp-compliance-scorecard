@@ -5,7 +5,6 @@
  * scores side-by-side with color-coded bars.
  */
 
-import React from 'react';
 import {
   BarChart,
   Bar,

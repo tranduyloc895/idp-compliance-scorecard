@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { ScoreHistoryPoint, ScoresResponse } from '../api/ComplianceApi';
-import { ComplianceClient } from '../api/ComplianceClient';
-
-const client = new ComplianceClient();
+import { useApi } from '@backstage/core-plugin-api';
+import { complianceApiRef } from '../api/ref';
 
 export interface UseScoresResult {
   scores: ScoresResponse | null;
@@ -13,6 +12,7 @@ export interface UseScoresResult {
 }
 
 export function useScores(): UseScoresResult {
+  const client = useApi(complianceApiRef);
   const [scores, setScores] = useState<ScoresResponse | null>(null);
   const [history, setHistory] = useState<ScoreHistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +33,7 @@ export function useScores(): UseScoresResult {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [client]);
 
   useEffect(() => {
     fetchData();

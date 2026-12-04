@@ -1,0 +1,11 @@
+---
+# Group sở hữu các Component (spec.owner: platform-team). Trước đây chưa khai báo (audit #25).
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform-team
+  title: Platform Team
+  description: "Platform team vận hành IDP Retail Store"
+spec:
+  type: team
+  children: []

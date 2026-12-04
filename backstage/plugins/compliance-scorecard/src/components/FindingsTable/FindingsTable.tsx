@@ -5,7 +5,7 @@
  * with severity badges, status indicators and click-to-select for recommendations.
  */
 
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,

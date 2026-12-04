@@ -184,6 +184,19 @@ export interface BatchAnalyzeResponse {
 
 // ─── API Interface ────────────────────────────────────────────────────────────
 
+/** Query của GET /findings (engine: app/api/routes/findings.py). */
+export interface FindingsQuery {
+  severity?: string;
+  category?: string;
+  status?: string;
+  source?: string;
+  namespace?: string;
+  workload?: string;
+  scan_id?: number;
+  limit?: number;
+  offset?: number;
+}
+
 export interface ComplianceApi {
   /** GET /scores — latest cluster-wide scores; null khi chưa có scan nào (404) */
   getLatestScores(): Promise<ScoresResponse | null>;
@@ -201,12 +214,7 @@ export interface ComplianceApi {
   getScoreHistory(limit?: number): Promise<ScoreHistoryPoint[]>;
 
   /** GET /findings — findings with optional filters */
-  getFindings(filters?: {
-    severity?: string;
-    category?: string;
-    status?: string;
-    scan_id?: number;
-  }): Promise<FindingsResponse>;
+  getFindings(filters?: FindingsQuery): Promise<FindingsResponse>;
 
   /** POST /scans — trigger a new compliance scan */
   triggerScan(namespace?: string): Promise<{ scan_id: number; status: string }>;
