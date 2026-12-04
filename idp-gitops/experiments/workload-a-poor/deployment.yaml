@@ -1,7 +1,9 @@
 # Workload A — POOR compliance target: ~45-55 score (🔴 Poor)
 # Violations:
 #   ❌ No runAsNonRoot (runs as root by default)
-#   ❌ allowPrivilegeEscalation: true (default)
+#   ✔ allowPrivilegeEscalation: false — vòng E2E lab 3 (2026-12-04): sửa theo
+#     recommendation của finding KYV-disallow-privilege-escalation-*. Revert
+#     dòng securityContext bên dưới để A về lại đối chứng Poor ban đầu.
 #   ❌ No readOnlyRootFilesystem
 #   ❌ Capabilities not dropped
 #   ❌ Image tag: latest (mutable)
@@ -30,7 +32,10 @@ spec:
       containers:
         - name: app
           image: nginx:latest    # ❌ :latest tag
-          # ❌ No securityContext (runs as root, allows privilege escalation)
+          # Chỉ chặn leo thang đặc quyền; vẫn chạy root, không drop capability
+          # (nginx:latest cần root để bind cổng 80 và đổi user worker).
+          securityContext:
+            allowPrivilegeEscalation: false
           # ❌ No resources.limits
           # ❌ No readinessProbe or livenessProbe
           ports:
