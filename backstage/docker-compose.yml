@@ -21,7 +21,6 @@ services:
       POSTGRES_USER: backstage
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       COMPLIANCE_ENGINE_URL: ${COMPLIANCE_ENGINE_URL:?set COMPLIANCE_ENGINE_URL in .env}
-      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

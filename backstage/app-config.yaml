@@ -28,11 +28,12 @@ backend:
       - catalog
       - scaffolder
 
+# Không cấu hình token: đọc GitHub công khai không cần token. Chạy template (publish:github,
+# Golden Path #27, ngoài phạm vi) thì thêm `token: ${GITHUB_TOKEN}` trong app-config.local.yaml.
+# Lưu ý: biến môi trường rỗng ("") làm backend dừng khi khởi động (token phải là chuỗi khác rỗng).
 integrations:
   github:
     - host: github.com
-      # PAT, tuỳ chọn. Chỉ cần khi chạy template (publish:github). Không commit.
-      token: ${GITHUB_TOKEN}
 
 # Frontend gọi /api/proxy/compliance-engine/<path> → ${COMPLIANCE_ENGINE_URL}/api/v1/<path>
 # (proxy bỏ prefix). Proxy backend mới yêu cầu token người dùng: plugin gọi qua fetchApi.
