@@ -276,3 +276,17 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 3. Route recommendation nhận id DB, không nhận `finding_id`. Cần kiểm lại phía Backstage plugin (audit 5.1).
 4. Pin digest cho `nginx:latest` (workload A) nếu cần so điểm giữa các buổi.
 5. Tuỳ chọn: trivy `ClientServer` (report A/B/C đến chậm ~14 phút).
+
+## 2026-12-04 — buổi Backstage (workspace + dashboard dữ liệu thật)
+- Prompt: `docs/plans/backstage-session-prompt.md`. Bắt đầu từ `main` = `d815a20`, không PR mở, CI main xanh.
+- **Hiện trạng đo đầu buổi:**
+  - Backstage mới nhất **v1.57.4** (2026-11-27). Template `create-app` yêu cầu Node `^24.15.0 || ^26.13.0`, `yarn@4.13.0`, React 18. Có 3 template: `default-app` (new frontend system), `legacy-app`, `next-app`.
+  - Plugin pin React 17, `core-components ^0.14` (mới nhất 0.18.16, peer React 17 hoặc 18), `cli ^0.26` (mới nhất 0.36.8).
+  - Máy: Windows Node 20.18, không Yarn, không Docker. WSL Ubuntu-22.04: không Node/Docker/gcc, ~6 GB RAM, 4 CPU.
+- **Phạm vi (người dùng chốt 2026-12-04):**
+  1. Backstage chạy trên **EC2 như thiết kế** (`aws-up --with-backstage`). Image build ở CI, push **ECR repo `backstage` mới** (đổi lớp nền 03-ecr: plan rồi hỏi trước khi apply), EC2 chỉ pull.
+  2. Thêm **job CI kiểm dashboard** trước khi tốn AWS: compose engine fixture + Postgres + Redis + image Backstage, `POST /scans`, proxy trả 200, ảnh chụp Playwright làm artifact. Kiểm bằng browser thật vẫn làm trên EC2.
+  3. **v1.57.4, template `legacy-app`** (`createApp` + `EntityPage`): plugin viết theo kiểu cũ nên ít sửa nhất. Node 24 cài vào WSL `~/tools` (tarball nodejs.org, kiểm sha256); Node 20 trên Windows giữ nguyên.
+  4. Đăng nhập **guest** (chỉ cho lab). GitHub OAuth (#25) để sau. **Golden Path #27 ngoài phạm vi**: chỉ cần template hiện ở Create.
+  5. **Workload A giữ trạng thái đã sửa** (PR #12, `allowPrivilegeEscalation: false`), không revert.
+  - Hệ quả: không có bước "chạy local có dữ liệu" trên máy (không Docker, ràng buộc testable-rebuild giữ nguyên). Giai đoạn B thay bằng job CI; giai đoạn C (EKS + EC2) bắt buộc để có DoD 3/6.
