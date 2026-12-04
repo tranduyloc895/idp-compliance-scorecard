@@ -28,10 +28,13 @@ test('compliance dashboard renders engine data', async ({ page }) => {
   test.setTimeout(180_000);
   const consoleLines: string[] = [];
   const proxy: { status: number; url: string }[] = [];
+  // Console "Failed to load resource" không ghi URL: lưu mọi response >= 400 để truy nguồn.
+  const httpErrors: { status: number; method: string; url: string }[] = [];
   page.on('console', m => consoleLines.push(`[${m.type()}] ${m.text()}`));
   page.on('pageerror', e => consoleLines.push(`[pageerror] ${e.message}`));
   page.on('response', r => {
     if (r.url().includes('/api/proxy/compliance-engine')) proxy.push({ status: r.status(), url: r.url() });
+    if (r.status() >= 400) httpErrors.push({ status: r.status(), method: r.request().method(), url: r.url() });
   });
 
   try {
@@ -92,6 +95,7 @@ test('compliance dashboard renders engine data', async ({ page }) => {
   } finally {
     writeFileSync(join(EVIDENCE, 'console.txt'), `${consoleLines.join('\n')}\n`);
     writeFileSync(join(EVIDENCE, 'proxy-requests.json'), `${JSON.stringify(proxy, null, 2)}\n`);
+    writeFileSync(join(EVIDENCE, 'http-errors.json'), `${JSON.stringify(httpErrors, null, 2)}\n`);
   }
 
   const bad = proxy.filter(p => p.status !== 200 && !p.url.includes('/ai/'));
