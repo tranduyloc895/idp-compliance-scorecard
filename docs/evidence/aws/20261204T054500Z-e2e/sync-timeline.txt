@@ -2,3 +2,6 @@ refresh 2026-12-04T06:04:52Z
 synced 3f5f4626505811bf524799a00c0955a053636d1c Synced/Healthy 2026-12-04T06:05:10Z
 deployment "workload-a-poor" successfully rolled out
 rollout-done 2026-12-04T06:05:12Z
+engine refresh 2026-12-04T06:17:22Z
+engine synced rev=8529795 Synced/Healthy image=736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/compliance-engine:28d3a8a 2026-12-04T06:18:04Z
+engine-ready 2026-12-04T06:18:10Z

@@ -41,3 +41,26 @@ Số tính trước theo công thức scorer, không phải kết quả đo:
   - `merge_duplicates()` quy ReplicaSet đó về Deployment A và giữ kết quả xấu nhất.
   - Đây là lỗi của engine (5.3), không phải của bản sửa manifest. Đang sửa ở PR #13.
 - Scan 3 không do script của buổi này tạo, cần kiểm nguồn gốc.
+
+## Sau khi sửa — lần 2 (scan 5): đạt
+- **PR #13 merge `28d3a8a` lúc 06:14:45Z** (người dùng đồng ý): engine bỏ kết quả ReplicaSet khi đã có kết quả trên Deployment.
+  - CI `compliance-engine` build, Trivy gate, push → GitOps `8529795` (`newTag: 28d3a8a`).
+  - 06:18:10: engine `compliance-engine@sha256:a583f039…` Ready (`engine-image-after-fix.tsv`, `sync-timeline.txt`).
+- **Scan 5** (`../20261204T061816Z-smoke/`): `valid=true`, 06:19:03Z, smoke PASS 15/15. Bảng đầy đủ ở `compare-scan2-scan5.md`.
+
+  | workload | scan 2 | scan 5 | Δ | WS | SC | PC |
+  |---|---|---|---|---|---|---|
+  | workload-a-poor | 8.72 | **16.79** | +8.07 | 0 → 15 | 28.33 → 28.33 | 0 → 0 |
+  | workload-c-fair | 34.49 | 34.49 | 0 | 45 | 0 | 66.67 |
+  | workload-b-excellent | 69.23 | 69.23 | 0 | 100 | 0 | 100 |
+
+- `KYV-disallow-privilege-escalation-b6bb7733`: `fail` → **`pass`**. Đây là finding duy nhất đổi trạng thái.
+- Số finding theo nguồn của A không đổi: Kyverno 9, Trivy 1.
+- B và C: tập (finding_id, trạng thái) giống hệt trước/sau.
+- Điểm A đúng bằng số dự kiến (16.79), vì digest `nginx:latest` không đổi.
+- Hạ tầng 28.75 ở cả hai scan.
+
+## Kết luận
+Vòng E2E đạt. Luồng đầy đủ: recommendation → sửa manifest qua GitOps → Argo CD sync → PolicyReport cập nhật → scan lại → finding chuyển `pass` và điểm A tăng.
+
+Vòng này cũng phát hiện và sửa một lỗi engine chỉ lộ ra sau rollout thật: report của ReplicaSet cũ che bản sửa (PR #13).
