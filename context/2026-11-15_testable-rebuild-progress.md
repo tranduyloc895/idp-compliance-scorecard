@@ -234,6 +234,16 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
     - Annotation `ServerSideDiff=true`; ghi phương án dự phòng `Replace=true`, chưa áp.
     - Check mới trong `k8s-render-check.sh`: không CRD Kyverno nào được render ra map rỗng. Thử offline: bắt đúng 11 CRD trên bản render cũ, pass trên bản đã sửa.
   - PR #12 (draft, `b802c31`): A thêm `allowPrivilegeEscalation: false`; kỳ vọng `kyverno test` của A với policy này thành `pass`. **Chưa merge.**
-  - `validate-local.sh placeholders yaml sh`: PASS. CI của hai PR: đang chạy.
+  - `validate-local.sh placeholders yaml sh`: PASS.
+  - CI xanh cả hai PR:
+    - #11 run 47267726501: `rendered-manifests` có 0 map rỗng và 11 CRD mang `idp-platform/managed-by`; check mới pass.
+    - #12 run 47267850669: `kyverno test` 27/27; A `disallow-privilege-escalation` = Pass.
+  - **PR #11 merge `ea94044`** (2026-12-04, người dùng đồng ý). Branch đã xoá. PR #12 vẫn draft.
+
+## Nhật ký lệnh AWS (buổi 2026-12-04)
+| Thời điểm (UTC) | Lệnh | Tạo gì | Chi phí ước tính | Kết quả |
+|---|---|---|---|---|
+| 2026-12-04 04:45 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account 736508008585, `arn:aws:iam::736508008585:user/idp`. Người dùng xác nhận |
+| 2026-12-04 04:46 | `aws-up.sh --dry-run` (main `ea94044`) | không | 0 | **exit 0**. Preflight pass (47s; 5 service `f474fb2`, engine `e3d6445` có trong ECR). 01-network plan 19 add/0/0. Bỏ qua 02 kèm cảnh báo (state 01 rỗng), đúng như PR #10. Evidence `docs/evidence/aws/20261204T044632Z-up/` |
 - [ ] Giai đoạn B (EKS)
 - [ ] Giai đoạn C
