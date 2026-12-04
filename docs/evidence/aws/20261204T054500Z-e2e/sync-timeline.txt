@@ -1,0 +1,4 @@
+refresh 2026-12-04T06:04:52Z
+synced 3f5f4626505811bf524799a00c0955a053636d1c Synced/Healthy 2026-12-04T06:05:10Z
+deployment "workload-a-poor" successfully rolled out
+rollout-done 2026-12-04T06:05:12Z

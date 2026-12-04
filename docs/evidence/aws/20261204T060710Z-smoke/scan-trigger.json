@@ -1,0 +1,1 @@
+{"scan_id":4,"status":"pending","namespace_filter":"compliance-test","started_at":"2026-12-04T06:07:58.534043","message":"Scan 4 queued. Poll GET /api/v1/scans/4 for status."}

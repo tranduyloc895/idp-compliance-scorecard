@@ -25,3 +25,19 @@ Số tính trước theo công thức scorer, không phải kết quả đo:
 - WS của A: 0 → 15 (pass 1/4 = 25, trừ 2 HIGH × 5).
 - Nếu digest không đổi: A = (15·35 + 28.33·20 + 0·10) / 65 ≈ **16.79**.
 - B và C không đổi.
+
+## Sau khi sửa — lần 1 (scan 4): bản sửa bị che
+- **PR #12 merge `3f5f462` lúc 06:04:27Z** (người dùng đồng ý).
+  - 06:04:52: hard-refresh app `experiments`.
+  - 06:05:10: Synced/Healthy ở revision mới.
+  - 06:05:12: pod A mới `workload-a-poor-5c7d775d9-9chkz` Ready (`sync-timeline.txt`).
+- **Digest không đổi:** `nginx@sha256:6a3df739…` (`after-pod-image-a.tsv`). SC của A vì vậy không bị ảnh hưởng.
+- **Report lúc 06:06:58** (`after-policyreports.tsv`, `after-vulnerabilityreports.txt`):
+  - `disallow-privilege-escalation = pass` trên Deployment, ReplicaSet mới `5c7d775d9` và Pod mới.
+  - Có VulnerabilityReport cho ReplicaSet mới; report của ReplicaSet cũ đã bị thay.
+- **Scan 4** (`../20261204T060710Z-smoke/`): `valid=true`, smoke PASS 15/15. Nhưng điểm A/B/C **không đổi** và finding **vẫn `fail`** (`compare-before-after.md`).
+- **Nguyên nhân:**
+  - Finding `fail` có `resource_name = workload-a-poor-857d7669b6`. Đó là ReplicaSet **cũ**: 0 replica, Kubernetes giữ lại để rollback, Kyverno vẫn giữ report `fail` của nó.
+  - `merge_duplicates()` quy ReplicaSet đó về Deployment A và giữ kết quả xấu nhất.
+  - Đây là lỗi của engine (5.3), không phải của bản sửa manifest. Đang sửa ở PR #13.
+- Scan 3 không do script của buổi này tạo, cần kiểm nguồn gốc.
