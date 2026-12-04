@@ -224,6 +224,16 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
   - **Không** gồm trivy `ClientServer`.
   - Finding sửa ở vòng E2E: `KYV-disallow-privilege-escalation-b6bb7733` (HIGH, WS) → `allowPrivilegeEscalation: false`. Dự kiến theo công thức scorer: WS của A 0 → 15 (pass 1/4 = 25, trừ 2 HIGH × 5), điểm A 4.62 → ≈ 12.69. Đây là số dự kiến, không phải kết quả đo.
   - Recommendation lấy trực tiếp theo ID này. `smoke.sh` lấy finding FAIL đầu tiên của A (lab 2: `require-run-as-non-root`, không sửa được vì nginx chạy root).
-- [ ] Giai đoạn A (offline): branch `fix/kyverno-server-side-diff` (CI → hỏi merge trước aws-up); branch `exp/e2e-fix-workload-a` (CI, chưa merge)
+- [~] Giai đoạn A (offline): branch `fix/kyverno-server-side-diff` (CI → hỏi merge trước aws-up); branch `exp/e2e-fix-workload-a` (CI, chưa merge)
+  - **Kyverno: tìm ra nguyên nhân mới offline.**
+    - 11 CRD OutOfSync ở lab 2 là **đúng** 11 CRD mà subchart `kyverno-api` render với `annotations: {}`. Nguồn: artifact `rendered-manifests` của CI run 46810604679. Các CRD còn lại của chart không có map rỗng nào và đều Synced.
+    - CRD live có managedFields `f:annotations: {}` thuộc `argocd-controller`, trong khi API server đã bỏ map rỗng. PR #9 mới sửa cùng kiểu lỗi này cho `labels`.
+    - Docs Argo CD (diff-strategies): từ 3.1, Server-Side Diff được **tự dùng** cho app có `ServerSideApply=true`. Annotation `ServerSideDiff=true` vì vậy chỉ ghi tường minh, một mình nó không sửa được lỗi.
+  - PR #11 (`c337cda`) gồm:
+    - `kyverno-api.annotations` có giá trị thật; giữ `labels` của PR #9.
+    - Annotation `ServerSideDiff=true`; ghi phương án dự phòng `Replace=true`, chưa áp.
+    - Check mới trong `k8s-render-check.sh`: không CRD Kyverno nào được render ra map rỗng. Thử offline: bắt đúng 11 CRD trên bản render cũ, pass trên bản đã sửa.
+  - PR #12 (draft, `b802c31`): A thêm `allowPrivilegeEscalation: false`; kỳ vọng `kyverno test` của A với policy này thành `pass`. **Chưa merge.**
+  - `validate-local.sh placeholders yaml sh`: PASS. CI của hai PR: đang chạy.
 - [ ] Giai đoạn B (EKS)
 - [ ] Giai đoạn C
