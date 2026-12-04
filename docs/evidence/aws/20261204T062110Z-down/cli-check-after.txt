@@ -1,0 +1,19 @@
+2026-12-04T06:52:28Z
+== lớp tạo-huỷ (kỳ vọng rỗng) ==
+EKS clusters                 
+EC2 running/pending          
+VPC non-default              
+NAT (not deleted)            
+EIP                          
+ELB classic                  
+ELBv2                        
+EBS volumes                  
+ENI non-default VPC          
+Log groups /aws/eks          
+KMS keys pending deletion    
+== lớp nền (kỳ vọng còn) ==
+ECR repos                    6 
+SSM /idp params              6 
+S3 state bucket              {     "BucketRegion": "us-east-1",     "AccessPointAlias": false } 
+IAM roles (CI)               AWSServiceRoleForElasticLoadBalancing	github-actions-idp-compliance-scorecard 
+OIDC providers               1 

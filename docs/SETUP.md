@@ -150,7 +150,7 @@ Evidence mỗi lần chạy nằm trong `docs/evidence/aws/<timestamp>-<up|smoke
 
 ## 6. Troubleshooting
 
-Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên AWS bổ sung dần từ các buổi lab. Lab 1 (2026-11-16): up tới secret ~21 phút, down ~32 phút. Lab 2 (2026-12-02): up tới secret ~22 phút (network 3m, EKS 20,5m, secret 1m), Argo CD 21/22 app Synced sau ~8 phút; down **18,4 phút** (xoá app 3m, destroy EKS 13,5m, network 1,5m).
+Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên AWS bổ sung dần từ các buổi lab. Lab 1 (2026-11-16): up tới secret ~21 phút, down ~32 phút. Lab 2 (2026-12-02): up tới secret ~22 phút (network 3m, EKS 20,5m, secret 1m), Argo CD 21/22 app Synced sau ~8 phút; down **18,4 phút** (xoá app 3m, destroy EKS 13,5m, network 1,5m). Lab 3 (2026-12-04): up tới secret ~27 phút (network 9,6m, EKS 16,5m, secret 1m), **22/22 app Synced/Healthy** sau ~7,5 phút; down **31 phút** (xoá app 7m vì namespace `monitoring` chờ PVC của StatefulSet, destroy EKS 22m, network 1,5m). Thời gian tạo và huỷ dao động khá nhiều giữa các buổi.
 
 | Triệu chứng | Nguyên nhân | Cách xử lý |
 |---|---|---|
@@ -171,9 +171,12 @@ Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên A
 | `aws-down`: chờ xoá Application tới hết timeout 900s, rồi `application.argoproj.io/root patched` | `root` chờ child đang xoá, finalizer không kịp gỡ | Đã sửa (2026-11-30): tắt auto-sync + huỷ operation của root, xoá child trước, root timeout 120s (`ROOT_TIMEOUT`) |
 | `aws-down` cảnh báo `NAT gateway: nat-...` trước khi destroy VPC | Bước kiểm trước destroy tính cả NAT do Terraform quản lý | Đã sửa (2026-11-30): trước destroy chỉ kiểm ELB/ENI/EBS do Kubernetes tạo. Lab 2: xoá 17 child app trong 2,5 phút, root 5 giây |
 | `aws-up --dry-run` exit 1 ở `[02-cluster-eks]`: `Unsupported attribute ... "vpc_id"` | Sau `aws-down`, object state `01-network` vẫn còn trong S3 nhưng rỗng; `state_exists` chỉ kiểm object nên dry-run cố plan 02 | PR #10: `state_has_resources` (kiểm `resources` khác rỗng). Không ảnh hưởng `aws-up` thật (01 apply trước) |
-| Argo CD `platform-kyverno` **OutOfSync** mãi (Healthy, sync Succeeded); `argocd app diff`: 11 CRD `policies.kyverno.io` lệch `labels: {}` | Subchart `kyverno-api` (chart Kyverno 3.9.2) render `labels: {{ toYaml .Values.labels }}` mặc định `{}`; API server bỏ map rỗng | `ignoreDifferences /metadata/labels` **không có tác dụng** với `ServerSideApply=true` (PR #8). `kyverno-api.labels` (PR #9) đưa label lên live nhưng controller **vẫn OutOfSync** (diff phía client rỗng) — **chưa sửa**; hướng tiếp: annotation `argocd.argoproj.io/compare-options: ServerSideDiff=true`. Dữ liệu: `docs/evidence/aws/20261202T033500Z-snapshot/` |
+| Argo CD `platform-kyverno` **OutOfSync** mãi (Healthy, sync Succeeded); `argocd app diff`: 11 CRD `policies.kyverno.io` lệch `labels: {}` | Subchart `kyverno-api` (chart Kyverno 3.9.2) render cả `labels:` lẫn `annotations:` thành `{}`. API server bỏ map rỗng, nhưng Argo CD (`ServerSideApply` → Server-Side Diff, mặc định từ 3.1) vẫn giữ field đó trong managedFields (`f:annotations: {}`). Đúng 11 CRD có map rỗng thì OutOfSync; CRD khác của chart Synced | `ignoreDifferences /metadata/labels` **không có tác dụng** với `ServerSideApply=true` (PR #8). PR #9: `kyverno-api.labels` (vẫn OutOfSync vì còn `annotations: {}`). **Đã sửa (PR #11):** `kyverno-api.annotations` có giá trị thật. `k8s-render-check.sh` fail nếu CRD Kyverno render ra map rỗng. **Kiểm trên EKS 2026-12-04:** Kyverno Synced lúc 05:21, giữ Synced qua các lần reconcile, 22/22 app Synced. Annotation `ServerSideDiff=true` chỉ để ghi tường minh. Dự phòng chưa dùng: `Replace=true` |
+| Vòng E2E: sửa manifest workload xong, PolicyReport của Deployment/RS mới/Pod đều `pass`, nhưng scan vẫn ghi finding `fail` và điểm không đổi | Kubernetes giữ **ReplicaSet cũ** (0 replica, `revisionHistoryLimit`), Kyverno vẫn giữ report `fail` của nó. Engine quy RS về Deployment và `merge_duplicates()` giữ kết quả xấu nhất | **Đã sửa (PR #13, engine `28d3a8a`):** bỏ kết quả của ReplicaSet khi cùng `finding_id` đã có kết quả trên Deployment. Kiểm trên EKS 2026-12-04: scan 5, finding `pass`, A 8.72 → 16.79 |
+| `GET /api/v1/findings/<finding_id>/recommendation` trả 422 `int_parsing` | Route nhận **id DB** (số nguyên), không nhận `finding_id` dạng `KYV-...` | Lấy `id` từ `GET /api/v1/findings?scan_id=...&workload=...`, rồi gọi `/findings/<id>/recommendation` |
 | Argo CD `root` OutOfSync: `platform-kyverno` lệch `pre-delete-finalizer.argocd.argoproj.io(/cleanup)` | Argo CD 3.5 tự thêm finalizer cho app có hook PreDelete (chart Kyverno 3.9) | Đã sửa (PR #8): khai báo 2 finalizer trong manifest Application — `root` Synced |
-| trivy-operator: scan job `Error` `unable to initialize fs cache: cache may be in use by another process: timeout`; container `publish` OOMKilled | Chế độ `Standalone`: pod nhiều container quét song song tranh lock cache/DB; giới hạn 500M | Chưa sửa. Không chặn A/B/C (1 container/pod, đủ 3 VulnerabilityReport). Hướng: `trivy.mode: ClientServer` hoặc tăng memory scan job |
+| trivy-operator: scan job `Error` `unable to initialize fs cache: cache may be in use by another process: timeout`; container `publish` OOMKilled | Chế độ `Standalone`: pod nhiều container quét song song tranh lock cache/DB; giới hạn 500M | Chưa sửa. Không chặn A/B/C (1 container/pod, đủ 3 VulnerabilityReport), nhưng làm report của A/B/C đến chậm: lab 3 mất ~14 phút sau khi app Synced. Hướng: `trivy.mode: ClientServer` hoặc tăng memory scan job |
+| `aws-down` bước 1b chờ `platform-namespace` ~5 phút; namespace `monitoring` Terminating | PVC của StatefulSet (Prometheus, Alertmanager) không bị xoá cascade theo app | Tự hết: namespace xoá xong rồi script đi tiếp (lab 3: xoá app mất 7 phút) |
 
 ## 7. Chi phí (cấu hình thật trong Terraform, us-east-1)
 
@@ -185,6 +188,7 @@ Thời gian tính tiền theo giờ thực tế (ước tính theo bảng dướ
 |---|---|---|---|
 | Lab 1 (2026-11-16) | 04:01 → 05:12 UTC | ~71 phút | ≈ $0.42 |
 | Lab 2 (2026-12-02) | 02:04 → 03:55 UTC | ~111 phút | ≈ $0.65 |
+| Lab 3 (2026-12-04) | 04:51 → 06:52 UTC | ~121 phút | ≈ $0.71 |
 
 Cộng thêm: KMS key của mỗi lần dựng ($1/tháng, chờ xoá 7 ngày) và CloudWatch Logs ingest (nhỏ).
 

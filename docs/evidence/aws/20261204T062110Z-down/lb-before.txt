@@ -1,0 +1,1 @@
+compliance     compliance-engine-internal                  LoadBalancer   172.20.18.220    internal-a4d605b4d5de54fdc9144e8b8931f91d-1695707682.us-east-1.elb.amazonaws.com   8000:31754/TCP                 63m

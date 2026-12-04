@@ -250,6 +250,29 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 | 2026-12-04 05:41 | `GET /findings/2800/recommendation` (= `KYV-disallow-privilege-escalation-b6bb7733`, scan 2) | không | 0 | rule `WS-002`, CIS 5.2.5. Route nhận **id DB**, không nhận `finding_id`. Template gộp thêm `runAsNonRoot`/`runAsUser: 1000`, không áp được cho `nginx:latest`; PR #12 chỉ áp dòng "Main fix". Evidence `20261204T054500Z-e2e/` |
 | 2026-12-04 06:04–06:08 | PR #12 merge `3f5f462` (người dùng đồng ý) → Argo CD sync → `smoke.sh` (**scan 4**) | kube-bench job | 0 | Pod A mới Ready lúc 06:05:12, digest không đổi. PolicyReport của Deployment, RS mới và Pod đều `pass`. **Scan 4: finding vẫn `fail`, A=8.72 không đổi.** Nguyên nhân: report `fail` của **ReplicaSet cũ** `857d7669b6` (0 replica) + `merge_duplicates` giữ kết quả xấu nhất. Sửa ở PR #13 (`fix/aws-lab-3-stale-replicaset`, pytest 107 passed). Evidence `20261204T054500Z-e2e/`, `20261204T060710Z-smoke/` |
 | 2026-12-04 06:14–06:20 | PR #13 merge `28d3a8a` (người dùng đồng ý) → CI build/push engine `28d3a8a` → GitOps `8529795` → Argo CD → `smoke.sh` (**scan 5**) | kube-bench job | 0 | Engine mới Ready lúc 06:18:10. **Scan 5 valid: `KYV-disallow-privilege-escalation-b6bb7733` fail → pass; A 8.72 → 16.79** (đúng số dự kiến). B/C không đổi; smoke PASS 15/15. **DoD 5 đạt.** |
-| **2026-12-04 ~06:22** | **`aws-down.sh --yes`** (giai đoạn C, theo kế hoạch buổi) | xoá lớp tạo-huỷ | dừng tính tiền | đang chạy |
-- [ ] Giai đoạn B (EKS)
-- [ ] Giai đoạn C
+| **2026-12-04 06:21** | **`aws-down.sh --yes`** (giai đoạn C, theo kế hoạch buổi) | xoá lớp tạo-huỷ | dừng tính tiền | **exit 0, 1857s** (06:21:10 → 06:52:07).<br>Xoá app ~7 phút: `platform-namespace` chờ namespace `monitoring`, bị PVC của StatefulSet giữ. LB/PV 0. Destroy 02: 46 (~22 phút). Destroy 01: 19 (~1,5 phút). Không mồ côi.<br>Kiểm CLI độc lập: không còn EKS/EC2/VPC/NAT/EIP/ELB/EBS/ENI/log group. Lớp nền còn: 6 ECR, S3 state, role CI, OIDC, 6 SSM (thêm `/idp/backstage/compliance-engine-url` do aws-up ghi).<br>Tính tiền ~04:51 → 06:52 (~121 phút) ≈ **$0.71**. Evidence `20261204T062110Z-down/` |
+- [x] Giai đoạn B (EKS):
+  - 22/22 app Synced/Healthy, smoke PASS 15/15. **DoD 3 đạt.**
+  - Vòng E2E: scan 2 → scan 5, finding fail → pass, A 8.72 → 16.79. **DoD 5 đạt.**
+  - Phát sinh lỗi engine (ReplicaSet cũ che bản sửa), sửa ở PR #13.
+  - Chi tiết: `context/2026-12-04_aws-lab-3-argocd-e2e.md`.
+- [x] Giai đoạn C: `aws-down` OK (1857s, không mồ côi); SETUP (Troubleshooting, thời gian, chi phí); context log; `graphify update .`
+
+### Bảng DoD tổng hợp lab 2 + lab 3 (8 mục của `aws-session-2-prompt.md`)
+| # | DoD | Trạng thái | Kiểm chứng | Evidence |
+|---|---|---|---|---|
+| 1 | Điểm đáng tin (5.2) | **Đạt** (lab 2) | pytest; scan có `valid`/`coverage`; scan 2/4/5 trên EKS đều `valid=true` với 3 nguồn `ok` | `context/2026-12-02_score-semantics-5-2-5-3.md`, `20261204T045000Z-up/scan.json` |
+| 2 | Điểm theo workload (5.3) | **Đạt** (lab 2); lab 3 sửa thêm phần gộp ReplicaSet cũ (PR #13) | 3 điểm A/B/C riêng; hạ tầng chỉ từ kube-bench; `GET /scores` trả scope cluster | `workloads.json`, `infrastructure.json` trong các thư mục smoke |
+| 3 | EKS: mọi app Synced/Healthy, smoke PASS | **Đạt (lab 3)**. Lab 2 chưa đạt vì Kyverno OutOfSync; PR #11 sửa | 22/22 Synced/Healthy lúc 05:24:35; Kyverno vẫn Synced ở lần reconcile sau; smoke PASS 15/15 (3 lần) | `20261204T045000Z-up/argocd-apps.txt`, `result.txt` |
+| 4 | Thứ hạng thật A < C < B, finding theo nguồn | **Đạt** | Lab 2: 4.62 < 34.49 < 69.23. Lab 3: 8.72 < 34.49 < 69.23. B chỉ Fair vì 276 CVE | `scores-abc.md`, `findings-<workload>-<source>.json` |
+| 5 | Vòng E2E sửa lỗi qua GitOps | **Đạt (lab 3)** | Scan 2 → scan 5: `KYV-disallow-privilege-escalation-b6bb7733` fail → pass, A 8.72 → 16.79; B/C không đổi | `20261204T054500Z-e2e/` (README, compare, recommendation, digest, timeline) |
+| 6 | Evidence | **Đạt** | Timings up/down, digest image/engine, scan ID + timestamp, bảng trước/sau | `docs/evidence/aws/20261202T*`, `20261204T*` |
+| 7 | Tài liệu | **Đạt** | SETUP: Troubleshooting thật, thời gian, chi phí lab 1–3; progress; context log. Buổi này không đổi trạng thái audit (5.2/5.3 đã đóng ở lab 2) | `docs/SETUP.md`, `context/` |
+| 8 | aws-down sạch, lớp nền còn | **Đạt** (lab 2 + lab 3) | Script + kiểm CLI độc lập | `20261204T062110Z-down/cli-check-after.txt` |
+
+## Bước tiếp theo (cập nhật 2026-12-04)
+1. Quyết định revert PR #12, để A về lại đối chứng Poor cho các lần thực nghiệm sau.
+2. Recommendation `WS-002`: template gộp fix `runAsNonRoot` của rule khác. Nên tách template theo rule.
+3. Route recommendation nhận id DB, không nhận `finding_id`. Cần kiểm lại phía Backstage plugin (audit 5.1).
+4. Pin digest cho `nginx:latest` (workload A) nếu cần so điểm giữa các buổi.
+5. Tuỳ chọn: trivy `ClientServer` (report A/B/C đến chậm ~14 phút).
