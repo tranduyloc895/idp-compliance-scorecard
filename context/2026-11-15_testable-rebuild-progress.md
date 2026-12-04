@@ -216,3 +216,14 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 2. Sửa Kyverno OutOfSync offline: thử annotation `argocd.argoproj.io/compare-options: ServerSideDiff=true` trên `platform-kyverno` (hoặc bỏ SSA cho CRD). Dữ liệu `docs/evidence/aws/20261202T033500Z-snapshot/`. Không kiểm được bằng CI (cần Argo CD thật) → kiểm ở buổi lab sau ngay sau aws-up.
 3. Buổi lab sau: aws-up → Kyverno Synced → smoke PASS trọn → vòng E2E sửa workload A (DoD 5): rule recommendation → commit sửa `idp-gitops/experiments/workload-a-poor` → Argo CD sync → scan lại → điểm A tăng, finding biến mất (ID ổn định theo workload).
 4. Tuỳ chọn: trivy `ClientServer` (lỗi lock cache ở pod nhiều container).
+
+## 2026-12-04 — buổi lab 3 (Argo CD sạch + vòng E2E sửa workload A)
+- Prompt: `docs/plans/aws-session-3-prompt.md`. Bắt đầu từ `main` = `6729253`, không PR mở, CI main xanh.
+- **Phạm vi (người dùng chốt 2026-12-04):**
+  - Kyverno vẫn OutOfSync sau bản sửa `ServerSideDiff` → timebox 30 phút trên cluster, rồi **ghi lỗi đã biết và làm tiếp vòng E2E** (DoD 3 ghi "chưa đạt: 1 app OutOfSync/Healthy").
+  - **Không** gồm trivy `ClientServer`.
+  - Finding sửa ở vòng E2E: `KYV-disallow-privilege-escalation-b6bb7733` (HIGH, WS) → `allowPrivilegeEscalation: false`. Dự kiến theo công thức scorer: WS của A 0 → 15 (pass 1/4 = 25, trừ 2 HIGH × 5), điểm A 4.62 → ≈ 12.69. Đây là số dự kiến, không phải kết quả đo.
+  - Recommendation lấy trực tiếp theo ID này. `smoke.sh` lấy finding FAIL đầu tiên của A (lab 2: `require-run-as-non-root`, không sửa được vì nginx chạy root).
+- [ ] Giai đoạn A (offline): branch `fix/kyverno-server-side-diff` (CI → hỏi merge trước aws-up); branch `exp/e2e-fix-workload-a` (CI, chưa merge)
+- [ ] Giai đoạn B (EKS)
+- [ ] Giai đoạn C
