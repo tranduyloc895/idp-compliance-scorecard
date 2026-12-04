@@ -56,9 +56,13 @@ test('compliance dashboard renders engine data', async ({ page }) => {
     await shot(page, '02-compliance-overview');
 
     // 3. Filter findings by workload
+    // Đăng ký chờ response TRƯỚC khi click (request có thể xong trước khi kịp chờ).
+    const filtered = page.waitForResponse(
+      r => r.url().includes(`workload=${FILTER_WORKLOAD}`) && r.status() === 200,
+    );
     await page.getByTestId(`score-card-${FILTER_WORKLOAD}`).click();
-    await expect(page.getByText(`workload: ${FILTER_WORKLOAD}`)).toBeVisible();
-    await page.waitForResponse(r => r.url().includes(`workload=${FILTER_WORKLOAD}`) && r.status() === 200);
+    await filtered;
+    await expect(page.getByText(`workload: ${FILTER_WORKLOAD}`).first()).toBeVisible();
     const rows = page.getByTestId('findings-panel').locator('tbody tr');
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     await shot(page, '03-findings-filtered');

@@ -93,7 +93,7 @@ export function CompliancePage() {
   const client = useApi(complianceApiRef);
   const classes = useStyles();
   const { scores, history, loading: scoresLoading, error: scoresError, refresh: refreshScores } = useScores();
-  const { data: findingsData, loading: findingsLoading, error: findingsError, setFilters, refresh: refreshFindings } = useFindings();
+  const { data: findingsData, loading: findingsLoading, error: findingsError, setFilters, refresh: refreshFindings } = useFindings({ limit: 200 });
   const wl = useWorkloadScores();
   const [selectedWorkload, setSelectedWorkload] = useState<string | null>(null);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
@@ -102,7 +102,7 @@ export function CompliancePage() {
   const selectWorkload = (name: string | null) => {
     setSelectedWorkload(name);
     setSelectedFinding(null);
-    setFilters(name ? { namespace: wl.namespace, workload: name } : {});
+    setFilters(name ? { namespace: wl.namespace, workload: name, limit: 200 } : { limit: 200 });
   };
   const [scanning, setScanning] = useState(false);
   const [snackMsg, setSnackMsg] = useState('');
