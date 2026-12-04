@@ -1,0 +1,139 @@
+compliance-redis     | 1:C 04 Dec 2026 09:56:32.099 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+compliance-redis     | 1:C 04 Dec 2026 09:56:32.100 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+compliance-redis     | 1:C 04 Dec 2026 09:56:32.100 * Redis version=7.4.12, bits=64, commit=00000000, modified=0, pid=1, just started
+compliance-redis     | 1:C 04 Dec 2026 09:56:32.100 * Configuration loaded
+compliance-redis     | 1:M 04 Dec 2026 09:56:32.100 * monotonic clock: POSIX clock_gettime
+compliance-postgres  | The files belonging to this database system will be owned by user "postgres".
+compliance-postgres  | This user must also own the server process.
+compliance-postgres  | 
+compliance-postgres  | The database cluster will be initialized with locale "en_US.utf8".
+compliance-postgres  | The default database encoding has accordingly been set to "UTF8".
+compliance-postgres  | The default text search configuration will be set to "english".
+compliance-postgres  | 
+compliance-postgres  | Data page checksums are disabled.
+compliance-postgres  | 
+compliance-postgres  | fixing permissions on existing directory /var/lib/postgresql/data ... ok
+compliance-postgres  | creating subdirectories ... ok
+compliance-postgres  | selecting dynamic shared memory implementation ... posix
+compliance-postgres  | selecting default max_connections ... 100
+compliance-postgres  | selecting default shared_buffers ... 128MB
+compliance-postgres  | selecting default time zone ... UTC
+compliance-postgres  | creating configuration files ... ok
+compliance-postgres  | running bootstrap script ... ok
+compliance-postgres  | sh: locale: not found
+compliance-postgres  | 2026-12-04 09:56:32.475 UTC [35] WARNING:  no usable system locales were found
+compliance-postgres  | performing post-bootstrap initialization ... ok
+compliance-postgres  | initdb: warning: enabling "trust" authentication for local connections
+compliance-postgres  | syncing data to disk ... ok
+compliance-postgres  | initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+compliance-postgres  | 
+compliance-postgres  | 
+compliance-postgres  | Success. You can now start the database server using:
+compliance-postgres  | 
+compliance-postgres  |     pg_ctl -D /var/lib/postgresql/data -l logfile start
+compliance-postgres  | 
+compliance-postgres  | waiting for server to start....2026-12-04 09:56:33.170 UTC [41] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+compliance-postgres  | 2026-12-04 09:56:33.171 UTC [41] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+compliance-postgres  | 2026-12-04 09:56:33.173 UTC [44] LOG:  database system was shut down at 2026-12-04 09:56:32 UTC
+compliance-postgres  | 2026-12-04 09:56:33.176 UTC [41] LOG:  database system is ready to accept connections
+compliance-postgres  |  done
+compliance-postgres  | server started
+compliance-postgres  | CREATE DATABASE
+compliance-postgres  | 
+compliance-postgres  | 
+compliance-postgres  | /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+compliance-postgres  | 
+compliance-postgres  | waiting for server to shut down....2026-12-04 09:56:33.380 UTC [41] LOG:  received fast shutdown request
+compliance-postgres  | 2026-12-04 09:56:33.380 UTC [41] LOG:  aborting any active transactions
+compliance-postgres  | 2026-12-04 09:56:33.383 UTC [41] LOG:  background worker "logical replication launcher" (PID 47) exited with exit code 1
+compliance-postgres  | 2026-12-04 09:56:33.384 UTC [42] LOG:  shutting down
+compliance-postgres  | 2026-12-04 09:56:33.384 UTC [42] LOG:  checkpoint starting: shutdown immediate
+compliance-postgres  | 2026-12-04 09:56:33.452 UTC [42] LOG:  checkpoint complete: wrote 935 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.057 s, sync=0.010 s, total=0.068 s; sync files=301, longest=0.009 s, average=0.001 s; distance=4355 kB, estimate=4355 kB; lsn=0/1949CE0, redo lsn=0/1949CE0
+compliance-postgres  | 2026-12-04 09:56:33.459 UTC [41] LOG:  database system is shut down
+compliance-postgres  |  done
+compliance-postgres  | server stopped
+compliance-postgres  | 
+compliance-postgres  | PostgreSQL init process complete; ready for start up.
+compliance-postgres  | 
+compliance-redis     | 1:M 04 Dec 2026 09:56:32.101 * Running mode=standalone, port=6379.
+compliance-redis     | 1:M 04 Dec 2026 09:56:32.101 * Server initialized
+compliance-redis     | 1:M 04 Dec 2026 09:56:32.101 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+compliance-redis     | 1:M 04 Dec 2026 09:56:32.102 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+compliance-redis     | 1:M 04 Dec 2026 09:56:32.102 * Ready to accept connections tcp
+compliance-engine    | INFO:     Started server process [1]
+compliance-engine    | INFO:     Waiting for application startup.
+compliance-engine    | 2026-12-04 09:56:38,643 | INFO     | app.main | === Compliance Engine starting up ===
+compliance-engine    | 2026-12-04 09:56:38,737 | INFO     | app.main | Database schema ensured via create_all (no Alembic)
+compliance-engine    | 2026-12-04 09:56:38,738 | INFO     | app.cache | Redis connected: redis://redis:6379/0
+compliance-engine    | 2026-12-04 09:56:38,738 | INFO     | app.main | Redis cache connected
+compliance-engine    | 2026-12-04 09:56:38,738 | INFO     | app.main | Collector mode=fixtures (dir=/app/fixtures/scenario-abc): Kubernetes client not used
+compliance-engine    | 2026-12-04 09:56:38,738 | WARNING  | app.main | GEMINI_API_KEY not set — AI recommendations disabled. Set GEMINI_API_KEY to enable.
+compliance-engine    | 2026-12-04 09:56:38,738 | INFO     | app.main | === Compliance Engine started successfully ===
+compliance-engine    | INFO:     Application startup complete.
+compliance-engine    | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+compliance-engine    | INFO:     172.18.0.1:35256 - "GET /health HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35272 - "GET /api/v1/scores HTTP/1.1" 404 Not Found
+compliance-engine    | INFO:     172.18.0.1:35282 - "POST /api/v1/scans HTTP/1.1" 202 Accepted
+compliance-engine    | 2026-12-04 09:56:40,057 | INFO     | app.collector.aggregator | Starting compliance collection (namespace=all)
+compliance-engine    | 2026-12-04 09:56:40,058 | INFO     | app.collector.kyverno | KyvernoCollector: collected 24 findings from 3 namespace reports + 0 cluster reports
+compliance-engine    | 2026-12-04 09:56:40,058 | INFO     | app.collector.trivy | TrivyCollector: collected 5 findings from 3 VulnerabilityReports
+compliance-engine    | 2026-12-04 09:56:40,058 | INFO     | app.collector.kubebench | KubeBenchCollector: collected 5 findings from ConfigMap
+compliance-engine    | 2026-12-04 09:56:40,058 | INFO     | app.collector.aggregator | Collected 24 findings from kyverno (3 reports, status=ok)
+compliance-engine    | 2026-12-04 09:56:40,058 | INFO     | app.collector.aggregator | Collected 5 findings from trivy (3 reports, status=ok)
+compliance-engine    | 2026-12-04 09:56:40,058 | INFO     | app.collector.aggregator | Collected 5 findings from kube-bench (1 reports, status=ok)
+compliance-engine    | 2026-12-04 09:56:40,059 | INFO     | app.collector.aggregator | Aggregation complete: 34 raw → 34 deduplicated findings
+compliance-engine    | 2026-12-04 09:56:40,059 | INFO     | app.normalizer.mapper | Normalized 34/34 findings successfully
+compliance-engine    | 2026-12-04 09:56:40,059 | INFO     | app.scorer.engine | Calculating compliance score: 34 findings, scope=cluster namespace=- workload=- sources={'kube-bench': 'ok', 'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:40,059 | INFO     | app.scorer.engine | Score calculated: 35.31 (poor) coverage=1.00 valid=True | 34 total, 16 pass, 17 fail
+compliance-engine    | 2026-12-04 09:56:40,059 | INFO     | app.scorer.engine | Calculating compliance score: 5 findings, scope=infrastructure namespace=- workload=- sources={'kube-bench': 'ok'}
+compliance-engine    | 2026-12-04 09:56:40,060 | INFO     | app.scorer.engine | Score calculated: 55.0 (poor) coverage=1.00 valid=True | 5 total, 3 pass, 1 fail
+compliance-engine    | 2026-12-04 09:56:40,060 | INFO     | app.scorer.engine | Calculating compliance score: 10 findings, scope=workload namespace=compliance-test workload=Deployment/workload-a-poor sources={'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:40,060 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=1.00 valid=True | 10 total, 0 pass, 10 fail
+compliance-engine    | 2026-12-04 09:56:40,060 | INFO     | app.scorer.engine | Calculating compliance score: 8 findings, scope=workload namespace=compliance-test workload=Deployment/workload-b-excellent sources={'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:40,060 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=1.00 valid=True | 8 total, 8 pass, 0 fail
+compliance-engine    | 2026-12-04 09:56:40,060 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=compliance-test workload=Deployment/workload-c-fair sources={'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:40,060 | INFO     | app.scorer.engine | Score calculated: 34.49 (poor) coverage=1.00 valid=True | 11 total, 5 pass, 6 fail
+compliance-engine    | INFO:     172.18.0.1:35288 - "GET /api/v1/scans/1 HTTP/1.1" 200 OK
+compliance-engine    | 2026-12-04 09:56:40,076 | INFO     | app.api.routes.scan | Scan 1 completed: 34 findings, cluster score=35.31 (poor), valid=True, 3 workload scores
+compliance-engine    | INFO:     172.18.0.1:35300 - "GET /api/v1/scans/1 HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35302 - "GET /api/v1/scores HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35306 - "GET /api/v1/scores/history?limit=10 HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35308 - "GET /api/v1/findings?limit=200 HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35310 - "GET /api/v1/findings?source=kyverno&status=fail&limit=50 HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35320 - "GET /api/v1/findings/20/recommendation HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35328 - "POST /api/v1/scans HTTP/1.1" 202 Accepted
+compliance-engine    | 2026-12-04 09:56:42,246 | INFO     | app.collector.aggregator | Starting compliance collection (namespace=compliance-test)
+compliance-engine    | 2026-12-04 09:56:42,247 | INFO     | app.collector.kyverno | KyvernoCollector: collected 24 findings from 3 namespace reports + 0 cluster reports
+compliance-engine    | 2026-12-04 09:56:42,247 | INFO     | app.collector.trivy | TrivyCollector: collected 5 findings from 3 VulnerabilityReports
+compliance-engine    | 2026-12-04 09:56:42,247 | INFO     | app.collector.kubebench | KubeBenchCollector: collected 5 findings from ConfigMap
+compliance-engine    | 2026-12-04 09:56:42,247 | INFO     | app.collector.aggregator | Collected 24 findings from kyverno (3 reports, status=ok)
+compliance-engine    | 2026-12-04 09:56:42,247 | INFO     | app.collector.aggregator | Collected 5 findings from trivy (3 reports, status=ok)
+compliance-engine    | 2026-12-04 09:56:42,247 | INFO     | app.collector.aggregator | Collected 5 findings from kube-bench (1 reports, status=ok)
+compliance-engine    | 2026-12-04 09:56:42,247 | INFO     | app.collector.aggregator | Aggregation complete: 34 raw → 34 deduplicated findings
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.normalizer.mapper | Normalized 34/34 findings successfully
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Calculating compliance score: 29 findings, scope=namespace namespace=compliance-test workload=- sources={'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Score calculated: 24.7 (poor) coverage=1.00 valid=True | 29 total, 13 pass, 16 fail
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Calculating compliance score: 5 findings, scope=infrastructure namespace=- workload=- sources={'kube-bench': 'ok'}
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Score calculated: 55.0 (poor) coverage=1.00 valid=True | 5 total, 3 pass, 1 fail
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Calculating compliance score: 10 findings, scope=workload namespace=compliance-test workload=Deployment/workload-a-poor sources={'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=1.00 valid=True | 10 total, 0 pass, 10 fail
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Calculating compliance score: 8 findings, scope=workload namespace=compliance-test workload=Deployment/workload-b-excellent sources={'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=1.00 valid=True | 8 total, 8 pass, 0 fail
+compliance-engine    | 2026-12-04 09:56:42,248 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=compliance-test workload=Deployment/workload-c-fair sources={'kyverno': 'ok', 'trivy': 'ok'}
+compliance-engine    | 2026-12-04 09:56:42,249 | INFO     | app.scorer.engine | Score calculated: 34.49 (poor) coverage=1.00 valid=True | 11 total, 5 pass, 6 fail
+compliance-engine    | 2026-12-04 09:56:42,258 | INFO     | app.cache | Invalidated 3 cache keys after scan
+compliance-engine    | 2026-12-04 09:56:42,258 | INFO     | app.api.routes.scan | Scan 2 completed: 34 findings, namespace score=24.7 (poor), valid=True, 3 workload scores
+compliance-engine    | INFO:     172.18.0.1:35336 - "GET /api/v1/scans/2 HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35352 - "GET /api/v1/scores HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35358 - "GET /api/v1/scores/compliance-test HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35374 - "GET /api/v1/scores/workloads?namespace=compliance-test HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35380 - "GET /api/v1/scores/infrastructure HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35388 - "GET /api/v1/findings?scan_id=2&workload=workload-a-poor&limit=200 HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35390 - "GET /api/v1/findings?scan_id=2&workload=workload-b-excellent&limit=200 HTTP/1.1" 200 OK
+compliance-engine    | INFO:     172.18.0.1:35406 - "GET /api/v1/findings?scan_id=2&workload=workload-c-fair&limit=200 HTTP/1.1" 200 OK
+compliance-postgres  | 2026-12-04 09:56:33.500 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+compliance-postgres  | 2026-12-04 09:56:33.500 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+compliance-postgres  | 2026-12-04 09:56:33.500 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+compliance-postgres  | 2026-12-04 09:56:33.501 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+compliance-postgres  | 2026-12-04 09:56:33.503 UTC [57] LOG:  database system was shut down at 2026-12-04 09:56:33 UTC
+compliance-postgres  | 2026-12-04 09:56:33.507 UTC [1] LOG:  database system is ready to accept connections

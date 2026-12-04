@@ -1,0 +1,1 @@
+{"status":"ok","app":"compliance-engine","version":"1.0.0","dependencies":{"database":"ok","cache":"ok","kubernetes":"not_configured","ai_recommender":"not_configured (GEMINI_API_KEY missing)"}}

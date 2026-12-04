@@ -290,3 +290,41 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
   4. Đăng nhập **guest** (chỉ cho lab). GitHub OAuth (#25) để sau. **Golden Path #27 ngoài phạm vi**: chỉ cần template hiện ở Create.
   5. **Workload A giữ trạng thái đã sửa** (PR #12, `allowPrivilegeEscalation: false`), không revert.
   - Hệ quả: không có bước "chạy local có dữ liệu" trên máy (không Docker, ràng buộc testable-rebuild giữ nguyên). Giai đoạn B thay bằng job CI; giai đoạn C (EKS + EC2) bắt buộc để có DoD 3/6.
+
+### Kết thúc buổi Backstage 2026-12-04 (người dùng dừng, chưa xong giai đoạn C/D)
+- **Nhánh `feat/backstage-workspace`:** đã push, **chưa mở PR, chưa merge**.
+  - Commit cuối: "test(backstage-e2e): record every HTTP >=400 response". Run CI 47311612274 lúc dừng vẫn `in_progress`, chưa xem kết quả.
+  - Run xanh gần nhất có evidence: 47310276590 (`b4fefa0`), 15/15 job.
+- **Đã đạt (DoD, trong CI với dữ liệu fixture):**
+  1. Workspace v1.57.4 legacy-app, `yarn.lock`, tsc/lint/build:backend chạy được.
+  2. Route `/compliance`, card trên EntityPage, proxy có auth, `contract:build`.
+  3. Dữ liệu trên UI:
+     - cluster 35;
+     - A 0 / B 100 / C 34.49;
+     - infrastructure 55;
+     - lọc theo workload;
+     - rule SC-002;
+     - domain không `ok` hiện "—", không hiện 100.
+  4. Catalog: System + 5 Component, `argocd/app-name` đúng, template hiện ở Create.
+  5. Dockerfile build được; job `backstage` và `backstage-e2e` xanh. Chưa push image.
+- **Evidence:** `docs/evidence/backstage/20261204T095027Z-ci-e2e/` (README, `api-checks.txt` 20/20 PASS, 6 ảnh chụp).
+- **Kiểm AWS chỉ đọc lúc dừng buổi** (profile `idp`, `us-east-1`):
+  - không có EKS cluster, EC2 đang chạy hay NAT gateway;
+  - phần Elastic IP và các mục sau chưa kiểm xong (lệnh EC2 chậm, đã dừng giữa chừng).
+  - Buổi này **không chạy lệnh AWS nào làm thay đổi tài nguyên**: chưa plan/apply 03-ecr, chưa `aws-up`.
+  - Lưu ý: CLI có credentials nằm trong WSL (`~/tools/aws-cli/v2/2.22.0/bin/aws`, `AWS_PROFILE=idp`). CLI trên Windows không có credentials.
+- **Việc còn lại, theo thứ tự:**
+  1. Xem run 47311612274 và file `http-errors.json` để tìm URL của lỗi 404 trong console, rồi sửa nếu do app gây ra.
+  2. Mở PR `feat/backstage-workspace` → `main`. **Hỏi người dùng trước khi merge.**
+  3. Giai đoạn C, hỏi trước từng bước:
+     - `terraform plan` rồi apply lớp nền 03-ecr (repo `backstage`) và 04-oidc;
+     - merge để `ci-backstage` push image;
+     - `aws-up --dry-run --with-backstage` → hỏi → `aws-up --yes --with-backstage`;
+     - mở dashboard bằng browser thật với dữ liệu EKS, lưu evidence;
+     - `aws-down`, kiểm CLI độc lập.
+  4. Giai đoạn D:
+     - viết lại mục Backstage trong `docs/SETUP.md` theo lệnh đã chạy thật;
+     - cập nhật `backstage/README.md`;
+     - bảng trạng thái #22–#26 và 5.1;
+     - chạy `graphify update .`.
+  5. Ngoài phạm vi Backstage, làm ở buổi engine: recommendation SC-002 cho CVE đính kèm YAML `disallow-latest-tag` (chọn template sai).

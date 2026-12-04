@@ -1,0 +1,4 @@
+api_ready=47s
+scan_completed=50s
+recommendation=50s
+workloads=50s

@@ -1,0 +1,27 @@
+# Backstage dashboard e2e trong CI (dữ liệu fixture, chưa phải EKS)
+
+- **Nguồn:** artifact `backstage-e2e-evidence` của GitHub Actions `validate`, run 47310276590.
+  - Commit `b4fefa0`, nhánh `feat/backstage-workspace`.
+  - Bắt đầu lúc 2026-12-04T09:50:27Z; tất cả 15 job xanh.
+- **Cách tạo:**
+  - `scripts/backstage-e2e.sh` chạy compliance engine với dữ liệu fixture (`engine-smoke.sh`, `KEEP_UP=1`), rồi chạy image Backstage build trong CI bằng `docker compose`.
+  - Kiểm API qua proxy bằng token guest.
+  - Playwright trên Chromium chạy `backstage/packages/app/e2e-tests/app.test.ts`.
+- **Kết quả:** `api-checks.txt` 20/20 PASS.
+  - Cluster 35.31 Poor; infrastructure 55.0; A 0.0 < C 34.49 < B 100.0.
+  - Domain `not_applicable` có score null, không hiện 100.
+  - Lọc theo `workload-a-poor` ra 20 findings; recommendation rule SC-002.
+  - Catalog: 5 component (`argocd/app-name` = `retail-store-*`), 1 system, template `new-microservice`, group `platform-team`.
+- **Proxy:** gọi không có token trả 401 (`proxy-auth.txt`). Trên UI, mọi request proxy trả 200, trừ `/ai/summary` trả 503 vì không có `GEMINI_API_KEY`, đúng thiết kế (`screens/proxy-requests.json`).
+- **Thời gian:** engine ready 50s, Backstage ready 62s, Playwright 69s (`timings.txt`). Image khoảng 1.11 GB (`image.txt`).
+- **Ảnh chụp (`screens/`):**
+  - `01`: catalog;
+  - `02`: trang `/compliance`;
+  - `03`: lọc theo workload A;
+  - `04`: recommendation;
+  - `05`: card trên trang entity `ui` (35/100);
+  - `06`: template trong Create.
+- **Còn mở:**
+  - `screens/console.txt` có một lỗi 404 không đến từ proxy, chưa rõ URL. Commit sau `b4fefa0` đã thêm `http-errors.json` vào test để truy nguồn; run 47311612274 chưa xem kết quả.
+  - Recommendation SC-002 cho CVE đính kèm YAML mẫu `disallow-latest-tag`, không khớp. Đây là lỗi phía engine.
+- **Token guest không lưu trong evidence.** Đã quét JWT, AWS key và ECR account id: không có.

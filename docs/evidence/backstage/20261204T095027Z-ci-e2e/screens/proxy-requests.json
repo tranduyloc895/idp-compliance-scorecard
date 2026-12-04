@@ -1,0 +1,42 @@
+[
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/scores"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/scores/history?limit=10"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/scores/workloads?namespace=compliance-test"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/findings?limit=200"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/scores/infrastructure"
+  },
+  {
+    "status": 503,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/ai/summary"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/findings?namespace=compliance-test&workload=workload-a-poor&limit=200"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/findings/59/recommendation"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/scores"
+  },
+  {
+    "status": 200,
+    "url": "http://localhost:7007/api/proxy/compliance-engine/scores/history?limit=10"
+  }
+]

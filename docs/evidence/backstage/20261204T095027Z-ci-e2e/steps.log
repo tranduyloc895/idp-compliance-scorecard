@@ -1,0 +1,9 @@
+[09:55:52] 1. engine (fixtures) + scans via engine-smoke.sh (KEEP_UP=1)
+[09:56:42] 2. backstage compose up (image backstage:ci, no build)
+[09:56:54] 3a. proxy without token must be 401 (proxy-backend requires user credentials)
+[09:56:54] 3b. guest token
+[09:56:54] 3c. proxy with token → engine
+[09:56:54] recommendation for finding DB id 59 OK
+[09:56:54] 3d. catalog via API
+[09:56:54] 4. Playwright (screenshots, console, proxy requests)
+[09:57:01] backstage-e2e PASS

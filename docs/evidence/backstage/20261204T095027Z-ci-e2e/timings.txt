@@ -1,0 +1,4 @@
+engine_ready=50s
+backstage_ready=62s
+api_checks=62s
+playwright=69s

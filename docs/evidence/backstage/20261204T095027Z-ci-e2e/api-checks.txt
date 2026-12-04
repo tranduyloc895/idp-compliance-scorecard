@@ -1,0 +1,21 @@
+PASS cluster score valid (overall 35.31)
+PASS 3 workloads: ['workload-a-poor', 'workload-b-excellent', 'workload-c-fair']
+PASS workload-a-poor scope=workload score=0.0 class=poor
+PASS workload-a-poor cluster_security status=not_applicable → score null (not 100)
+PASS workload-b-excellent scope=workload score=100.0 class=excellent
+PASS workload-b-excellent cluster_security status=not_applicable → score null (not 100)
+PASS workload-c-fair scope=workload score=34.49 class=poor
+PASS workload-c-fair cluster_security status=not_applicable → score null (not 100)
+PASS ranking A < C < B: {'workload-a-poor': 0, 'workload-b-excellent': 100.0, 'workload-c-fair': 34.49}
+PASS infrastructure score 55.0
+PASS infrastructure workload_security status=not_applicable → score null (not 100)
+PASS infrastructure supply_chain status=not_applicable → score null (not 100)
+PASS infrastructure platform_config status=not_applicable → score null (not 100)
+PASS findings filtered by workload-a-poor: 20
+PASS rule recommendation SC-002
+PASS 5 components: ['cart', 'catalog-svc', 'checkout', 'orders', 'ui']
+PASS argocd/app-name = retail-store-* (bad: [])
+PASS 1 system
+PASS template new-microservice
+PASS group platform-team
+ALL PASS

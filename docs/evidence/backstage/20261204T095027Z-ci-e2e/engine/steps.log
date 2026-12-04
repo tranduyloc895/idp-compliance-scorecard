@@ -1,0 +1,10 @@
+[09:55:52] docker compose up (fixtures mode, blank DB)
+[09:56:37] waiting for /health
+[09:56:39] GET /scores before any scan must be 404 (empty state)
+[09:56:39] POST /api/v1/scans with body {} (cluster-wide)
+[09:56:42] cluster scan 1 completed
+[09:56:42] GET scores / history / findings
+[09:56:42] GET rule-based recommendation for finding 20
+[09:56:42] POST /api/v1/scans {"namespace": "compliance-test"}
+[09:56:42] namespace scan 2 completed
+[09:56:42] engine-smoke: OK (evidence in /home/runner/work/idp-compliance-scorecard/idp-compliance-scorecard/backstage-e2e-evidence/engine)
