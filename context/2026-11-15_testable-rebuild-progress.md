@@ -245,5 +245,6 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 |---|---|---|---|---|
 | 2026-12-04 04:45 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account 736508008585, `arn:aws:iam::736508008585:user/idp`. Người dùng xác nhận |
 | 2026-12-04 04:46 | `aws-up.sh --dry-run` (main `ea94044`) | không | 0 | **exit 0**. Preflight pass (47s; 5 service `f474fb2`, engine `e3d6445` có trong ECR). 01-network plan 19 add/0/0. Bỏ qua 02 kèm cảnh báo (state 01 rỗng), đúng như PR #10. Evidence `docs/evidence/aws/20261204T044632Z-up/` |
+| **2026-12-04 ~04:55** | **`aws-up.sh --yes`** (người dùng đồng ý; chạy nền trong WSL; main `40b6819`, có PR #11) | VPC + NAT/EIP, EKS 1.35 + 2× t3.large, KMS, CloudWatch Logs, Argo CD + root app; sau sync: internal CLB + ~111 GB EBS | **≈ $0.35/giờ** tới khi `aws-down.sh` | đang chạy |
 - [ ] Giai đoạn B (EKS)
 - [ ] Giai đoạn C
