@@ -75,8 +75,14 @@ test('compliance dashboard renders engine data', async ({ page }) => {
     await shot(page, '04-recommendation');
 
     // 5. Entity page card
+    const entityScores = page.waitForResponse(
+      r => r.url().endsWith('/api/proxy/compliance-engine/scores') && r.status() === 200,
+    );
     await page.goto('/catalog/default/component/ui');
-    await expect(page.getByText(/compliance/i).first()).toBeVisible({ timeout: 30_000 });
+    await entityScores;
+    const score = page.getByTestId('entity-compliance-score');
+    await expect(score).toBeVisible({ timeout: 30_000 });
+    await score.scrollIntoViewIfNeeded();
     await shot(page, '05-entity-ui');
 
     // 6. Golden Path template in Create (audit #26)

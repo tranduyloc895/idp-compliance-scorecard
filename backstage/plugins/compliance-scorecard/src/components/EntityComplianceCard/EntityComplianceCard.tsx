@@ -83,7 +83,7 @@ export function EntityComplianceCard() {
 
   if (loading) {
     return (
-      <Card className={classes.card}>
+      <Card className={classes.card} data-testid="entity-compliance-card">
         <CardContent>
           <Box display="flex" justifyContent="center" alignItems="center" minHeight={120}>
             <CircularProgress size={28} style={{ color: '#6366f1' }} />
@@ -95,7 +95,7 @@ export function EntityComplianceCard() {
 
   if (!error && !scores) {
     return (
-      <Card className={classes.card}>
+      <Card className={classes.card} data-testid="entity-compliance-card">
         <CardContent>
           <Typography style={{ color: '#94a3b8', fontSize: '0.82rem' }}>
             No compliance scan yet. Trigger a scan from the Compliance page.
@@ -110,7 +110,7 @@ export function EntityComplianceCard() {
 
   if (error || !scores) {
     return (
-      <Card className={classes.card}>
+      <Card className={classes.card} data-testid="entity-compliance-card">
         <CardContent>
           <Typography style={{ color: '#f87171', fontSize: '0.82rem' }}>
             ⚠️ Could not load compliance data
@@ -127,7 +127,7 @@ export function EntityComplianceCard() {
     (scores.classification && CLASSIFICATION_CONFIG[scores.classification]) || CLASSIFICATION_CONFIG.fair;
 
   return (
-    <Card className={classes.card}>
+    <Card className={classes.card} data-testid="entity-compliance-card">
       <CardContent>
         <Box className={classes.header}>
           <SecurityIcon className={classes.headerIcon} />
@@ -137,7 +137,12 @@ export function EntityComplianceCard() {
         </Box>
 
         <Box className={classes.scoreRow}>
-          <Typography variant="h3" className={classes.scoreValue} style={{ color: cls.color }}>
+          <Typography
+            variant="h3"
+            className={classes.scoreValue}
+            style={{ color: cls.color }}
+            data-testid="entity-compliance-score"
+          >
             {scores.overall_score === null ? '—' : Math.round(scores.overall_score)}
           </Typography>
           <Typography style={{ color: '#475569', fontSize: '1rem' }}>/100</Typography>
