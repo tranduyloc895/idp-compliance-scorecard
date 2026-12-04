@@ -78,6 +78,39 @@ def test_kyverno_same_check_on_deployment_and_pod_is_one_finding():
     assert (only.workload_kind, only.workload_name) == ("Deployment", A)
 
 
+def test_stale_replicaset_does_not_mask_fix_after_rollout():
+    """Lab 3: sau rollout, ReplicaSet cũ (0 replica) vẫn có report fail → không được che bản sửa."""
+    raw = [
+        _kyv_raw("Deployment", A, "autogen-deny-privilege-escalation", "pass"),
+        _kyv_raw("ReplicaSet", f"{A}-857d7669b6", "autogen-deny-privilege-escalation", "fail"),  # revision cũ
+        _kyv_raw("ReplicaSet", f"{A}-5c7d775d9", "autogen-deny-privilege-escalation", "pass"),
+        _kyv_raw("Pod", f"{A}-5c7d775d9-9chkz", "deny-privilege-escalation", "pass"),
+    ]
+    merged = merge_duplicates(NormalizerMapper().normalize_all(raw))
+    assert len(merged) == 1
+    assert merged[0].status == FindingStatus.PASS
+    assert merged[0].resource.kind == "Deployment"
+
+
+def test_deployment_fail_still_wins_over_replicaset_pass():
+    raw = [
+        _kyv_raw("Deployment", A, "autogen-run-as-non-root", "fail"),
+        _kyv_raw("ReplicaSet", f"{A}-5c7d775d9", "autogen-run-as-non-root", "pass"),
+    ]
+    merged = merge_duplicates(NormalizerMapper().normalize_all(raw))
+    assert [f.status for f in merged] == [FindingStatus.FAIL]
+
+
+def test_replicasets_without_deployment_result_keep_worst():
+    """Không có kết quả cấp Deployment → không bỏ gì, vẫn giữ kết quả xấu nhất."""
+    raw = [
+        _kyv_raw("ReplicaSet", f"{A}-857d7669b6", "autogen-run-as-non-root", "fail"),
+        _kyv_raw("ReplicaSet", f"{A}-5c7d775d9", "autogen-run-as-non-root", "pass"),
+    ]
+    merged = merge_duplicates(NormalizerMapper().normalize_all(raw))
+    assert [f.status for f in merged] == [FindingStatus.FAIL]
+
+
 def test_kyverno_finding_id_is_stable_across_rollouts():
     """ID theo workload, không theo tên Pod/ReplicaSet → so sánh được trước/sau khi sửa."""
     m = NormalizerMapper()

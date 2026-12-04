@@ -46,14 +46,48 @@ _STATUS_RANK = {
 }
 
 
+def _drop_stale_replicasets(findings: list[UnifiedComplianceFinding]) -> list[UnifiedComplianceFinding]:
+    """
+    Bỏ kết quả trên ReplicaSet khi cùng finding_id đã có kết quả trên chính
+    controller (Deployment).
+
+    ReplicaSet chỉ là bản sao pod template tại một revision. Sau rollout,
+    Kubernetes giữ ReplicaSet cũ (0 replica, revisionHistoryLimit) và Kyverno
+    vẫn giữ report của nó, nên "giữ kết quả xấu nhất" sẽ che bản sửa (lab 3,
+    2026-12-04). Template hiện tại nằm ở kết quả của Deployment. Pod vẫn được
+    tính vì là trạng thái chạy thật; Pod cũ bị xoá cùng report của nó.
+    Trivy không có report cấp Deployment nên không bị ảnh hưởng.
+    """
+    with_controller = {
+        f.finding_id
+        for f in findings
+        if f.workload_kind is not None and f.resource.kind == f.workload_kind
+    }
+    kept = [
+        f
+        for f in findings
+        if not (
+            f.resource.kind == "ReplicaSet"
+            and f.workload_kind == "Deployment"
+            and f.finding_id in with_controller
+        )
+    ]
+    if len(kept) != len(findings):
+        logger.info("Dropped %d ReplicaSet results superseded by their Deployment", len(findings) - len(kept))
+    return kept
+
+
 def merge_duplicates(findings: list[UnifiedComplianceFinding]) -> list[UnifiedComplianceFinding]:
     """
     Gộp finding trùng finding_id (cùng check, cùng workload), giữ kết quả xấu nhất.
 
     Ví dụ Kyverno báo require-run-as-non-root trên Deployment, ReplicaSet và Pod
     của cùng workload → 1 finding. Ưu tiên bản ghi trên chính workload
-    (Deployment) làm đại diện khi trạng thái bằng nhau.
+    (Deployment) làm đại diện khi trạng thái bằng nhau. Kết quả trên
+    ReplicaSet bị bỏ khi đã có kết quả trên Deployment (xem
+    `_drop_stale_replicasets`).
     """
+    findings = _drop_stale_replicasets(findings)
     merged: dict[str, UnifiedComplianceFinding] = {}
     for f in findings:
         cur = merged.get(f.finding_id)
