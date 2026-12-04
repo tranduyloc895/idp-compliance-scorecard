@@ -89,6 +89,24 @@ render cluster-autoscaler autoscaler/cluster-autoscaler "$(ver cluster-autoscale
 render argocd argo/argo-cd "$(tfvar argocd_chart_version)"
 render argocd-apps argo/argocd-apps "$(tfvar argocd_apps_chart_version)"
 
+echo "==> kyverno CRDs: no empty labels/annotations map"
+# Map rỗng trong desired làm Argo CD (ServerSideApply/Server-Side Diff) đánh
+# dấu CRD OutOfSync mãi (lab 2, 2026-12-02). Sửa qua values kyverno-api.
+# Chart render dạng `  annotations:` rồi dòng sau `    {}`, hoặc cùng dòng.
+empty_maps=$(awk '
+  function flush() { if (crd && bad != "") print name ":" bad; crd=0; name=""; bad=""; prev="" }
+  /^---/ { flush(); next }
+  /^kind: CustomResourceDefinition/ { crd=1 }
+  /^  name:/ && name == "" { name=$2 }
+  /^  (labels|annotations): *\{\} *$/ { k=$1; sub(/:.*/, "", k); bad=bad " " k }
+  /^    \{\} *$/ && prev != "" { bad=bad " " prev }
+  { prev=""; if ($0 ~ /^  (labels|annotations): *$/) { prev=$1; sub(/:$/, "", prev) } }
+  END { flush() }
+' "$OUT/upstream/kyverno.yaml")
+if [ -n "$empty_maps" ]; then
+  echo "FAIL: CRD with empty metadata map:"; echo "$empty_maps"; exit 1
+fi
+
 echo "==> kubeconform (upstream renders, CRD có thể thiếu schema -> bỏ qua)"
 # Không -strict: chart upstream có field thừa mà API server vẫn nhận (vd kyverno
 # 3.2.6 RoleBinding kyverno:remove-configmap có roleRef.namespace). Manifest của

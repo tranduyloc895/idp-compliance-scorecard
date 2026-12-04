@@ -45,11 +45,16 @@ grafana:
 crds:
   install: true
 
-# Subchart kyverno-api (CRD policies.kyverno.io, chart 3.9.2) render
-# `labels: {{ toYaml .Values.labels }}` với mặc định `{}` → `labels: {}`. API
-# server bỏ map rỗng nên Argo CD (ServerSideApply) thấy 11 CRD lệch mãi
-# (lab 2, 2026-12-02). ignoreDifferences /metadata/labels KHÔNG hết lệch với
-# ServerSideApply, nên đặt label thật để desired khớp live.
+# Subchart kyverno-api (11 CRD policies.kyverno.io, chart 3.9.2) render cả
+# `labels:` và `annotations:` bằng toYaml với mặc định `{}` → map rỗng. API
+# server bỏ map rỗng, nhưng Argo CD (ServerSideApply → Server-Side Diff) vẫn
+# coi field đó là của mình (managedFields `f:annotations: {}`) nên 11 CRD
+# OutOfSync mãi (lab 2, 2026-12-02). Các CRD khác của chart không có map rỗng
+# và đều Synced. ignoreDifferences /metadata/labels KHÔNG có tác dụng với
+# ServerSideApply (PR #8). PR #9 đặt label thật; lab 3 đặt nốt annotation thật.
+# Giữ cả hai: bỏ một trong hai là desired lại có map rỗng.
 kyverno-api:
   labels:
     app.kubernetes.io/part-of: kyverno
+  annotations:
+    idp-platform/managed-by: argocd

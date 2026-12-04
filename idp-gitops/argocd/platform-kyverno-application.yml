@@ -7,6 +7,12 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "-5"
+    # Argo CD ≥ 3.1 tự dùng Server-Side Diff cho app có ServerSideApply=true
+    # (docs diff-strategies). Ghi tường minh để chiến lược diff không đổi theo
+    # cấu hình global. Cơ chế: mỗi lần so sánh, controller gửi SSA dry-run lên
+    # API server (có cache, chỉ gửi lại khi refresh, revision mới, spec app
+    # đổi, hoặc resourceVersion live đổi); validating webhook cũng chạy theo.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
   finalizers:
     - resources-finalizer.argocd.argoproj.io
     # Argo CD 3.5 tự thêm 2 finalizer này cho app có hook PreDelete (chart
@@ -40,5 +46,7 @@ spec:
     retry:
       limit: 5
       backoff: { duration: 30s, maxDuration: 5m, factor: 2 }
-  # CRD policies.kyverno.io `labels: {}` (OutOfSync vĩnh viễn): sửa trong
-  # idp-gitops/platform/kyverno/values.yaml (kyverno-api.labels).
+  # CRD policies.kyverno.io `labels: {}` / `annotations: {}` (OutOfSync vĩnh
+  # viễn): sửa trong idp-gitops/platform/kyverno/values.yaml (kyverno-api).
+  # Dự phòng, CHƯA áp: `argocd.argoproj.io/sync-options: Replace=true` cho các
+  # CRD này (Replace thắng ServerSideApply), theo comment trong values chart.
