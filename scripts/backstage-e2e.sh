@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# E2E dashboard Backstage KHÔNG cần cluster (GitHub Actions). Không chạy trên máy dev
+# Windows (quy ước dự án: không docker compose local).
+#
+#   1. scripts/engine-smoke.sh với KEEP_UP=1: engine fixture mode + Postgres + Redis,
+#      có scan cluster và scan namespace compliance-test (3 workload A/B/C).
+#   2. docker compose (backstage/) với image đã build: Backstage + Postgres,
+#      COMPLIANCE_ENGINE_URL=http://host.docker.internal:8000.
+#   3. API: proxy không token → 401; có token guest → 200 cho scores/workloads/
+#      infrastructure/findings?workload=/recommendation; kiểm điểm A/B/C và domain
+#      không ok có score null (audit 5.2); catalog System + 5 Component + Template.
+#   4. Playwright (packages/app/e2e-tests): ảnh chụp, console, request proxy.
+#
+#   BACKSTAGE_IMAGE=backstage:ci EVIDENCE_DIR=... bash scripts/backstage-e2e.sh
+#   Cần: docker, curl, python3; yarn install + playwright chromium trong backstage/.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BS_DIR="$ROOT/backstage"
+ENGINE_DIR="$ROOT/compliance-engine"
+EVIDENCE_DIR="${EVIDENCE_DIR:-$ROOT/backstage-e2e-evidence}"
+BS="${BS_URL:-http://localhost:7007}"
+NS_TEST="compliance-test"
+export BACKSTAGE_IMAGE="${BACKSTAGE_IMAGE:?set BACKSTAGE_IMAGE (image already built)}"
+export BACKSTAGE_BASE_URL="$BS"
+export COMPLIANCE_ENGINE_URL="http://host.docker.internal:8000"
+export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
+mkdir -p "$EVIDENCE_DIR"
+
+log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$EVIDENCE_DIR/steps.log"; }
+t0=$(date +%s)
+step_time() { echo "$1=$(( $(date +%s) - t0 ))s" >> "$EVIDENCE_DIR/timings.txt"; }
+
+cleanup() {
+  (cd "$BS_DIR" && docker compose logs --no-color > "$EVIDENCE_DIR/backstage-compose.log" 2>&1 || true)
+  (cd "$ENGINE_DIR" && docker compose logs --no-color > "$EVIDENCE_DIR/engine-compose.log" 2>&1 || true)
+  if [ "${KEEP_UP:-0}" != "1" ]; then
+    (cd "$BS_DIR" && docker compose down -v >/dev/null 2>&1 || true)
+    (cd "$ENGINE_DIR" && docker compose down -v >/dev/null 2>&1 || true)
+  fi
+}
+trap cleanup EXIT
+
+log "1. engine (fixtures) + scans via engine-smoke.sh (KEEP_UP=1)"
+KEEP_UP=1 EVIDENCE_DIR="$EVIDENCE_DIR/engine" bash "$ROOT/scripts/engine-smoke.sh"
+step_time engine_ready
+
+log "2. backstage compose up (image $BACKSTAGE_IMAGE, no build)"
+(cd "$BS_DIR" && docker compose down -v >/dev/null 2>&1 || true)
+(cd "$BS_DIR" && docker compose up -d --no-build)
+for i in $(seq 1 90); do
+  if curl -fsS "$BS/.backstage/health/v1/readiness" > "$EVIDENCE_DIR/readiness.json" 2>/dev/null; then break; fi
+  [ "$i" -eq 90 ] && { log "Backstage not ready after 270s"; exit 1; }
+  sleep 3
+done
+step_time backstage_ready
+docker image inspect "$BACKSTAGE_IMAGE" --format '{{.Id}} {{.Size}}' > "$EVIDENCE_DIR/image.txt"
+
+log "3a. proxy without token must be 401 (proxy-backend requires user credentials)"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BS/api/proxy/compliance-engine/scores")
+echo "no-token /scores -> $code" | tee "$EVIDENCE_DIR/proxy-auth.txt"
+[ "$code" = "401" ] || { log "expected 401 without token, got $code"; exit 1; }
+
+log "3b. guest token"
+curl -fsS "$BS/api/auth/guest/refresh" -H 'X-Requested-With: XMLHttpRequest' > "$EVIDENCE_DIR/.guest.json"
+TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["backstageIdentity"]["token"])' "$EVIDENCE_DIR/.guest.json")
+rm -f "$EVIDENCE_DIR/.guest.json"   # không lưu token vào evidence
+api() { curl -fsS -H "Authorization: Bearer $TOKEN" "$BS$1"; }
+
+log "3c. proxy with token → engine"
+P=/api/proxy/compliance-engine
+api "$P/scores" > "$EVIDENCE_DIR/proxy-scores.json"
+api "$P/scores/workloads?namespace=$NS_TEST" > "$EVIDENCE_DIR/proxy-workloads.json"
+api "$P/scores/infrastructure" > "$EVIDENCE_DIR/proxy-infrastructure.json"
+api "$P/findings?namespace=$NS_TEST&workload=workload-a-poor&status=fail&limit=50" > "$EVIDENCE_DIR/proxy-findings-a-fail.json"
+fid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["data"]["findings"][0]["id"])' "$EVIDENCE_DIR/proxy-findings-a-fail.json")
+api "$P/findings/$fid/recommendation" > "$EVIDENCE_DIR/proxy-recommendation.json"
+log "recommendation for finding DB id $fid OK"
+
+log "3d. catalog via API"
+api "/api/catalog/entities/by-query?filter=kind=component&limit=50" > "$EVIDENCE_DIR/catalog-components.json"
+api "/api/catalog/entities/by-query?filter=kind=system&limit=10" > "$EVIDENCE_DIR/catalog-systems.json"
+api "/api/catalog/entities/by-query?filter=kind=template&limit=10" > "$EVIDENCE_DIR/catalog-templates.json"
+api "/api/catalog/entities/by-query?filter=kind=group&limit=10" > "$EVIDENCE_DIR/catalog-groups.json"
+
+python3 - "$EVIDENCE_DIR" <<'PY'
+import json, sys, pathlib
+d = pathlib.Path(sys.argv[1])
+load = lambda n: json.loads((d / n).read_text())
+fail = []
+
+def check(cond, msg):
+    print(("PASS " if cond else "FAIL ") + msg)
+    if not cond:
+        fail.append(msg)
+
+def domains_ok(s, label):
+    for dom in s["domains"]:
+        if dom["status"] != "ok":
+            check(dom["score"] is None, f"{label} {dom['domain']} status={dom['status']} → score null (not 100)")
+
+s = load("proxy-scores.json")
+check(s["scope"] == "cluster" and s["valid"] is True, f"cluster score valid (overall {s['overall_score']})")
+w = load("proxy-workloads.json")
+names = {x["workload_name"]: x for x in w["workloads"]}
+check(len(names) == 3, f"3 workloads: {sorted(names)}")
+for n, x in names.items():
+    check(x["scope"] == "workload", f"{n} scope=workload score={x['overall_score']} class={x['classification']}")
+    domains_ok(x, n)
+sc = {n: (x["overall_score"] or 0) for n, x in names.items()}
+check(sc.get("workload-a-poor", 1e9) < sc.get("workload-c-fair", -1) < sc.get("workload-b-excellent", -1),
+      f"ranking A < C < B: {sc}")
+i = load("proxy-infrastructure.json")
+check(i["scope"] == "infrastructure", f"infrastructure score {i['overall_score']}")
+domains_ok(i, "infrastructure")
+f = load("proxy-findings-a-fail.json")["data"]["findings"]
+check(len(f) > 0 and all(x.get("workload_name") == "workload-a-poor" for x in f),
+      f"findings filtered by workload-a-poor: {len(f)}")
+r = load("proxy-recommendation.json")
+check(bool(r.get("rule_id")), f"rule recommendation {r.get('rule_id')}")
+
+items = lambda n: load(n)["items"]
+comps = items("catalog-components.json")
+check(len(comps) == 5, f"5 components: {sorted(c['metadata']['name'] for c in comps)}")
+bad = [c["metadata"]["name"] for c in comps
+       if not c["metadata"].get("annotations", {}).get("argocd/app-name", "").startswith("retail-store-")]
+check(not bad, f"argocd/app-name = retail-store-* (bad: {bad})")
+check(len(items("catalog-systems.json")) == 1, "1 system")
+check(any(t["metadata"]["name"] == "new-microservice" for t in items("catalog-templates.json")), "template new-microservice")
+check(any(g["metadata"]["name"] == "platform-team" for g in items("catalog-groups.json")), "group platform-team")
+(d / "api-checks.txt").write_text("FAIL\n" + "\n".join(fail) if fail else "ALL PASS\n")
+sys.exit(1 if fail else 0)
+PY
+step_time api_checks
+
+log "4. Playwright (screenshots, console, proxy requests)"
+(cd "$BS_DIR" && CI=1 PLAYWRIGHT_URL="$BS" E2E_EVIDENCE_DIR="$EVIDENCE_DIR/screens" yarn test:e2e)
+step_time playwright
+log "backstage-e2e PASS"

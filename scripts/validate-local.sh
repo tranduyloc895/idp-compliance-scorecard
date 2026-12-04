@@ -105,14 +105,15 @@ step_py() {
 }
 
 step_ts() {
-  local plugin=backstage/plugins/compliance-scorecard
-  if [ ! -d "$plugin/node_modules" ]; then
-    echo "Chưa có node_modules. Chạy: (cd $plugin && npm ci --ignore-scripts --legacy-peer-deps)"
+  # Workspace Backstage cần Node 24 + Yarn 4. Trên máy dev: cài và chạy trong WSL
+  # (filesystem Linux, xem docs/SETUP.md mục Backstage); CI chạy job `backstage`.
+  if [ ! -d backstage/node_modules ]; then
+    echo "Chưa có backstage/node_modules. Chạy trong WSL: cd backstage && yarn install && yarn tsc"
     return 1
   fi
-  (cd "$plugin" && npx --no-install tsc -p tsconfig.typecheck.json) || return 1
-  echo "tsc typecheck: OK"
-  (cd "$plugin" && npx --no-install tsc -p tsconfig.contract.json) || return 1
+  (cd backstage && yarn tsc) || return 1
+  echo "tsc workspace: OK"
+  (cd backstage && yarn contract:build) || return 1
   echo "tsc contract build: OK"
 }
 

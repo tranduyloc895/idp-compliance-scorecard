@@ -224,8 +224,9 @@ export function CompliancePage() {
       {/* Findings Table */}
       <Paper className={classes.panel} style={{ marginBottom: 16 }} data-testid="findings-panel">
         <Box px={2} pt={2} display="flex" alignItems="center" style={{ gap: 8 }}>
-          <Typography variant="subtitle1" style={{ color: '#e2e8f0', fontWeight: 600 }}>
-            Findings{findingsData ? ` (${findingsData.total})` : ''}
+          <Typography variant="caption" style={{ color: '#64748b' }}>
+            {selectedWorkload ? 'Filtered by' : 'All workloads'}
+            {findingsData ? ` · ${findingsData.total} results from engine` : ''}
           </Typography>
           {selectedWorkload && (
             <Chip

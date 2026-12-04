@@ -1,27 +1,93 @@
 /*
- * Copyright 2020 The Backstage Authors
+ * E2E dashboard tuân thủ (chạy trong CI bởi scripts/backstage-e2e.sh, hoặc với Backstage thật):
+ *   PLAYWRIGHT_URL=http://<host>:7007 E2E_EVIDENCE_DIR=<dir> yarn test:e2e
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Kiểm: đăng nhập guest, catalog, trang /compliance (điểm cluster, 3 workload, hạ tầng),
+ * lọc finding theo workload, recommendation rule-based, card trên EntityPage, template ở Create.
+ * Mọi request proxy /api/proxy/compliance-engine (trừ /ai/*) phải 200; ghi console + network.
  */
+import { test, expect, Page } from '@playwright/test';
+// Test Playwright chạy trên Node, không phải bundle frontend.
+// eslint-disable-next-line no-restricted-imports
+import { mkdirSync, writeFileSync } from 'fs';
+// eslint-disable-next-line no-restricted-imports
+import { join } from 'path';
 
-import { test, expect } from '@playwright/test';
+const EVIDENCE = process.env.E2E_EVIDENCE_DIR ?? 'e2e-test-report/evidence';
+const NS = process.env.E2E_WORKLOAD_NAMESPACE ?? 'compliance-test';
+const WORKLOADS = (process.env.E2E_WORKLOADS ?? 'workload-a-poor,workload-b-excellent,workload-c-fair').split(',');
+const FILTER_WORKLOAD = process.env.E2E_FILTER_WORKLOAD ?? 'workload-a-poor';
 
-test('App should render the welcome page', async ({ page }) => {
-  await page.goto('/');
+mkdirSync(EVIDENCE, { recursive: true });
 
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: join(EVIDENCE, `${name}.png`), fullPage: true });
+}
 
-  await expect(page.getByText('My Company Catalog')).toBeVisible();
+test('compliance dashboard renders engine data', async ({ page }) => {
+  test.setTimeout(180_000);
+  const consoleLines: string[] = [];
+  const proxy: { status: number; url: string }[] = [];
+  page.on('console', m => consoleLines.push(`[${m.type()}] ${m.text()}`));
+  page.on('pageerror', e => consoleLines.push(`[pageerror] ${e.message}`));
+  page.on('response', r => {
+    if (r.url().includes('/api/proxy/compliance-engine')) proxy.push({ status: r.status(), url: r.url() });
+  });
+
+  try {
+    // 1. Guest sign-in + catalog
+    await page.goto('/');
+    const enter = page.getByRole('button', { name: 'Enter' });
+    await expect(enter).toBeVisible({ timeout: 60_000 });
+    await enter.click();
+    await expect(page.getByText('Retail Store Platform Catalog')).toBeVisible({ timeout: 30_000 });
+    // Số entity catalog được kiểm qua API trong scripts/backstage-e2e.sh.
+    await shot(page, '01-catalog');
+
+    // 2. Dashboard: cluster score, workload + infrastructure cards
+    await page.goto('/compliance');
+    const panel = page.getByTestId('workload-scores-panel');
+    await expect(panel).toBeVisible({ timeout: 60_000 });
+    await expect(panel).toContainText(NS);
+    for (const w of WORKLOADS) {
+      await expect(page.getByTestId(`score-card-${w}`)).toBeVisible();
+    }
+    await expect(page.getByTestId('score-card-infrastructure')).toBeVisible();
+    await shot(page, '02-compliance-overview');
+
+    // 3. Filter findings by workload
+    await page.getByTestId(`score-card-${FILTER_WORKLOAD}`).click();
+    await expect(page.getByText(`workload: ${FILTER_WORKLOAD}`)).toBeVisible();
+    await page.waitForResponse(r => r.url().includes(`workload=${FILTER_WORKLOAD}`) && r.status() === 200);
+    const rows = page.getByTestId('findings-panel').locator('tbody tr');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    await shot(page, '03-findings-filtered');
+
+    // 4. Rule-based recommendation for a FAIL finding of that workload
+    const failRow = rows.filter({ hasText: /fail/i }).first();
+    await failRow.click();
+    await page.getByRole('button', { name: /Load Rule-based Recommendation/i }).click();
+    await expect(page.getByTestId('rule-recommendation')).toBeVisible({ timeout: 30_000 });
+    await shot(page, '04-recommendation');
+
+    // 5. Entity page card
+    await page.goto('/catalog/default/component/ui');
+    await expect(page.getByText(/compliance/i).first()).toBeVisible({ timeout: 30_000 });
+    await shot(page, '05-entity-ui');
+
+    // 6. Golden Path template in Create (audit #26)
+    await page.goto('/create');
+    await expect(page.getByText('Create a New Microservice')).toBeVisible({ timeout: 30_000 });
+    await shot(page, '06-create');
+  } finally {
+    writeFileSync(join(EVIDENCE, 'console.txt'), `${consoleLines.join('\n')}\n`);
+    writeFileSync(join(EVIDENCE, 'proxy-requests.json'), `${JSON.stringify(proxy, null, 2)}\n`);
+  }
+
+  const bad = proxy.filter(p => p.status !== 200 && !p.url.includes('/ai/'));
+  expect(bad, `non-200 proxy responses: ${JSON.stringify(bad)}`).toEqual([]);
+  const pluginErrors = consoleLines.filter(
+    l => /^\[(error|pageerror)\]/.test(l) && /compliance|proxy/i.test(l) && !/\/ai\//.test(l),
+  );
+  expect(pluginErrors, pluginErrors.join('\n')).toEqual([]);
 });

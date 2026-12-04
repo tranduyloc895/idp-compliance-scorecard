@@ -35,7 +35,7 @@ export function useRecommendation(): UseRecommendationResult {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [client]);
 
   const compareAll = useCallback(async (findingDbId: number) => {
     setLoading(true);
@@ -49,7 +49,7 @@ export function useRecommendation(): UseRecommendationResult {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [client]);
 
   const loadAISummary = useCallback(async () => {
     setLoading(true);
@@ -62,7 +62,7 @@ export function useRecommendation(): UseRecommendationResult {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [client]);
 
   return {
     ruleRec,

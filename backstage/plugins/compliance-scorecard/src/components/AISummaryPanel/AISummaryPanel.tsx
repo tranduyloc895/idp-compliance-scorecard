@@ -8,7 +8,7 @@
  * - Remediation roadmap (Immediate / Sprint / Backlog)
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,
@@ -120,7 +120,7 @@ export function AISummaryPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -131,9 +131,9 @@ export function AISummaryPanel() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [client]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   if (loading) {
     return (
