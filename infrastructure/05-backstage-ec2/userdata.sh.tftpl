@@ -1,0 +1,67 @@
+#!/bin/bash
+# ============================================================
+#  Backstage EC2 user data (Amazon Linux 2023) — Terraform templatefile.
+#  Chạy một lần khi boot: Docker + compose → login ECR → .env (SSM + EIP)
+#  → docker compose up --no-build. Image build ở CI, EC2 chỉ pull (t3.small 2 GB
+#  không build nổi Backstage). Biến bash viết $${...} để Terraform không nội suy.
+#  Log: /var/log/userdata.log (xem qua SSM Session Manager).
+# ============================================================
+set -euo pipefail
+exec > >(tee /var/log/userdata.log | logger -t userdata -s 2>/dev/console) 2>&1
+echo "=== [userdata] start $(date -u +%FT%TZ) ==="
+
+BACKSTAGE_IMAGE='${backstage_image}'
+BASE_URL='${base_url}'
+REGION='${aws_region}'
+SSM_PREFIX='${ssm_prefix}'
+APP_DIR=/opt/backstage
+
+if [ -z "$BACKSTAGE_IMAGE" ]; then
+  echo "backstage_image rỗng: aws-up --with-backstage phải truyền TF_VAR_backstage_image"; exit 1
+fi
+
+# ─── 1. Swap 2 GB (t3.small chỉ có 2 GB RAM) ───────────────
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+  chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+fi
+
+# ─── 2. Docker + compose v2 plugin ─────────────────────────
+dnf install -y docker
+systemctl enable --now docker
+usermod -aG docker ec2-user
+COMPOSE_VERSION="v2.27.1"
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/$${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+systemctl enable --now amazon-ssm-agent || true
+
+# ─── 3. Login ECR + pull image ─────────────────────────────
+REGISTRY="$${BACKSTAGE_IMAGE%%/*}"
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+docker pull "$BACKSTAGE_IMAGE"
+
+# ─── 4. Compose + .env ─────────────────────────────────────
+mkdir -p "$APP_DIR"
+cat > "$APP_DIR/docker-compose.yml" <<'COMPOSE_EOF'
+${compose}
+COMPOSE_EOF
+
+ENGINE_URL="$(aws ssm get-parameter --region "$REGION" --name "$SSM_PREFIX/backstage/compliance-engine-url" \
+  --query Parameter.Value --output text)"
+umask 077
+cat > "$APP_DIR/.env" <<ENV_EOF
+BACKSTAGE_IMAGE=$BACKSTAGE_IMAGE
+BACKSTAGE_BASE_URL=$BASE_URL
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+COMPLIANCE_ENGINE_URL=$ENGINE_URL
+ENV_EOF
+chown -R ec2-user:ec2-user "$APP_DIR"
+
+# ─── 5. Start ──────────────────────────────────────────────
+cd "$APP_DIR"
+docker compose up -d --no-build
+docker compose ps
+echo "=== [userdata] done $(date -u +%FT%TZ): $BASE_URL (engine $ENGINE_URL) ==="

@@ -43,12 +43,15 @@ resource "aws_security_group" "backstage" {
 
   # Backstage production build: backend phục vụ cả frontend trên MỘT port 7007
   # (audit #23 — trước đây publish 3000:7007 nhưng URL/callback dùng 7007).
-  ingress {
-    description = "Backstage (frontend + backend)"
-    from_port   = 7007
-    to_port     = 7007
-    protocol    = "tcp"
-    cidr_blocks = var.allowed_http_cidrs
+  dynamic "ingress" {
+    for_each = length(var.allowed_http_cidrs) > 0 ? [1] : []
+    content {
+      description = "Backstage (frontend + backend), guest auth: chi IP duoc phep"
+      from_port   = 7007
+      to_port     = 7007
+      protocol    = "tcp"
+      cidr_blocks = var.allowed_http_cidrs
+    }
   }
 
   # SSH chỉ mở khi có key pair; mặc định truy cập bằng SSM Session Manager.
@@ -98,7 +101,7 @@ resource "aws_iam_role_policy_attachment" "ssm_core" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-# Optional: read-only ECR access so Backstage can pull catalog info
+# Pull image Backstage từ ECR (retail-store/backstage)
 resource "aws_iam_role_policy_attachment" "ecr_readonly" {
   role       = aws_iam_role.backstage_ec2.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
@@ -134,7 +137,16 @@ resource "aws_instance" "backstage" {
   key_name                    = var.key_name != "" ? var.key_name : null
   associate_public_ip_address = true
 
-  user_data = file("${path.module}/userdata.sh")
+  # Userdata: Docker + compose, pull image từ ECR, .env từ SSM + EIP, `docker compose up --no-build`.
+  # Đổi image/IP thì instance được tạo lại (user_data_replace_on_change).
+  user_data = templatefile("${path.module}/userdata.sh.tftpl", {
+    backstage_image = var.backstage_image
+    base_url        = "http://${aws_eip.backstage.public_ip}:7007"
+    aws_region      = var.aws_region
+    ssm_prefix      = var.ssm_prefix
+    compose         = file("${path.module}/../../backstage/docker-compose.yml")
+  })
+  user_data_replace_on_change = true
 
   root_block_device {
     volume_type           = "gp3"
@@ -153,13 +165,15 @@ resource "aws_instance" "backstage" {
 # Fixed IP so the GitHub OAuth callback URL never changes.
 
 resource "aws_eip" "backstage" {
-  instance = aws_instance.backstage.id
-  domain   = "vpc"
+  # EIP tạo trước instance để userdata biết URL public (BACKSTAGE_BASE_URL) ngay lúc boot.
+  domain = "vpc"
 
   tags = {
     Name = "backstage-eip"
   }
+}
 
-  # EIP must be released before instance is destroyed
-  depends_on = [aws_instance.backstage]
+resource "aws_eip_association" "backstage" {
+  instance_id   = aws_instance.backstage.id
+  allocation_id = aws_eip.backstage.id
 }

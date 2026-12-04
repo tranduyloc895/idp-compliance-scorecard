@@ -65,7 +65,7 @@ PY
 
 step_sh() {
   local fail=0
-  for f in scripts/*.sh infrastructure/05-backstage-ec2/userdata.sh backstage/scripts/*.sh; do
+  for f in scripts/*.sh backstage/scripts/*.sh; do
     [ -f "$f" ] || continue
     if bash -n "$f"; then echo "ok   $f"; else echo "FAIL $f"; fail=1; fi
     if grep -q $'\r' "$f"; then echo "FAIL $f has CRLF line endings"; fail=1; fi

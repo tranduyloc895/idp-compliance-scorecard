@@ -1,0 +1,29 @@
+# CI — backstage: push main thay đổi backstage/** → build (multi-stage) / Trivy / push ECR retail-store/backstage.
+# Không ghi tag vào GitOps: Backstage chạy trên EC2 (không do Argo CD quản lý);
+# scripts/aws-up.sh --with-backstage lấy tag mới nhất trong ECR (hoặc BACKSTAGE_TAG).
+# Cần repo ECR retail-store/backstage (03-ecr) và quyền push của role CI (04-oidc).
+name: "CI — backstage"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backstage/**"
+      - ".github/workflows/ci-backstage.yml"
+      - ".github/workflows/_build-push.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: write
+  security-events: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/_build-push.yml
+    with:
+      service: backstage
+      context: backstage
+      update_gitops: false
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}

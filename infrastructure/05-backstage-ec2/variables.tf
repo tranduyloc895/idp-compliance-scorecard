@@ -52,9 +52,18 @@ variable "state_bucket" {
 }
 
 variable "allowed_http_cidrs" {
-  description = "CIDR được truy cập Backstage port 7007 (nên đặt IP của bạn /32)"
+  # Đăng nhập là guest provider (chỉ cho lab): KHÔNG mở 0.0.0.0/0.
+  # scripts/aws-up.sh --with-backstage đặt IP public của người chạy /32.
+  description = "CIDR được truy cập Backstage port 7007 (IP của bạn /32). Rỗng = không mở port 7007."
   type        = list(string)
-  default     = ["0.0.0.0/0"]
+  default     = []
+}
+
+variable "backstage_image" {
+  # Image build ở CI (_build-push.yml, service backstage), EC2 chỉ pull. aws-up lấy tag mới nhất.
+  description = "Image Backstage đầy đủ: <account>.dkr.ecr.<region>.amazonaws.com/retail-store/backstage:<tag>"
+  type        = string
+  default     = ""
 }
 
 variable "ssm_prefix" {
