@@ -1,4 +1,4 @@
-# kyverno test: 8 ClusterPolicy x workload A/B/C (kỳ vọng A vi phạm, B pass, C hỗn hợp).
+# kyverno test: 8 ClusterPolicy x workload A/B/C (kỳ vọng A vi phạm — trừ disallow-privilege-escalation từ vòng E2E lab 3 —, B pass, C hỗn hợp).
 # Chạy: kyverno test idp-gitops/platform/kyverno/tests
 # Rule match Pod được Kyverno autogen cho Deployment với tên 'autogen-<rule>'.
 apiVersion: cli.kyverno.io/v1alpha1
@@ -33,7 +33,7 @@ results:
     rule: autogen-deny-privilege-escalation
     kind: Deployment
     resources: [workload-a-poor]
-    result: fail
+    result: pass    # vòng E2E lab 3: A đặt allowPrivilegeEscalation: false
   - policy: drop-all-capabilities
     rule: autogen-drop-capabilities
     kind: Deployment
