@@ -88,9 +88,11 @@ import json, sys, pathlib
 d = pathlib.Path(sys.argv[1])
 load = lambda n: json.loads((d / n).read_text())
 fail = []
+lines = []
 
 def check(cond, msg):
-    print(("PASS " if cond else "FAIL ") + msg)
+    lines.append(("PASS " if cond else "FAIL ") + msg)
+    print(lines[-1])
     if not cond:
         fail.append(msg)
 
@@ -128,7 +130,7 @@ check(not bad, f"argocd/app-name = retail-store-* (bad: {bad})")
 check(len(items("catalog-systems.json")) == 1, "1 system")
 check(any(t["metadata"]["name"] == "new-microservice" for t in items("catalog-templates.json")), "template new-microservice")
 check(any(g["metadata"]["name"] == "platform-team" for g in items("catalog-groups.json")), "group platform-team")
-(d / "api-checks.txt").write_text("FAIL\n" + "\n".join(fail) if fail else "ALL PASS\n")
+(d / "api-checks.txt").write_text("\n".join(lines) + (f"\nFAIL ({len(fail)})\n" if fail else "\nALL PASS\n"))
 sys.exit(1 if fail else 0)
 PY
 step_time api_checks
