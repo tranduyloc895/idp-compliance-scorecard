@@ -78,6 +78,15 @@ api "$P/findings/$fid/recommendation" > "$EVIDENCE_DIR/proxy-recommendation.json
 log "recommendation for finding DB id $fid OK"
 
 log "3d. catalog via API"
+# Readiness không chờ catalog xử lý xong các location file: đợi tới khi đủ entity (tối đa 120s).
+count() { api "/api/catalog/entities/by-query?filter=kind=$1&limit=50" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["items"]))'; }
+for i in $(seq 1 40); do
+  nc=$(count component || echo 0); nt=$(count template || echo 0); ng=$(count group || echo 0)
+  if [ "$nc" -ge 5 ] && [ "$nt" -ge 1 ] && [ "$ng" -ge 1 ]; then break; fi
+  [ "$i" -eq 40 ] && log "catalog still incomplete after 120s (component=$nc template=$nt group=$ng)"
+  sleep 3
+done
+step_time catalog_ingested
 api "/api/catalog/entities/by-query?filter=kind=component&limit=50" > "$EVIDENCE_DIR/catalog-components.json"
 api "/api/catalog/entities/by-query?filter=kind=system&limit=10" > "$EVIDENCE_DIR/catalog-systems.json"
 api "/api/catalog/entities/by-query?filter=kind=template&limit=10" > "$EVIDENCE_DIR/catalog-templates.json"
