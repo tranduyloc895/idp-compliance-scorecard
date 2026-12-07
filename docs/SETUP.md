@@ -107,9 +107,49 @@ bash scripts/aws-up.sh
 6. `smoke.sh`.
 7. In lệnh port-forward.
 
-Thêm `--with-backstage` để dựng EC2 Backstage. Repo chưa có `packages/app` và `packages/backend` (audit #22), nên image Backstage chưa build được. `--skip-smoke` để bỏ bước smoke.
+`--skip-smoke` để bỏ bước smoke. `--with-backstage` dựng thêm EC2 Backstage (mục dưới).
 
-Truy cập (từ CloudShell hoặc máy có kubectl):
+### Backstage trên EC2 (`--with-backstage`)
+
+Các lệnh trong mục này đã chạy thật ngày 2026-12-07. Image Backstage do workflow `CI — backstage` build khi `backstage/**` đổi trên `main`, qua Trivy gate rồi push lên ECR `retail-store/backstage`. EC2 chỉ pull, không build.
+
+```bash
+bash scripts/aws-up.sh --dry-run --with-backstage
+```
+
+```bash
+TF_VAR_instance_type=t3.medium bash scripts/aws-up.sh --yes --with-backstage
+```
+
+- **Preflight:** kiểm image `retail-store/backstage` (tag mới nhất trong ECR, hoặc `BACKSTAGE_TAG=<tag>`), rồi lấy IP public của máy chạy script làm CIDR duy nhất được vào port 7007. Tự đặt bằng `BACKSTAGE_ALLOWED_CIDR=<ip>/32`.
+- **Dry-run** dừng sau `01-network` khi lớp tạo-huỷ chưa dựng, nên không plan được `02-cluster-eks` và `05-backstage-ec2`.
+- **Sau khi mọi app Argo CD Healthy:** script ghi URL internal LB của engine vào SSM, apply `05-backstage-ec2` (EC2, Elastic IP, security group, IAM role), chờ `http://<eip>:7007/.backstage/health/v1/readiness` trả 200, rồi kiểm proxy bằng token guest.
+- **Userdata trên EC2:** swap 2 GB, Docker và compose, SSM agent, login ECR, pull image, ghi `/opt/backstage/.env` (URL engine từ SSM, mật khẩu Postgres tự sinh), `docker compose up`. Từ lúc apply xong tới lúc ready mất 2 phút 15 giây ở cả hai lần dựng.
+- **Loại instance:** buổi 2026-12-07 dùng `t3.medium`. Mặc định trong code là `t3.small` (2 GB RAM + 2 GB swap), chưa thử với AWS thật.
+
+Mở `http://<eip>:7007` (URL in ở cuối `aws-up` và nằm trong `backstage-url.txt` của evidence), bấm **Enter** ở mục Guest, rồi vào **Compliance**.
+
+- **Guest auth và HTTP thuần chỉ dùng cho lab.** Ai vào được port 7007 đều đăng nhập được, không có danh tính thật; security group chỉ mở cho một /32. Triển khai thật cần HTTPS và auth provider có danh tính (GitHub OAuth, audit #25, chưa làm).
+- **Điểm cluster cần một scan toàn cluster.** `smoke.sh` chỉ scan namespace `compliance-test`. CronJob của engine scan toàn cluster 30 phút một lần (phút 00 và 30); muốn có ngay thì bấm **Scan Now** trên `/compliance`.
+- **IP public của máy đổi giữa buổi** thì port 7007 bị chặn: đặt `BACKSTAGE_ALLOWED_CIDR=<ip mới>/32` rồi chạy lại `aws-up.sh --yes --with-backstage --skip-smoke`.
+
+Đổi image trên EC2 đang chạy, sau khi `CI — backstage` push tag mới (không tạo lại EC2):
+
+```bash
+AWS_PROFILE=idp bash backstage/scripts/deploy.sh <tag>
+```
+
+Script gửi lệnh qua SSM Run Command, vì EC2 không có SSH key. Xem log trên EC2 bằng SSM Session Manager (`/var/log/userdata.log`, `docker compose logs` trong `/opt/backstage`), hoặc từ máy ngoài:
+
+```bash
+aws ec2 get-console-output --instance-id <instance-id> --latest --query Output --output text
+```
+
+Chạy lại `aws-up.sh --yes --with-backstage` với tag hoặc AMI khác sẽ **thay** EC2 (`user_data_replace_on_change`); Elastic IP giữ nguyên nên URL không đổi.
+
+### Truy cập các dịch vụ trong cluster
+
+Từ CloudShell hoặc máy có kubectl:
 
 ```bash
 kubectl -n argocd port-forward svc/argocd-server 8080:80
@@ -177,6 +217,12 @@ Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên A
 | Argo CD `root` OutOfSync: `platform-kyverno` lệch `pre-delete-finalizer.argocd.argoproj.io(/cleanup)` | Argo CD 3.5 tự thêm finalizer cho app có hook PreDelete (chart Kyverno 3.9) | Đã sửa (PR #8): khai báo 2 finalizer trong manifest Application — `root` Synced |
 | trivy-operator: scan job `Error` `unable to initialize fs cache: cache may be in use by another process: timeout`; container `publish` OOMKilled | Chế độ `Standalone`: pod nhiều container quét song song tranh lock cache/DB; giới hạn 500M | Chưa sửa. Không chặn A/B/C (1 container/pod, đủ 3 VulnerabilityReport), nhưng làm report của A/B/C đến chậm: lab 3 mất ~14 phút sau khi app Synced. Hướng: `trivy.mode: ClientServer` hoặc tăng memory scan job |
 | `aws-down` bước 1b chờ `platform-namespace` ~5 phút; namespace `monitoring` Terminating | PVC của StatefulSet (Prometheus, Alertmanager) không bị xoá cascade theo app | Tự hết: namespace xoá xong rồi script đi tiếp (lab 3: xoá app mất 7 phút) |
+| `aws-up` lỗi ở `[02-cluster-eks]`: `helm_release.argocd`: `Kubernetes cluster unreachable: the server has asked for the client to provide credentials`; `kubernetes_service_account_v1.cluster_autoscaler`: `Unauthorized` | `data.aws_eks_cluster_auth` được đọc ngay đầu apply, token có hạn 15 phút. Ngày 2026-12-07 EKS mất 13m21s, node group 1m46s, cộng add-on, nên token hết hạn trước bước cài Argo CD | Chạy lại `aws-up` (cluster đã có, apply đọc token mới). **Đã sửa (PR #18):** provider `kubernetes` và `helm` lấy token bằng `exec` (`aws eks get-token`); kiểm bằng một lần apply thật cùng ngày. Cần aws-cli v2 trong PATH của máy chạy terraform |
+| `aws-up` cảnh báo `Backstage proxy → engine lỗi` dù readiness 200 | Script kiểm `/scores` bằng `curl -f` trước khi `smoke.sh` chạy scan; engine trả 404 `No cluster-wide scores available` (đúng thiết kế, audit 5.3) | **Đã sửa (PR #18):** 404 có nội dung đó vẫn tính là tới được engine; mã khác mới cảnh báo, kèm HTTP code |
+| Mở `http://<eip>:7007` thấy trang trắng; console: `Failed to load resource: net::ERR_SSL_PROTOCOL_ERROR` cho mọi file JS/CSS | CSP mặc định của Backstage (helmet) có `upgrade-insecure-requests`; EC2 chạy HTTP thuần nên trình duyệt đổi request sang `https://<eip>:7007`. Trình duyệt miễn cho `localhost`, nên CI e2e không lộ | **Đã sửa (PR #17):** `backend.csp.upgrade-insecure-requests: false` trong `app-config.production.yaml`; `backstage-e2e.sh` fail nếu header còn directive này |
+| Trang trắng ngay sau khi bấm **Enter** (Guest); console: `TypeError: globalThis.crypto.randomUUID is not a function` | `http://<ip>:7007` không phải secure context nên trình duyệt không có `crypto.randomUUID`; client signals của Backstage gọi nó sau đăng nhập | **Đã sửa (PR #19):** polyfill trong `packages/app/src/insecureContextPolyfill.ts`; e2e gỡ `randomUUID` và `subtle` trước khi app tải để giả lập |
+| Bấm một workload trên `/compliance`: bảng findings nhiều gấp N lần số trên card (2026-12-07: 105 dòng, card ghi 35) | `GET /findings` không có `scan_id` trả finding của mọi scan; CronJob của engine scan 30 phút một lần | **Đã sửa (PR #19):** plugin gửi `scan_id` của scan đang hiển thị điểm |
+| `backstage/scripts/deploy.sh <tag>`: `InvalidInstanceId ... Instances not in a valid state for account`; userdata log: `Unit file amazon-ssm-agent.service does not exist` | Filter AMI `al2023-ami-*-x86_64` khớp cả `al2023-ami-minimal-*`, `most_recent` chọn bản minimal, bản này không có SSM agent. Không có SSH key nên không vào được instance | **Đã sửa (PR #18):** filter `al2023-ami-2023.*-x86_64`, userdata cài `amazon-ssm-agent`. Chạy lại `aws-up.sh --yes --with-backstage` để thay EC2 (2 added, 2 destroyed; Elastic IP giữ nguyên) |
 
 ## 7. Chi phí (cấu hình thật trong Terraform, us-east-1)
 
@@ -205,7 +251,8 @@ Cộng thêm: KMS key của mỗi lần dựng ($1/tháng, chờ xoá 7 ngày) v
 | CloudWatch Logs | control plane api/audit/authenticator, giữ 7 ngày | $0.50/GB ingest | biến đổi |
 | KMS key | 1 key/cluster (xoá sau 7 ngày) | $1/tháng | ~0.001 |
 | **Tổng (không Backstage)** | | | **≈ $0.35/giờ** (4 giờ lab ≈ $1.4) |
-| + Backstage EC2 (`--with-backstage`) | t3.small + 20 GB gp3 + EIP | $0.0208 + ~0.002 + 0.005 | +0.028 |
+| + Backstage EC2 (`--with-backstage`) | t3.small (mặc định) + 20 GB gp3 + EIP | $0.0208 + ~0.002 + 0.005 | +0.028 |
+| + Backstage EC2 với `TF_VAR_instance_type=t3.medium` (đã dùng 2026-12-07) | t3.medium + 20 GB gp3 + EIP | $0.0416 + ~0.002 + 0.005 | +0.049 |
 
 Giảm chi phí: `TF_VAR_node_capacity_type=SPOT`; khi đó node t3.large thường còn khoảng 30–40% giá on-demand và có thể bị thu hồi. Hoặc dùng `TF_VAR_node_desired_size=1`, nhưng một node có thể không đủ cho monitoring stack. **Không** dùng K8s 1.31 hoặc các bản đã hết standard support: phí control plane extended support là $0.60/giờ.
 

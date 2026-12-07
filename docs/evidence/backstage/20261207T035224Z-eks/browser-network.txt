@@ -1,0 +1,36 @@
+# Request qua proxy do browser tích hợp ghi lại, image retail-store/backstage:0a13468
+# Thời điểm: 2026-12-07 05:13-05:20 UTC. Host đã che thành <backstage-eip>.
+# Chép tay từ công cụ đọc network của browser; chỉ giữ request tới /api/proxy/compliance-engine.
+
+## 1. Mở /compliance sau khi đăng nhập Guest (scan mới nhất lúc đó là scan 4, Kyverno lỗi)
+GET  /api/proxy/compliance-engine/scores                                   200
+GET  /api/proxy/compliance-engine/scores/history?limit=10                  200
+GET  /api/proxy/compliance-engine/findings?limit=200                       200   (request đầu, chưa biết scan_id)
+GET  /api/proxy/compliance-engine/scores/workloads?namespace=compliance-test  200
+GET  /api/proxy/compliance-engine/scores/infrastructure                    200
+GET  /api/proxy/compliance-engine/ai/summary                               503   (không có GEMINI_API_KEY, theo thiết kế)
+GET  /api/proxy/compliance-engine/findings?scan_id=4&limit=200             200
+
+## 2. Bấm Scan Now
+POST /api/proxy/compliance-engine/scans                                    202
+GET  /api/proxy/compliance-engine/scores                                   200   (scan_id 5)
+GET  /api/proxy/compliance-engine/scores/history?limit=10                  200
+GET  /api/proxy/compliance-engine/scores/workloads?namespace=compliance-test  200
+GET  /api/proxy/compliance-engine/scores/infrastructure                    200
+GET  /api/proxy/compliance-engine/ai/summary                               503
+GET  /api/proxy/compliance-engine/findings?scan_id=5&limit=200             200
+
+## 3. Bấm workload-a-poor, chọn finding FAIL, Load Rule-based Recommendation
+GET  /api/proxy/compliance-engine/findings?namespace=compliance-test&workload=workload-a-poor&scan_id=5&limit=200  200
+GET  /api/proxy/compliance-engine/findings/14568/recommendation            200
+
+## 4. Trang entity /catalog/default/component/ui
+GET  /api/proxy/compliance-engine/scores                                   200
+GET  /api/proxy/compliance-engine/scores/history?limit=10                  200
+
+## Tổng kết
+- Mọi request proxy trả 200 (POST /scans trả 202), trừ /ai/summary trả 503.
+- Request lọc theo workload có scan_id (sửa trong PR #19).
+- Còn lại: khi trang vừa tải, plugin gửi một request /findings?limit=200 không có scan_id
+  trước khi biết scan đang hiển thị, rồi mới gửi request có scan_id. Bảng hiển thị đúng sau
+  request thứ hai; request đầu là thừa.

@@ -1,182 +1,144 @@
 # Backstage IDP Portal — Retail Store
 
-Self-service developer portal chạy trên EC2, cung cấp Software Catalog, Golden Path Templates, và tích hợp ArgoCD + GitHub Actions cho toàn bộ Retail Store platform.
+Workspace Backstage của khóa luận: Software Catalog cho Retail Store, trang **Compliance Scorecard** (plugin `compliance-scorecard`) và template Golden Path `new-microservice`. Chạy trên một EC2 bằng Docker Compose; dữ liệu tuân thủ lấy từ compliance engine trong EKS qua proxy backend.
 
-## Architecture
+Runbook dựng và huỷ nằm ở [`docs/SETUP.md`](../docs/SETUP.md) (mục "Backstage trên EC2"). File này mô tả workspace.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  EC2 (t3.small)  ·  Elastic IP (fixed)                      │
-│                                                              │
-│  ┌──────────────────┐     ┌─────────────────────────────┐  │
-│  │  Backstage :7007 │────▶│  PostgreSQL :5432 (Docker)  │  │
-│  │  (Docker)        │     └─────────────────────────────┘  │
-│  └──────────────────┘                                       │
-│         ▲                                                    │
-│   :7007 │ (UI)                                              │
-└─────────│────────────────────────────────────────────────────┘
-          │
-    Browser / Developer
-```
+## Trạng thái (2026-12-07)
 
-## Features
-
-| Feature | Status | Description |
+| Hạng mục | Trạng thái | Kiểm chứng |
 |---|---|---|
-| **Software Catalog** | ✅ | 5 microservices + 1 System entity |
-| **GitHub Actions plugin** | ✅ | CI run history per service |
-| **ArgoCD plugin** | ✅ Config ready | Sync status (needs EKS — M1.3) |
-| **GitHub PR plugin** | ✅ | Pull request list per service |
-| **Golden Path Template** | ✅ | Create new microservice in 1 click |
+| Workspace build, `tsc`, image | Đạt | CI `validate` (job `backstage`), `CI — backstage` |
+| Dashboard với dữ liệu fixture | Đạt | CI job `backstage-e2e` (Playwright, Chromium) |
+| Dashboard trên EC2 với dữ liệu EKS | Đạt (image `0a13468`) | Browser thật, buổi 2026-12-07: `docs/evidence/backstage/20261207T035224Z-eks/` |
+| Đăng nhập | Guest, chỉ cho lab | GitHub OAuth (audit #25) chưa làm |
+| Template `new-microservice` | Hiện ở Create, chưa chạy thật | Cần GitHub token (audit #27, ngoài phạm vi) |
+| Plugin Argo CD, GitHub Actions | Chưa cài | Entity đã có annotation `argocd/app-name` |
 
-## Prerequisites
+## Kiến trúc
 
-- Docker + Docker Compose v2 installed on EC2 (automated via `userdata.sh`)
-- GitHub OAuth App (see [`scripts/setup-oauth.md`](scripts/setup-oauth.md))
-- GitHub Personal Access Token with `repo` + `workflow` scopes
-- ArgoCD URL + token (optional — needed for ArgoCD plugin)
-
-## Quick Start (Local Dev)
-
-```bash
-cd backstage/
-
-# 1. Copy environment template
-cp .env.example .env
-# Edit .env with your values
-
-# 2. Build and start
-docker compose up -d
-
-# 3. Open portal
-open http://localhost:7007
+```
+Browser (IP được phép /32)
+   │  http://<elastic-ip>:7007      HTTP thuần, guest auth: chỉ cho lab
+   ▼
+EC2 (Amazon Linux 2023, Docker Compose, /opt/backstage)
+   ├─ backstage  :7007   backend phục vụ cả frontend (một port)
+   │     └─ /api/proxy/compliance-engine/<path>  →  ${COMPLIANCE_ENGINE_URL}/api/v1/<path>
+   └─ db         postgres:16-alpine (chỉ localhost)
+                     │
+                     ▼
+        Internal Classic LB  compliance-engine-internal:8000  (trong VPC)
+                     ▼
+        compliance-engine (EKS, namespace compliance)
 ```
 
-## EC2 Deploy
+- Proxy backend yêu cầu token người dùng: gọi không có token trả 401. Plugin gọi qua `fetchApi`.
+- `COMPLIANCE_ENGINE_URL` trên EC2 lấy từ SSM `/idp/backstage/compliance-engine-url`, do `scripts/aws-up.sh` ghi.
+- Image build ở CI và push lên ECR `retail-store/backstage`. EC2 chỉ pull.
 
-### Step 1: Provision EC2
+## Version
 
-```bash
-cd infrastructure/05-backstage-ec2/
-terraform init
-terraform apply
+| Thành phần | Version |
+|---|---|
+| Backstage | 1.57.4 (`backstage.json`), scaffold `create-app --legacy` |
+| Node | `^24.15.0 \|\| ^26.13.0` (image `node:24-trixie-slim`) |
+| Yarn | 4.13.0 (corepack), `nodeLinker: node-modules` |
+| React | 18 |
+| PostgreSQL | 16 (production); SQLite trong bộ nhớ khi `yarn start` |
 
-# Note the outputs:
-terraform output elastic_ip            # → Use for OAuth callback URL
-terraform output github_oauth_callback_url
-```
-
-### Step 2: Set up GitHub OAuth App
-
-Follow [`scripts/setup-oauth.md`](scripts/setup-oauth.md).
-
-### Step 3: Deploy
-
-```bash
-cd backstage/
-chmod +x scripts/deploy.sh
-./scripts/deploy.sh <elastic-ip>
-```
-
-The script will:
-1. SSH into EC2
-2. Clone/pull the repository
-3. Prompt you to fill in `.env` if not present
-4. `docker compose build && docker compose up -d`
-5. Health-check `http://<elastic-ip>:7007/api/health`
-
-## Directory Structure
+## Cấu trúc
 
 ```
 backstage/
-├── app-config.yaml              # Main Backstage config
-├── app-config.production.yaml   # Production overrides
-├── docker-compose.yml           # Backstage + PostgreSQL
-├── Dockerfile                   # Multi-stage build
-├── .env.example                 # Environment variables template
-├── catalog/                     # Software Catalog entities
-│   ├── all.yaml                 # Location manifest (entry point)
-│   ├── system.yaml              # System: retail-store
-│   ├── ui.yaml                  # Component: UI (Java/Spring Boot)
-│   ├── catalog-svc.yaml         # Component: Catalog (Go)
-│   ├── cart.yaml                # Component: Cart (Java/Spring Boot)
-│   ├── orders.yaml              # Component: Orders (Java/Spring Boot)
-│   └── checkout.yaml            # Component: Checkout (NestJS)
-├── templates/
-│   └── new-microservice/        # Golden Path Template
-│       ├── template.yaml        # Template definition
-│       └── skeleton/            # Generated service scaffold
-└── scripts/
-    ├── deploy.sh                # EC2 deploy script
-    └── setup-oauth.md           # GitHub OAuth App setup guide
+├── app-config.yaml              Cấu hình gốc (dev): SQLite, guest, proxy, catalog
+├── app-config.production.yaml   Ghi đè cho image: PostgreSQL, BACKSTAGE_BASE_URL, CSP cho HTTP
+├── Dockerfile                   Multi-stage; entry `node packages/backend`
+├── docker-compose.yml           backstage + db; userdata của EC2 dùng nguyên file này
+├── .env.example                 Biến cho compose (.env bị git ignore)
+├── catalog/                     System `retail-store`, 5 Component, Group `platform-team`
+├── templates/new-microservice/  Golden Path template + skeleton
+├── packages/app/                Frontend: route /compliance, card trên EntityPage, e2e Playwright
+├── packages/backend/            Backend (new backend system)
+├── plugins/compliance-scorecard/  Plugin dashboard (React) + client API
+└── scripts/deploy.sh            Đổi image trên EC2 đang chạy (SSM Run Command)
 ```
 
-## Plugins
+## Phát triển
 
-### ArgoCD (`@roadiehq/backstage-plugin-argo-cd`)
-
-Shows sync status and resource tree for each service. Requires:
-- `ARGOCD_URL` and `ARGOCD_AUTH_TOKEN` in `.env`
-- EKS cluster running (Milestone 1.3)
-- Annotation on entity: `argocd/app-name: <app-name>`
-
-### GitHub Actions (`@backstage-community/plugin-github-actions`)
-
-Shows CI workflow runs. Requires:
-- `GITHUB_TOKEN` in `.env`
-- Annotation on entity: `github.com/project-slug: tranduyloc895/<repo>`
-- Annotation: `github.com/workflows: ci-<service>.yml`
-
-## Golden Path Template
-
-The **"Create a New Microservice"** template in Backstage Scaffolder:
-
-1. Fills a form (service name, language, owner)
-2. Generates source from `templates/new-microservice/skeleton/`
-3. Creates a new GitHub repo: `tranduyloc895/<service-name>`
-4. Opens a PR in `idp-gitops` with Helm values + ArgoCD Application
-5. Registers the service in the Backstage Catalog
-
-### After running the template (manual steps)
+Máy local không chạy Docker hay cluster. `yarn install` chạy trên filesystem Linux của WSL (`/mnt/c` quá chậm):
 
 ```bash
-# 1. Add new repo to OIDC trust policy
-cd infrastructure/04-oidc/
-# Edit main.tf → add "repo:tranduyloc895/<service-name>:*" to condition
-terraform apply
-
-# 2. Create ECR repository
-cd infrastructure/03-ecr/
-# Add new repo definition
-terraform apply
-
-# 3. Merge the GitOps PR → ArgoCD deploys automatically
+export PATH="$HOME/tools/node24/bin:$PATH"
 ```
+
+```bash
+rsync -a --exclude node_modules --exclude dist /mnt/c/workspace/it/project/idp-compliance-scorecard/backstage/ ~/work/idp-backstage/
+```
+
+```bash
+cd ~/work/idp-backstage && yarn install --immutable && yarn tsc
+```
+
+Nếu `yarn install` đổi `yarn.lock`, chép file đó về repo **trước** lần rsync kế tiếp, nếu không lockfile bị ghi đè.
+
+Các lệnh khác: `yarn build:backend`, `yarn contract:build` (kiểm contract với engine, audit 5.1), `yarn test:e2e`.
+
+## Kiểm thử
+
+- **`validate` → job `backstage`:** `yarn install --immutable`, `tsc`, `build:backend`, `contract:build`.
+- **`validate` → job `backstage-e2e`** (`scripts/backstage-e2e.sh`): dựng engine bằng fixture, chạy image Backstage vừa build, kiểm API qua proxy, rồi chạy `packages/app/e2e-tests/app.test.ts`.
+  - Test gỡ `crypto.randomUUID` và `crypto.subtle` trước khi app tải để giả lập origin HTTP trên IP.
+  - Script fail nếu header CSP còn `upgrade-insecure-requests`.
+- **`CI — backstage`** (push `main`, path `backstage/**`): build, Trivy gate (CRITICAL có bản sửa thì chặn), push ECR với tag là SHA ngắn.
+- **CI xanh chưa đủ.** `localhost` là secure context nên e2e không thay được việc mở dashboard trên EC2 bằng browser thật. Ba lỗi của buổi 2026-12-07 chỉ lộ ra trên EC2.
+
+Chạy e2e với một Backstage đang chạy (cần Playwright và Chromium):
+
+```bash
+PLAYWRIGHT_URL=http://<host>:7007 E2E_EVIDENCE_DIR=<dir> yarn test:e2e
+```
+
+## Triển khai trên EC2
+
+Dựng cùng lớp tạo-huỷ:
+
+```bash
+bash scripts/aws-up.sh --yes --with-backstage
+```
+
+Đổi image mà không tạo lại EC2 (sau khi `CI — backstage` push tag mới):
+
+```bash
+AWS_PROFILE=idp bash backstage/scripts/deploy.sh <tag>
+```
+
+`deploy.sh` gửi lệnh qua SSM Run Command: login ECR, sửa `BACKSTAGE_IMAGE` trong `/opt/backstage/.env`, `docker compose pull` và `up -d`. Không có SSH key; cần EC2 đăng ký với SSM (AMI chuẩn của AL2023, không phải bản minimal).
+
+## Dashboard
+
+- **`/compliance`:** điểm cluster và 4 miền, điểm hạ tầng (kube-bench), điểm từng workload trong `compliance.workloadNamespace` (mặc định `compliance-test`), xu hướng điểm, bảng findings.
+  - Bấm một workload để lọc findings; bấm lại để bỏ lọc. Bảng chỉ hiện finding của scan đang hiển thị điểm.
+  - Chọn một finding FAIL rồi **Load Rule-based Recommendation** để xem rule, cách sửa và YAML.
+  - **Scan Now** gọi `POST /scans` toàn cluster. Điểm cluster cần ít nhất một scan toàn cluster; engine cũng tự scan 30 phút một lần.
+  - Scan thiếu nguồn dữ liệu không sinh ra điểm cao (audit 5.2): thẻ workload hiện "no data" và "—"; thẻ cluster hiện điểm kèm "coverage N%". Biểu đồ Domain Breakdown vẽ miền lỗi là 0, và biểu đồ xu hướng vẫn vẽ scan không hợp lệ.
+  - AI Summary báo 503 khi engine không có `GEMINI_API_KEY`.
+- **Trang entity của Component:** card Compliance Score. Card hiện điểm **toàn cluster**, chưa phải điểm riêng của component đó.
+
+## Hạn chế đã biết
+
+- **Guest auth và HTTP thuần chỉ dùng cho lab.** Ai vào được port 7007 đều đăng nhập được; security group chỉ mở cho một /32. Triển khai thật cần HTTPS và một auth provider có danh tính.
+- Vì chạy HTTP trên IP, image tắt directive CSP `upgrade-insecure-requests` và cài polyfill cho `crypto.randomUUID` (`packages/app/src/insecureContextPolyfill.ts`). Sau HTTPS thì cả hai không còn cần.
+- Recommendation cho finding CVE của Trivy (rule SC-002) đính kèm YAML mẫu không khớp. Lỗi ở `compliance-engine/app/recommender`.
+- Template `new-microservice` chưa chạy được: chưa cấu hình GitHub token và OAuth (audit #25, #27).
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `http://<ip>:7007` not reachable | Check Security Group inbound port 7007 (allowed_http_cidrs) |
-| GitHub login fails | Verify OAuth callback URL matches Elastic IP |
-| Catalog not loading | Check `GITHUB_TOKEN` has `repo` scope |
-| ArgoCD tab empty | `ARGOCD_URL` / `ARGOCD_AUTH_TOKEN` not set, or EKS not up |
-| `docker compose up` fails | Check `.env` has all required values |
+Các lỗi đã gặp thật, kèm nguyên nhân và cách xử lý, ghi trong bảng Troubleshooting của [`docs/SETUP.md`](../docs/SETUP.md).
 
-### View logs
+Xem log trên EC2 (qua SSM Session Manager):
 
 ```bash
-# SSH into EC2
-ssh ec2-user@<elastic-ip>
-
-# Backstage logs
-cd /opt/backstage && docker compose logs -f backstage
-
-# PostgreSQL logs
-docker compose logs -f db
+cd /opt/backstage && docker compose logs --tail 100 backstage
 ```
 
-## Roadmap
-
-- **Milestone 1.3**: EKS cluster up → ArgoCD plugin fully functional
-- **Milestone 3**: Compliance Dashboard plugin
+Log userdata: `/var/log/userdata.log`, hoặc từ máy ngoài: `aws ec2 get-console-output --instance-id <id> --latest`.

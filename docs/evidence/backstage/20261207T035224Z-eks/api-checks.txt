@@ -1,10 +1,46 @@
+captured_at=2026-12-07T05:16:35Z
 PASS readiness (200)
 PASS proxy without token (401)
-FAIL proxy GET /scores (expected 200, got 404)
-PASS proxy GET /scores/workloads?namespace=compliance-test (200)
-PASS proxy GET /scores/infrastructure (200)
-PASS proxy GET /findings?namespace=compliance-test&workload=workload-a-poor&limit=200 (200)
-PASS proxy GET /findings?limit=1 (200)
-INFO proxy GET /ai/summary -> 503 (503 là đúng thiết kế khi không có GEMINI_API_KEY)
+scan_id=5
+PASS engine GET /scores (200)
+PASS proxy  GET /scores (200)
+PASS proxy == engine: scores
+PASS engine GET /scores/workloads?namespace=compliance-test (200)
+PASS proxy  GET /scores/workloads?namespace=compliance-test (200)
+PASS proxy == engine: scores-workloads
+PASS engine GET /scores/infrastructure (200)
+PASS proxy  GET /scores/infrastructure (200)
+PASS proxy == engine: scores-infrastructure
+PASS engine GET /scores/history?limit=10 (200)
+PASS proxy  GET /scores/history?limit=10 (200)
+PASS proxy == engine: scores-history
+PASS engine GET /findings?namespace=compliance-test&workload=workload-a-poor&scan_id=5&limit=200 (200)
+PASS proxy  GET /findings?namespace=compliance-test&workload=workload-a-poor&scan_id=5&limit=200 (200)
+PASS proxy == engine: findings-workload-a
+PASS engine GET /findings?namespace=compliance-test&workload=workload-b-excellent&scan_id=5&limit=1 (200)
+PASS proxy  GET /findings?namespace=compliance-test&workload=workload-b-excellent&scan_id=5&limit=1 (200)
+PASS proxy == engine: findings-workload-b
+PASS engine GET /findings?namespace=compliance-test&workload=workload-c-fair&scan_id=5&limit=1 (200)
+PASS proxy  GET /findings?namespace=compliance-test&workload=workload-c-fair&scan_id=5&limit=1 (200)
+PASS proxy == engine: findings-workload-c
+PASS engine GET /findings?scan_id=5&limit=1 (200)
+PASS proxy  GET /findings?scan_id=5&limit=1 (200)
+PASS proxy == engine: findings-cluster
+PASS engine GET /findings?limit=1 (200)
+PASS proxy  GET /findings?limit=1 (200)
+PASS proxy == engine: findings-unscoped
+INFO proxy GET /ai/summary -> 503 (503 theo thiết kế khi không có GEMINI_API_KEY)
 INFO /api/catalog/entities?filter=kind=component -> 5 cart,catalog-svc,checkout,orders,ui
 INFO /api/catalog/entities?filter=kind=template -> 1 new-microservice
+cluster: scan 5 score 18.46 poor valid True coverage 1.0 sources {'kube-bench': 'ok', 'kyverno': 'ok', 'trivy': 'ok'}
+  domains: {'cluster_security': 28.75, 'workload_security': 7.89, 'supply_chain': 0.0, 'platform_config': 56.39}
+  totals: findings 4804 passed 326 failed 4472 critical 49 high 564
+infrastructure: scan 5 score 28.75 poor failed 3 of 16
+workload workload-a-poor scan 5 score 8.08 poor failed 33 of 35 {'workload_security': 15.0, 'supply_chain': 0.0, 'platform_config': 0.0}
+workload workload-b-excellent scan 5 score 69.23 fair failed 279 of 288 {'workload_security': 100.0, 'supply_chain': 0.0, 'platform_config': 100.0}
+workload workload-c-fair scan 5 score 34.49 poor failed 182 of 188 {'workload_security': 45.0, 'supply_chain': 0.0, 'platform_config': 66.67}
+findings-workload-a (scan 5) data.total = 35
+findings-workload-b (scan 5) data.total = 288
+findings-workload-c (scan 5) data.total = 188
+findings-cluster (scan 5) data.total = 4804
+findings-unscoped (không có scan_id, mọi scan 1-5) data.total = 19310

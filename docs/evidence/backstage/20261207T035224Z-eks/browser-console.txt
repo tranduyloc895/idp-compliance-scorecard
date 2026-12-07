@@ -1,0 +1,21 @@
+# Console của browser tích hợp, image retail-store/backstage:0a13468
+# Thời điểm: 2026-12-07 05:13-05:20 UTC. Host đã che thành <backstage-eip>.
+# Chép tay từ công cụ đọc console của browser.
+
+## Các lần tải trang trên image 0a13468 (đăng nhập Guest, /compliance, entity ui, /create)
+[error] Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+        -> GET /api/proxy/compliance-engine/ai/summary, mỗi lần mở /compliance một dòng.
+           Engine không có GEMINI_API_KEY: theo thiết kế.
+
+Không có lỗi nào khác liên quan tới plugin compliance-scorecard hay proxy.
+Kiểm trong trang: window.isSecureContext = false; typeof crypto.randomUUID = "function"
+và không phải native code (polyfill của app); bundle main.2a28c5ce4190.js.
+
+## Còn trong bộ đệm console từ các lần tải trang TRƯỚC khi đổi image (image 2bbbda7 trở về trước)
+[error] TypeError: globalThis.crypto.randomUUID is not a function
+        at c.subscribe (http://<backstage-eip>:7007/static/module-backstage.e8752f8a1c21.js:43:220378)
+        -> lỗi trang trắng sau khi đăng nhập Guest, đã sửa trong PR #19. Không lặp lại trên image 0a13468.
+[error] WebSocket connection to 'ws://<backstage-eip>:7007/api/signals' failed
+        -> backend không cài plugin signals; không liên quan tới plugin compliance. Xuất hiện đúng
+           một lần trong cả buổi và không lặp lại ở 4 lần tải trang gần nhất trên image 0a13468
+           (kiểm lại lúc 05:22 UTC: lần tải /compliance mới nhất chỉ có dòng 503 của /ai/summary).

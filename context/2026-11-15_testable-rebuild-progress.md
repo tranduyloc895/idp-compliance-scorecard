@@ -415,10 +415,31 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
 | 2026-12-07 04:06 | `backstage/scripts/deploy.sh 81c286a` | không | 0 | **lỗi** `InvalidInstanceId`: EC2 không đăng ký với SSM vì Terraform chọn AMI `al2023-ami-minimal-*` (không có amazon-ssm-agent). EC2 vẫn chạy image `db2b62c` |
 | 2026-12-07 04:43 | `TF_VAR_instance_type=t3.medium aws-up.sh --yes --with-backstage --skip-smoke` từ branch `fix/eks-exec-token-proxy-check` (PR #18, `848dbd5`; người dùng đồng ý) | thay EC2 Backstage (AMI chuẩn, image `81c286a`) và `aws_eip_association`; plan 2 add/0/2 destroy, Elastic IP giữ nguyên | như trên | đang chạy |
 | 2026-12-07 04:50 | (kết quả lệnh 04:44) | thay `aws_instance.backstage` và `aws_eip_association` | đang tính tiền | **exit 0** sau 393s. 01-network và 02-cluster-eks 0/0/0 (provider exec chạy thật); 05-backstage-ec2 2 added/2 destroyed. EC2 mới: AMI `al2023-ami-2023.12.20261204.0-kernel-6.12-x86_64`, SSM Online, readiness 200 sau 2m15s, CSP không còn `upgrade-insecure-requests`. Evidence `docs/evidence/aws/20261207T044419Z-up/` |
+| 2026-12-07 05:10 | `backstage/scripts/deploy.sh 0a13468` (sau khi merge PR #19, người dùng đồng ý) | không (đổi image trên EC2 qua SSM Run Command) | 0 | **rc 0** lúc 05:10:07; readiness 200 lúc 05:10:10; bundle `main.2a28c5ce4190.js` |
+| 2026-12-07 05:15 | Nút **Scan Now** trên dashboard (`POST /scans` qua proxy) | không (một scan mới trong DB của engine) | 0 | 202; scan 5 toàn cluster, hợp lệ, coverage 1.0. Cần vì scan 4 (CronJob 05:00) mất nguồn Kyverno do API server trả 429 |
+| chờ xác nhận | `aws-down.sh --yes` (rồi kiểm CLI độc lập) | huỷ EC2 Backstage + EIP, EKS + node group, Argo CD, load balancer, NAT, VPC. Giữ lớp nền (state bucket, ECR, OIDC, SSM) | dừng ≈ $0.40/giờ | chưa chạy: chờ người dùng đồng ý |
 
-- **PR đã merge trong buổi (người dùng đồng ý từng PR):** #17 `81c286a` (CSP), #18 `2bbbda7` (token EKS bằng exec, kiểm proxy chấp nhận 404 chưa có scan, AMI chuẩn + cài SSM agent). Nhánh đã xoá.
+- **PR đã merge trong buổi (người dùng đồng ý từng PR):** #17 `81c286a` (CSP), #18 `2bbbda7` (token EKS bằng exec, kiểm proxy chấp nhận 404 chưa có scan, AMI chuẩn + cài SSM agent), #19 `0a13468` (polyfill `crypto.randomUUID`, findings lọc theo scan đang hiển thị). Nhánh đã xoá.
 - **Lỗi tìm được bằng browser thật trên EC2 (CI e2e trên localhost không lộ):**
   1. CSP `upgrade-insecure-requests` → JS/CSS lỗi `ERR_SSL_PROTOCOL_ERROR`, trang trắng. Sửa ở PR #17.
   2. `crypto.randomUUID is not a function` (origin HTTP trên IP không phải secure context) → trang trắng sau khi đăng nhập guest. Sửa ở PR #19 (polyfill).
   3. Bảng findings cộng dồn mọi scan: workload A hiện 105 dòng = 35 × 3 scan, vì plugin gọi `/findings` không kèm `scan_id` và engine tự scan 30 phút một lần (scan 2 lúc 04:00, scan 3 lúc 04:30, đều toàn cluster). Sửa ở PR #19.
 - **Dò trước DoD 2 với polyfill tiêm tạm qua công cụ debug (chưa phải evidence):** cluster 18/100 Poor (scan 3); hạ tầng 28.75; A 8.08, B 69.23 (Fair, Supply Chain = 0), C 34.49; recommendation WS-001 cho `require-run-as-non-root`; card trên entity `ui` hiện điểm toàn cluster; template `new-microservice` có ở Create.
+- **DoD 2 trên image thật `0a13468`, không tiêm gì (05:13–05:22 UTC), evidence `docs/evidence/backstage/20261207T035224Z-eks/`:**
+  - Scan 5 (toàn cluster, hợp lệ): cluster 18.46 Poor (CS 28.75, WS 7.89, SC 0, PC 56.39; 4804 finding, 4472 failed, 326 passed, 49 Critical, 564 High); hạ tầng 28.75; A 8.08 Poor (33/35), B 69.23 Fair (279/288), C 34.49 Poor (182/188). Số trên UI trùng response engine; proxy và engine trả dữ liệu giống hệt cho 9 đường dẫn.
+  - Bấm `workload-a-poor`: 35 dòng (33 FAIL, 2 PASS; 9 Kyverno, 26 Trivy), request có `scan_id=5`. Recommendation WS-001 cho `require-run-as-non-root`. Card trên entity `ui` hiện 18/100. Template có ở `/create`.
+  - Console chỉ có 503 của `/ai/summary`; mọi request proxy 200 (POST `/scans` 202).
+- **Scan 4 (CronJob 05:00) không hợp lệ:** collector Kyverno nhận `429 "storage is (re)initializing"` (`Retry-After: 1`) khi đọc `ClusterPolicyReport` và không thử lại. Engine ghi `valid=false`, coverage 0.35; dashboard hiện "no data" cho A/B/C (đúng theo sửa đổi audit 5.2). Còn lại: thẻ điểm cluster vẫn hiện 29/100 kèm "coverage 35%", biểu đồ xu hướng vẽ scan không hợp lệ như điểm thường, Domain Breakdown vẽ miền lỗi là 0. Chưa sửa.
+- **Còn lại ở plugin (chưa sửa):** khi trang vừa tải, plugin gửi một request `/findings?limit=200` không có `scan_id` trước khi biết scan đang hiển thị (thừa, bảng đúng sau request thứ hai).
+
+### Bảng trạng thái audit #22–#27 và 5.1 sau buổi Backstage 2 (2026-12-07)
+
+| Mục | Trạng thái | Kiểm chứng | Hạn chế còn lại |
+|---|---|---|---|
+| #22 Workspace Backstage, Dockerfile | **Đạt** | CI `backstage`, `CI — backstage` (Trivy gate, push ECR); image chạy trên EC2 | — |
+| #23 Port và URL | **Đạt** | Một port 7007 trên EC2; readiness 200 trên `http://<eip>:7007` | Callback OAuth chưa dùng (xem #25) |
+| #24 EC2 → compliance engine | **Đạt** | Proxy trên EC2 qua internal Classic LB: 401 không token, 200 với token guest; dữ liệu trùng response engine | LB chỉ trong VPC; plugin Argo CD chưa cài nên chưa có đường EC2 → Argo CD |
+| #25 Annotation Argo CD, Group, OAuth | **Một phần** | `argocd/app-name: retail-store-*` và Group `platform-team` có trong catalog (API catalog trên EC2) | GitHub OAuth và sign-in resolver chưa làm; đăng nhập guest chỉ cho lab |
+| #26 Template được đăng ký | **Đạt** | "Create a New Microservice" hiện ở `/create` trên EC2 | Chưa chạy template (xem #27) |
+| #27 Golden Path tạo service chạy được | **Chưa làm** (ngoài phạm vi) | — | Skeleton thiếu source; cần GitHub token, ECR/OIDC cho repo mới |
+| 5.1 Contract API ↔ plugin | **Đạt cho các luồng dashboard dùng** | `contract:build` trong CI; trên EC2: scores, workloads, infrastructure, findings, rule recommendation đều 200 và hiển thị đúng | Luồng AI (`/ai/*`) chưa kiểm vì không có `GEMINI_API_KEY`; card trên entity vẫn hiện điểm toàn cluster, chưa map entity sang workload; recommendation SC-002 cho CVE đính kèm YAML không khớp (lỗi engine) |

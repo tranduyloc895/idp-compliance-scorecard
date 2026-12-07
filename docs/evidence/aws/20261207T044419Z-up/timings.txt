@@ -1,0 +1,7 @@
+preflight=30s 2026-12-07T04:44:49Z
+network=62s 2026-12-07T04:45:21Z
+eks=120s 2026-12-07T04:46:19Z
+secrets=182s 2026-12-07T04:47:21Z
+argocd_healthy=184s 2026-12-07T04:47:23Z
+backstage_ec2=254s 2026-12-07T04:48:33Z
+backstage_ready=389s 2026-12-07T04:50:48Z
