@@ -2,7 +2,7 @@ name: catalog
 image:
   # registry lấy từ apps/image-registry.yaml; tag do CI ghi (MANAGED BY CI)
   repository: retail-store/catalog
-  tag: "f474fb2"
+  tag: "83ec480"
 # Kết nối MariaDB dùng chung; service tự AutoMigrate + seed sản phẩm khi khởi động.
 env:
   - {name: RETAIL_CATALOG_PERSISTENCE_PROVIDER, value: "mysql"}
