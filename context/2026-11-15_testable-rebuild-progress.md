@@ -328,3 +328,23 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
      - bảng trạng thái #22–#26 và 5.1;
      - chạy `graphify update .`.
   5. Ngoài phạm vi Backstage, làm ở buổi engine: recommendation SC-002 cho CVE đính kèm YAML `disallow-latest-tag` (chọn template sai).
+
+### 2026-12-07 — tiếp buổi Backstage: PR #14 và lớp nền ECR
+- Run CI 47311612274 (`eccccfe`) xanh 15/15. `http-errors.json` chỉ có 503 của `/ai/summary`; lỗi 404 không xuất hiện lại, chưa xác định được URL.
+- Đã mở PR #14 (`feat/backstage-workspace` → `main`), 14 check xanh. **Chưa merge** (chờ người dùng đồng ý).
+
+Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
+
+| Thời điểm | Lệnh | Tạo/sửa tài nguyên | Chi phí | Kết quả |
+|---|---|---|---|---|
+| 2026-12-07 01:53 | `aws-foundation-up.sh --dry-run` (nhánh `feat/backstage-workspace`) | không | 0 | exit 0. 00-bootstrap không đổi; **03-ecr 2 add/0/0** (repo `retail-store/backstage` + lifecycle policy); 04-oidc không đổi (repo chưa có); SSM giữ 5, bỏ qua 2 tuỳ chọn |
+| 2026-12-07 01:56 | `terraform apply` 03-ecr từ plan file đã lưu (người dùng đồng ý) | repo ECR `retail-store/backstage`, lifecycle policy | 0 khi repo trống; lưu trữ tính theo GB | **2 added, 0 changed, 0 destroyed** |
+| 2026-12-07 01:57 | `terraform plan` rồi `apply` 04-oidc từ plan file đã lưu (người dùng đồng ý) | sửa `aws_iam_role_policy.ecr_push` | 0 | **0 added, 1 changed, 0 destroyed**: thêm ARN repo `backstage` vào quyền push của role `github-actions-idp-compliance-scorecard` |
+| 2026-12-07 01:59 | Kiểm độc lập bằng CLI + plan lại | không | 0 | 7 repo, đều `scanOnPush=true`, AES256; repo `backstage` 0 image, 2 rule lifecycle; policy có đủ 7 ARN; plan lại 03-ecr và 04-oidc đều **No changes** |
+
+- Lưu ý cho runbook: chạy terraform trực tiếp cho 04-oidc cần `TF_VAR_state_bucket` (do `scripts/lib.sh` đặt), nếu không sẽ báo thiếu biến `state_bucket`.
+- **Việc tiếp theo:**
+  1. Hỏi người dùng rồi merge PR #14; `ci-backstage` build và push image.
+  2. Chạy `aws-up --dry-run --with-backstage` → hỏi → `aws-up --yes --with-backstage`.
+  3. Kiểm dashboard trên EC2 bằng browser thật, lưu evidence.
+  4. Chạy `aws-down`.

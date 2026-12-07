@@ -87,3 +87,12 @@ Làm theo `docs/plans/backstage-session-prompt.md`. Sửa vấn đề #22 từ a
 - **Template `new-microservice`:** hiện trong Create, nhưng chạy thật cần GitHub token/OAuth (#25, #27, ngoài phạm vi).
 - **Guest auth** chỉ dùng cho lab (`dangerouslyAllowOutsideDevelopment`).
 - **EKS/EC2:** xem phần bổ sung bên dưới sau khi chạy `aws-up --with-backstage`.
+
+### Bổ sung 2026-12-07
+- PR #14 đã mở, CI xanh; chưa merge.
+- Đã apply lớp nền:
+  - `03-ecr`: tạo repo `retail-store/backstage` và lifecycle policy (2 added).
+  - `04-oidc`: thêm ARN repo mới vào quyền push của role CI (1 changed).
+  - Plan lại cả hai module: No changes.
+- Chưa có image Backstage trong ECR (repo 0 image) cho đến khi merge PR #14.
+- Nhật ký lệnh: `context/2026-11-15_testable-rebuild-progress.md`, mục "2026-12-07".
