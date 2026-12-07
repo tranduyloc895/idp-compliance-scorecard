@@ -28,7 +28,9 @@ if [ ! -f /swapfile ]; then
 fi
 
 # ─── 2. Docker + compose v2 plugin ─────────────────────────
-dnf install -y docker
+# amazon-ssm-agent có sẵn trên AMI chuẩn; cài tường minh để AMI minimal (ami_id tự đặt) vẫn
+# vào được bằng SSM. Không có SSH key nên SSM là đường duy nhất để đọc log và đổi image.
+dnf install -y docker amazon-ssm-agent
 systemctl enable --now docker
 usermod -aG docker ec2-user
 COMPOSE_VERSION="v2.27.1"
@@ -36,7 +38,7 @@ mkdir -p /usr/local/lib/docker/cli-plugins
 curl -fsSL "https://github.com/docker/compose/releases/download/$${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
   -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
-systemctl enable --now amazon-ssm-agent || true
+systemctl enable --now amazon-ssm-agent || echo "[userdata] WARN: amazon-ssm-agent không chạy: deploy.sh và Session Manager sẽ không dùng được"
 
 # ─── 3. Login ECR + pull image ─────────────────────────────
 REGISTRY="$${BACKSTAGE_IMAGE%%/*}"

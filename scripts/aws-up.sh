@@ -182,10 +182,17 @@ if [ "$WITH_BACKSTAGE" = "1" ]; then
   timing backstage_ready
   # Proxy → engine qua internal LB, bằng token guest (proxy backend yêu cầu xác thực).
   token="$(curl -fsS "$bs_url/api/auth/guest/refresh" -H 'X-Requested-With: XMLHttpRequest'     | python3 -c 'import json,sys; print(json.load(sys.stdin)["backstageIdentity"]["token"])')"
-  if curl -fsS -H "Authorization: Bearer $token" "$bs_url/api/proxy/compliance-engine/scores"       > "$EVIDENCE_DIR/backstage-proxy-scores.json"; then
+  # aws-up kiểm proxy TRƯỚC smoke.sh nên có thể chưa có scan nào: engine trả 404
+  # "No cluster-wide scores" vẫn chứng minh đường EC2 → internal LB → engine (lab 2026-12-07
+  # báo lỗi nhầm vì dùng curl -f). smoke.sh chỉ scan namespace: điểm cluster trên
+  # /compliance cần một scan toàn cluster (nút Run Scan hoặc POST /scans {}).
+  code="$(curl -sS -o "$EVIDENCE_DIR/backstage-proxy-scores.json" -w '%{http_code}'     -H "Authorization: Bearer $token" "$bs_url/api/proxy/compliance-engine/scores" || true)"
+  if [ "$code" = "200" ]; then
     log "Backstage proxy → engine OK ($bs_url/compliance)"
+  elif [ "$code" = "404" ] && grep -q 'No cluster-wide scores' "$EVIDENCE_DIR/backstage-proxy-scores.json"; then
+    log "Backstage proxy → engine OK (engine trả 404: chưa có scan toàn cluster)"
   else
-    warn "Backstage proxy → engine lỗi: kiểm SG internal LB / COMPLIANCE_ENGINE_URL trong /opt/backstage/.env"
+    warn "Backstage proxy → engine lỗi (HTTP $code): kiểm SG internal LB / COMPLIANCE_ENGINE_URL trong /opt/backstage/.env"
   fi
 fi
 

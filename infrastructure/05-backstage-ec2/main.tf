@@ -1,13 +1,16 @@
 # ─── Data Sources ──────────────────────────────────────────────────────────
 
-# Lookup latest Amazon Linux 2023 AMI if ami_id is not provided
+# Lookup latest Amazon Linux 2023 AMI if ami_id is not provided.
+# Pattern phải loại bản "minimal": `al2023-ami-*-x86_64` khớp cả `al2023-ami-minimal-*`,
+# và most_recent đã chọn bản minimal (lab 2026-12-07). Bản đó không có amazon-ssm-agent,
+# nên EC2 không đăng ký với SSM: backstage/scripts/deploy.sh và Session Manager không dùng được.
 data "aws_ami" "amazon_linux_2023" {
   most_recent = true
   owners      = ["amazon"]
 
   filter {
     name   = "name"
-    values = ["al2023-ami-*-x86_64"]
+    values = ["al2023-ami-2023.*-x86_64"]
   }
 
   filter {
