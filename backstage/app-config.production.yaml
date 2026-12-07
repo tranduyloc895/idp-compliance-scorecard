@@ -6,6 +6,12 @@ app:
 backend:
   baseUrl: ${BACKSTAGE_BASE_URL}
   listen: ':7007'
+  # EC2 phục vụ HTTP thuần trên một IP (không TLS). CSP mặc định của helmet có
+  # `upgrade-insecure-requests`: trình duyệt đổi mọi request JS/CSS sang https://<ip>:7007,
+  # lỗi ERR_SSL_PROTOCOL_ERROR và trang trắng. Trình duyệt miễn cho localhost nên CI e2e
+  # không lộ lỗi này. Đặt false để bỏ directive (connect-src lấy từ app-config.yaml).
+  csp:
+    upgrade-insecure-requests: false
   cors:
     origin: ${BACKSTAGE_BASE_URL}
   database:
