@@ -1,0 +1,10 @@
+PASS readiness (200)
+PASS proxy without token (401)
+FAIL proxy GET /scores (expected 200, got 404)
+PASS proxy GET /scores/workloads?namespace=compliance-test (200)
+PASS proxy GET /scores/infrastructure (200)
+PASS proxy GET /findings?namespace=compliance-test&workload=workload-a-poor&limit=200 (200)
+PASS proxy GET /findings?limit=1 (200)
+INFO proxy GET /ai/summary -> 503 (503 là đúng thiết kế khi không có GEMINI_API_KEY)
+INFO /api/catalog/entities?filter=kind=component -> 5 cart,catalog-svc,checkout,orders,ui
+INFO /api/catalog/entities?filter=kind=template -> 1 new-microservice

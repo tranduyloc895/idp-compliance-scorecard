@@ -61,6 +61,14 @@ code=$(curl -s -o /dev/null -w '%{http_code}' "$BS/api/proxy/compliance-engine/s
 echo "no-token /scores -> $code" | tee "$EVIDENCE_DIR/proxy-auth.txt"
 [ "$code" = "401" ] || { log "expected 401 without token, got $code"; exit 1; }
 
+log "3a2. CSP must not upgrade requests to https (EC2 serves plain HTTP on an IP)"
+csp=$(curl -s -D - -o /dev/null "$BS/" | tr -d '\r' | grep -i '^content-security-policy:' || true)
+echo "$csp" > "$EVIDENCE_DIR/csp.txt"
+case "$csp" in
+  "") log "no Content-Security-Policy header"; exit 1 ;;
+  *upgrade-insecure-requests*) log "CSP still has upgrade-insecure-requests"; exit 1 ;;
+esac
+
 log "3b. guest token"
 curl -fsS "$BS/api/auth/guest/refresh" -H 'X-Requested-With: XMLHttpRequest' > "$EVIDENCE_DIR/.guest.json"
 TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["backstageIdentity"]["token"])' "$EVIDENCE_DIR/.guest.json")
