@@ -348,3 +348,26 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
   2. Chạy `aws-up --dry-run --with-backstage` → hỏi → `aws-up --yes --with-backstage`.
   3. Kiểm dashboard trên EC2 bằng browser thật, lưu evidence.
   4. Chạy `aws-down`.
+
+### 2026-12-07 (tiếp) — merge PR #14, #15; image Backstage lên ECR; dry-run aws-up
+- **PR #14 merge `83ec480`** (người dùng đồng ý). Nhánh `feat/backstage-workspace` đã xoá.
+  - Vì PR sửa mô tả trong `_build-push.yml` dùng chung, 5 service và engine cũng build lại, push tag `83ec480` và commit tag vào GitOps (6 commit `[skip ci]`). Cả 6 workflow xanh.
+  - `CI — backstage` (run 47732785182) **fail ở Trivy gate, image không được push**: 2 CRITICAL đã có bản sửa, `tar` 6.2.1 (CVE-2026-59873), ở `node-gyp/node_modules/tar` và `cacache/node_modules/tar`.
+  - Nguồn: `node-gyp@^10.0.0` do scaffold khai báo ở `backstage/package.json` và `packages/backend/package.json`. Code runtime đã dùng `tar` 7.5.24.
+  - Job e2e trong `validate` quét Trivy ở chế độ report-only nên không chặn trước khi merge.
+- **PR #15 merge `db2b62c`** (người dùng đồng ý): `node-gyp` → `^13.1.0`, lockfile chỉ còn `tar@7.5.24`, bỏ `cacache`.
+  - `CI — backstage` (run 47735519873) xanh: build → Trivy gate → push.
+  - ECR `retail-store/backstage:db2b62c`, 305 MB nén, digest `sha256:c167735d…0d425`.
+- **`validate` trên `main` `db2b62c` (run 47735519797) fail ở `backstage-e2e`:** kiểm catalog ra 0 entity.
+  - Nguyên nhân là race trong test: Backstage ready sau 8 giây, script hỏi catalog 1 giây sau, khi catalog chưa nạp xong location file.
+  - Sửa ở **PR #16** (`fix/backstage-e2e-catalog-wait`): chờ đủ entity, tối đa 120 giây. Chưa merge.
+
+Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`; giờ UTC):
+
+| Thời điểm | Lệnh | Tạo/sửa tài nguyên | Chi phí | Kết quả |
+|---|---|---|---|---|
+| 2026-12-07 02:31 | (CI) `CI — backstage` push image | image `retail-store/backstage:db2b62c` trong ECR | lưu trữ ECR ~0.3 GB | push xong, qua Trivy gate |
+| 2026-12-07 02:36 | `aws-up.sh --dry-run --with-backstage` (code = `main` `db2b62c`) | không | 0 | **exit 0**. Preflight pass: 6 image `83ec480` + `backstage:db2b62c` có trong ECR; port 7007 sẽ chỉ mở cho IP máy chạy script (/32). 01-network plan **19 add/0/0**. Không plan được 02-cluster-eks và 05-backstage-ec2 vì 01 chưa có resource (remote state rỗng). Evidence `docs/evidence/aws/20261207T023631Z-up/` |
+
+- **Rủi ro còn lại:** `05-backstage-ec2` (userdata mới, EIP association, pull image từ ECR) chưa từng được plan hay apply với AWS thật. Lần `aws-up --yes --with-backstage` đầu tiên có thể lỗi ở bước này.
+- **Việc tiếp theo:** merge PR #16 (hỏi trước) → hỏi người dùng → `aws-up.sh --yes --with-backstage` (≈ $0.35/giờ cho EKS + NAT, cộng EC2 t3.medium) → kiểm dashboard bằng browser → `aws-down.sh`.

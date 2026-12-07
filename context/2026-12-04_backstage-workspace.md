@@ -96,3 +96,11 @@ Làm theo `docs/plans/backstage-session-prompt.md`. Sửa vấn đề #22 từ a
   - Plan lại cả hai module: No changes.
 - Chưa có image Backstage trong ECR (repo 0 image) cho đến khi merge PR #14.
 - Nhật ký lệnh: `context/2026-11-15_testable-rebuild-progress.md`, mục "2026-12-07".
+
+### Bổ sung 2026-12-07 (sau merge)
+- PR #14 merge `83ec480`; PR #15 merge `db2b62c`.
+- **Trivy gate chặn image đầu tiên:** `tar` 6.2.1 (CVE-2026-59873) đi kèm `node-gyp@^10` của scaffold. Sửa bằng `node-gyp ^13.1.0` (PR #15). Image `retail-store/backstage:db2b62c` đã có trong ECR.
+- **Race trong `scripts/backstage-e2e.sh`:** readiness không chờ catalog nạp xong, nên kiểm catalog có thể ra 0 entity trên runner nhanh. Sửa ở PR #16 (chưa merge).
+- **Bài học:** job e2e trong `validate` quét Trivy report-only, nên CRITICAL chỉ lộ ra sau khi merge. Nên bật cùng mức gate cho image Backstage trong `validate`.
+- `aws-up.sh --dry-run --with-backstage` exit 0 (evidence `docs/evidence/aws/20261207T023631Z-up/`). `05-backstage-ec2` chưa được plan với AWS thật.
+
