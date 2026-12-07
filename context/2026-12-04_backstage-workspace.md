@@ -104,3 +104,9 @@ Làm theo `docs/plans/backstage-session-prompt.md`. Sửa vấn đề #22 từ a
 - **Bài học:** job e2e trong `validate` quét Trivy report-only, nên CRITICAL chỉ lộ ra sau khi merge. Nên bật cùng mức gate cho image Backstage trong `validate`.
 - `aws-up.sh --dry-run --with-backstage` exit 0 (evidence `docs/evidence/aws/20261207T023631Z-up/`). `05-backstage-ec2` chưa được plan với AWS thật.
 
+### Kết thúc phiên 2026-12-07
+- PR #16 merge `ed5d583` (e2e chờ catalog nạp xong). Không PR mở, chỉ còn nhánh `main`.
+- AWS: không có tài nguyên tính tiền theo giờ; ECR có `retail-store/backstage:db2b62c`.
+- Chưa làm: chạy trên EKS/EC2 (DoD 6), viết lại `docs/SETUP.md` và `backstage/README.md`, bảng trạng thái #22–#26 và 5.1.
+- Prompt phiên tiếp theo: `docs/plans/backstage-session-2-prompt.md`.
+

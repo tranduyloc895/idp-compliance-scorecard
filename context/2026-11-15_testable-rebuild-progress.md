@@ -371,3 +371,25 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`; giờ UTC):
 
 - **Rủi ro còn lại:** `05-backstage-ec2` (userdata mới, EIP association, pull image từ ECR) chưa từng được plan hay apply với AWS thật. Lần `aws-up --yes --with-backstage` đầu tiên có thể lỗi ở bước này.
 - **Việc tiếp theo:** merge PR #16 (hỏi trước) → hỏi người dùng → `aws-up.sh --yes --with-backstage` (≈ $0.35/giờ cho EKS + NAT, cộng EC2 t3.medium) → kiểm dashboard bằng browser → `aws-down.sh`.
+
+### Kết thúc phiên 2026-12-07 (người dùng dừng trước giai đoạn C)
+- **PR #16 merge `ed5d583`** (người dùng cho phép merge khi kết thúc phiên): `scripts/backstage-e2e.sh` chờ catalog nạp đủ entity trước khi kiểm. CI của PR: 28 check xanh; `timings.txt` có thêm mốc `catalog_ingested`.
+- **Repo:** không PR mở, chỉ còn nhánh `main`.
+- **AWS lúc dừng** (kiểm CLI chỉ đọc, 2026-12-07 02:50 UTC, mọi lệnh rc=0):
+  - không có EKS, EC2, NAT gateway, Elastic IP, load balancer, VPC lab hay EBS volume;
+  - ECR `retail-store/backstage` có 1 image, tag `db2b62c`.
+  - Chỉ còn lớp nền. **Chưa chạy `aws-up --yes`** trong cả hai phiên Backstage.
+- **Trạng thái DoD buổi Backstage:**
+
+| # | Hạng mục | Trạng thái | Kiểm chứng |
+|---|---|---|---|
+| 1 | Workspace + `yarn.lock`, tsc/build | **Đạt** | CI job `backstage` |
+| 2 | Route, card EntityPage, proxy, contract build | **Đạt** | CI `backstage`, `backstage-e2e` |
+| 3 | Dashboard hiển thị dữ liệu, kiểm bằng browser | **Đạt với fixture trong CI** (Chromium/Playwright); **chưa đạt với dữ liệu EKS** | `docs/evidence/backstage/20261204T095027Z-ci-e2e/` |
+| 4 | Catalog + template ở Create | **Đạt** | `api-checks.txt` |
+| 5 | Dockerfile build, CI xanh, image | **Đạt**; image đã push sau khi người dùng đồng ý | `CI — backstage` run 47735519873 |
+| 6 | EKS + EC2 | **Chưa làm** | — |
+| 7 | Evidence | **Một phần** (CI, dry-run) | `docs/evidence/backstage/`, `docs/evidence/aws/20261207T023631Z-up/` |
+| 8 | SETUP, README, bảng #22–#26 và 5.1 | **Chưa làm** | — |
+
+- **Phiên tiếp theo:** dùng `docs/plans/backstage-session-2-prompt.md`.
