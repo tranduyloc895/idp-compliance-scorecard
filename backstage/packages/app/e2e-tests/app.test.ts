@@ -70,8 +70,12 @@ test('compliance dashboard renders engine data', async ({ page }) => {
 
     // 3. Filter findings by workload
     // Đăng ký chờ response TRƯỚC khi click (request có thể xong trước khi kịp chờ).
+    // Request phải có scan_id: thiếu nó engine trả finding của mọi scan (lab 2026-12-07).
     const filtered = page.waitForResponse(
-      r => r.url().includes(`workload=${FILTER_WORKLOAD}`) && r.status() === 200,
+      r =>
+        r.url().includes(`workload=${FILTER_WORKLOAD}`) &&
+        r.url().includes('scan_id=') &&
+        r.status() === 200,
     );
     await page.getByTestId(`score-card-${FILTER_WORKLOAD}`).click();
     await filtered;

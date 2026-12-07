@@ -9,7 +9,7 @@
  *   5. Recommendation Panel (Rule + AI Basic + AI Enriched + Compare)
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,
@@ -98,11 +98,25 @@ export function CompliancePage() {
   const [selectedWorkload, setSelectedWorkload] = useState<string | null>(null);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
 
-  // Lọc finding theo workload (GET /findings?namespace=&workload=), bỏ lọc khi bấm lại.
+  // GET /findings không có scan_id trả finding của MỌI scan, và engine tự scan 30 phút một lần:
+  // lab 2026-12-07 bảng hiện 105 dòng cho workload A (35 finding × 3 scan). Luôn lọc theo đúng
+  // scan đang hiển thị điểm: scan của điểm workload khi lọc theo workload, scan của điểm
+  // cluster khi không lọc. Chưa có scan tương ứng (404) thì không gửi scan_id.
+  const clusterScanId = scores?.scan_id;
+  const workloadScanId = wl.workloads?.scan_id;
+  const workloadNamespace = wl.namespace;
+  useEffect(() => {
+    setFilters(
+      selectedWorkload
+        ? { namespace: workloadNamespace, workload: selectedWorkload, scan_id: workloadScanId, limit: 200 }
+        : { scan_id: clusterScanId, limit: 200 },
+    );
+  }, [selectedWorkload, clusterScanId, workloadScanId, workloadNamespace, setFilters]);
+
+  // Lọc finding theo workload (GET /findings?namespace=&workload=&scan_id=), bỏ lọc khi bấm lại.
   const selectWorkload = (name: string | null) => {
     setSelectedWorkload(name);
     setSelectedFinding(null);
-    setFilters(name ? { namespace: wl.namespace, workload: name, limit: 200 } : { limit: 200 });
   };
   const [scanning, setScanning] = useState(false);
   const [snackMsg, setSnackMsg] = useState('');
