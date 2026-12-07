@@ -31,13 +31,48 @@ Làm theo `docs/plans/backstage-session-2-prompt.md` (giai đoạn C). Chạy `a
 - Trình duyệt miễn cho `localhost`, nên job `backstage-e2e` trong CI không lộ lỗi. Đây là lý do "CI xanh" chưa đủ.
 - Sửa: `backend.csp.upgrade-insecure-requests: false` trong `app-config.production.yaml`; `scripts/backstage-e2e.sh` thêm bước 3a2 fail nếu header còn directive này.
 
+### Lỗi 4: `deploy.sh` không chạy được vì EC2 không đăng ký với SSM (PR #18)
+- `backstage/scripts/deploy.sh 81c286a` báo `InvalidInstanceId: Instances not in a valid state for account`.
+- Filter AMI `al2023-ami-*-x86_64` khớp cả `al2023-ami-minimal-*`, bản không có `amazon-ssm-agent`. Userdata có `|| true` nên không báo gì.
+- Sửa: filter `al2023-ami-2023.*-x86_64`; userdata cài `amazon-ssm-agent` và in cảnh báo khi agent không chạy.
+- EC2 được thay bằng `aws-up.sh --yes --with-backstage --skip-smoke` chạy từ nhánh của PR #18 (người dùng đồng ý): 2 added, 2 destroyed, Elastic IP giữ nguyên, 393 giây. `01-network` và `02-cluster-eks` 0/0/0, tức provider exec đã chạy một lần apply thật.
+
+### Lỗi 5: trang trắng sau khi đăng nhập Guest, `crypto.randomUUID is not a function` (PR #19)
+- Origin HTTP trên IP không phải secure context, nên trình duyệt không có `crypto.randomUUID`. Backstage gọi hàm này khi đăng ký subscription.
+- Xác nhận giả thuyết bằng cách tiêm tạm một polyfill qua công cụ debug của browser, rồi sửa trong code.
+- Sửa: `packages/app/src/insecureContextPolyfill.ts` (UUID v4 từ `crypto.getRandomValues`), import trước `./App`. Test e2e gỡ `randomUUID` và `subtle` trước khi app tải để giả lập origin HTTP.
+
+### Lỗi 6: bảng findings cộng dồn mọi scan (PR #19)
+- Workload A hiện 105 dòng (35 finding × 3 scan). Plugin gọi `/findings` không có `scan_id`; engine tự scan 30 phút một lần.
+- Sửa: `CompliancePage.tsx` luôn gửi `scan_id` của scan đang hiển thị điểm. Test e2e yêu cầu request lọc có `scan_id=`.
+
+### Kết quả cuối trên image `0a13468` (DoD 2)
+- Mở bằng browser tích hợp, đăng nhập Guest, không tiêm gì. Scan 5 (toàn cluster, hợp lệ, tạo bằng nút Scan Now): cluster 18.46 Poor; hạ tầng 28.75; A 8.08 Poor, B 69.23 Fair, C 34.49 Poor.
+- Số trên UI trùng response engine. Proxy và engine (qua `kubectl port-forward`) trả dữ liệu giống hệt cho 9 đường dẫn.
+- Bấm workload A: 35 dòng, bằng số trên thẻ. Recommendation rule-based WS-001. Card trên entity `ui`. Template ở `/create`.
+- Console chỉ có 503 của `/ai/summary` (không có `GEMINI_API_KEY`).
+
+### Quan sát thêm: scan 4 mất nguồn Kyverno
+- CronJob 05:00 UTC: collector Kyverno nhận `429 "storage is (re)initializing"` (`Retry-After: 1`) khi đọc `ClusterPolicyReport`, không thử lại.
+- Engine ghi `valid=false`, coverage 0.35; dashboard hiện "no data" cho A/B/C. Đây là hành vi đúng của sửa đổi audit 5.2, quan sát được với lỗi thật.
+- Scan kế tiếp (Scan Now, 05:15) hợp lệ.
+
 ## Các file đã thay đổi
-- PR #17 (`fix/backstage-csp-http`): `backstage/app-config.production.yaml`, `scripts/backstage-e2e.sh`.
-- PR #18 (`fix/eks-exec-token-proxy-check`): `infrastructure/02-cluster-eks/provider.tf`, `scripts/aws-up.sh`.
-- Evidence: `docs/evidence/aws/20261207T030351Z-up/` (dry-run), `20261207T030635Z-up/` (lần 1, lỗi), `20261207T032825Z-up/` (lần 2, smoke PASS), `docs/evidence/backstage/20261207T035224Z-eks/`. Account id, Elastic IP và IP public của người dùng đã được che.
-- `context/2026-11-15_testable-rebuild-progress.md`: nhật ký lệnh AWS của buổi.
+- PR #17 (`81c286a`): `backstage/app-config.production.yaml`, `scripts/backstage-e2e.sh`.
+- PR #18 (`2bbbda7`): `infrastructure/02-cluster-eks/provider.tf`, `scripts/aws-up.sh`, `infrastructure/05-backstage-ec2/main.tf`, `infrastructure/05-backstage-ec2/userdata.sh.tftpl`.
+- PR #19 (`0a13468`): `backstage/packages/app/src/insecureContextPolyfill.ts`, `backstage/packages/app/src/index.tsx`, `backstage/plugins/compliance-scorecard/src/components/CompliancePage/CompliancePage.tsx`, `backstage/packages/app/e2e-tests/app.test.ts`.
+- Tài liệu: `docs/SETUP.md` (mục "Backstage trên EC2", Troubleshooting), `backstage/README.md` (viết lại).
+- Evidence: `docs/evidence/aws/20261207T030351Z-up/` (dry-run), `20261207T030635Z-up/` (lần 1, lỗi), `20261207T032825Z-up/` (lần 2, smoke PASS), `20261207T044419Z-up/` (thay EC2), `docs/evidence/backstage/20261207T035224Z-eks/` (ảnh chụp, response, console, network, version). Account id, Elastic IP và IP public của người dùng đã được che.
+- `context/2026-11-15_testable-rebuild-progress.md`: nhật ký lệnh AWS của buổi, bảng trạng thái #22–#27 và 5.1.
 
 ## Ghi chú / Vấn đề còn lại
 - `aws-up.sh` ghi account id vào `steps.log`, `meta.txt`, `image-digests.tsv`; buổi này che bằng tay trước khi commit. 29 file commit từ các buổi trước vẫn chứa account id, chờ người dùng quyết định.
-- Provider exec cần aws-cli v2 trong PATH của máy chạy terraform. Chưa kiểm bằng một lần `aws-up` từ đầu.
+- Provider exec cần aws-cli v2 trong PATH của máy chạy terraform. Đã chạy một lần apply thật trên cluster có sẵn; chưa kiểm bằng một lần `aws-up` từ đầu.
 - `instance_type` mặc định `t3.small` chưa được thử; buổi này dùng `t3.medium`.
+- Collector Kyverno không thử lại khi API server trả 429: một lỗi thoáng qua làm cả scan không hợp lệ.
+- Dashboard với scan không hợp lệ: thẻ cluster vẫn hiện điểm kèm "coverage N%", biểu đồ xu hướng vẽ scan đó như điểm thường, Domain Breakdown vẽ miền lỗi là 0.
+- Plugin gửi một request `/findings` không có `scan_id` khi trang vừa tải (thừa).
+- Workload B ("excellent") đạt 69.23 Fair vì Supply Chain bằng 0 (279 CVE từ Trivy). Thang điểm A/B/C chưa khớp tên gọi; cần xem lại scorer hoặc image trước khi dùng làm số liệu.
+- Recommendation SC-002 cho CVE đính kèm YAML mẫu không khớp (lỗi ở `compliance-engine/app/recommender`).
+- Card trên trang entity hiện điểm toàn cluster, chưa map entity sang workload.
+- GitHub OAuth (#25) và Golden Path chạy thật (#27) chưa làm.
