@@ -40,16 +40,25 @@ provider "aws" {
   }
 }
 
-# Get EKS cluster authentication token
-data "aws_eks_cluster_auth" "cluster" {
-  name = module.eks.cluster_name
+# Token EKS lấy bằng exec mỗi lần provider cần gọi API, không dùng
+# data "aws_eks_cluster_auth": data source đó được đọc ngay đầu apply và token chỉ có
+# hạn 15 phút. Lab 2026-12-07: EKS mất 13m21s + node group 1m46s + add-on, nên khi tới
+# helm_release.argocd token đã hết hạn (Unauthorized) và phải chạy lại aws-up.
+# Cần aws-cli v2 trong PATH của máy chạy terraform (WSL ~/tools/bin, CloudShell).
+locals {
+  eks_exec_args = ["eks", "get-token", "--cluster-name", module.eks.cluster_name, "--region", var.aws_region]
 }
 
 # Configure Kubernetes Provider
 provider "kubernetes" {
   host                   = module.eks.cluster_endpoint
   cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
-  token                  = data.aws_eks_cluster_auth.cluster.token
+
+  exec {
+    api_version = "client.authentication.k8s.io/v1beta1"
+    command     = "aws"
+    args        = local.eks_exec_args
+  }
 }
 
 # Configure Helm Provider
@@ -57,6 +66,11 @@ provider "helm" {
   kubernetes {
     host                   = module.eks.cluster_endpoint
     cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
-    token                  = data.aws_eks_cluster_auth.cluster.token
+
+    exec {
+      api_version = "client.authentication.k8s.io/v1beta1"
+      command     = "aws"
+      args        = local.eks_exec_args
+    }
   }
 }
