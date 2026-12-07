@@ -449,3 +449,12 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
 | #26 Template được đăng ký | **Đạt** | "Create a New Microservice" hiện ở `/create` trên EC2 | Chưa chạy template (xem #27) |
 | #27 Golden Path tạo service chạy được | **Chưa làm** (ngoài phạm vi) | — | Skeleton thiếu source; cần GitHub token, ECR/OIDC cho repo mới |
 | 5.1 Contract API ↔ plugin | **Đạt cho các luồng dashboard dùng** | `contract:build` trong CI; trên EC2: scores, workloads, infrastructure, findings, rule recommendation đều 200 và hiển thị đúng | Luồng AI (`/ai/*`) chưa kiểm vì không có `GEMINI_API_KEY`; card trên entity vẫn hiện điểm toàn cluster, chưa map entity sang workload; recommendation SC-002 cho CVE đính kèm YAML không khớp (lỗi engine) |
+
+## Bước tiếp theo (cập nhật 2026-12-07, sau buổi Backstage 2)
+- Buổi kế tiếp: "điểm số đáng tin". Prompt: `docs/plans/scoring-session-prompt.md`.
+  1. Người dùng chọn phương án chấm miền Supply Chain (đổi công thức cho nguồn chỉ báo lỗi, đổi image workload, hoặc cả hai).
+  2. Collector thử lại khi API server trả 429/503.
+  3. Dashboard hiển thị rõ scan không hợp lệ.
+  4. Một lần lab EKS ngắn để xác nhận điểm A/B/C trên cluster thật.
+- Sau đó mới tới nhánh AI (audit 5.4), GitHub OAuth (#25), Golden Path (#27).
+- AWS: chỉ còn lớp nền (kiểm CLI 2026-12-07 07:08 UTC).
