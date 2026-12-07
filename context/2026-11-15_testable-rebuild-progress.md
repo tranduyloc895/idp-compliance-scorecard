@@ -393,3 +393,18 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`; giờ UTC):
 | 8 | SETUP, README, bảng #22–#26 và 5.1 | **Chưa làm** | — |
 
 - **Phiên tiếp theo:** dùng `docs/plans/backstage-session-2-prompt.md`.
+
+## 2026-12-07 — buổi Backstage 2 (EKS + EC2, giai đoạn C và D)
+- Prompt: `docs/plans/backstage-session-2-prompt.md`. Bắt đầu từ `main` = `4a821fe`, sạch, không PR mở, chỉ còn nhánh `main`. `validate` trên `4a821fe` xanh (run 47738394602).
+- **Ghi chú đọc code trước khi dựng:**
+  - `infrastructure/05-backstage-ec2/variables.tf` mặc định `instance_type = "t3.small"`; `aws-up.sh` không truyền loại khác. Mục "2026-12-07 (tiếp)" ở trên ghi `t3.medium` là chưa khớp code.
+  - Dry-run dừng sau `01-network` khi state rỗng, nên `05-backstage-ec2` chỉ được apply lần đầu ở bước 5 của `aws-up --yes`, không có plan trước.
+  - `userdata.sh.tftpl` dùng `set -euo pipefail` và chỉ chạy một lần; EIP được gắn sau khi instance boot.
+- **Account id trong repo public:** `steps.log` do `aws-up.sh` sinh ghi account id. Đã che trong evidence của buổi này trước khi commit. 29 file đã commit từ các buổi trước vẫn chứa account id (gồm evidence cũ và context log); chưa xử lý, chờ người dùng quyết định.
+
+Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
+
+| Thời điểm | Lệnh | Tạo/sửa tài nguyên | Chi phí | Kết quả |
+|---|---|---|---|---|
+| 2026-12-07 03:01 | `aws sts get-caller-identity` và kiểm chỉ đọc (EKS, EC2, NAT, EIP, ELB, ECR) | không | 0 | user IAM `idp`; người dùng xác nhận account. Không có EKS, EC2, NAT, EIP, load balancer. ECR `retail-store/backstage:db2b62c` |
+| 2026-12-07 03:03 | `aws-up.sh --dry-run --with-backstage` (code = `main` `4a821fe`) | không | 0 | **exit 0**. Preflight pass: 6 image `83ec480` + `backstage:db2b62c`; port 7007 chỉ mở cho IP máy chạy script (/32). 01-network plan **19 add/0/0**. Không plan được 02-cluster-eks và 05-backstage-ec2 (state 01 rỗng). Evidence `docs/evidence/aws/20261207T030351Z-up/` |
