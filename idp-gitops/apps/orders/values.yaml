@@ -2,7 +2,7 @@ name: orders
 image:
   # registry lấy từ apps/image-registry.yaml; tag do CI ghi (MANAGED BY CI)
   repository: retail-store/orders
-  tag: "f474fb2"
+  tag: "83ec480"
 resources:
   requests:
     cpu: 100m
