@@ -222,6 +222,7 @@ Chỉ ghi các lỗi **đã gặp thật** trong quá trình làm. Lỗi trên A
 | Mở `http://<eip>:7007` thấy trang trắng; console: `Failed to load resource: net::ERR_SSL_PROTOCOL_ERROR` cho mọi file JS/CSS | CSP mặc định của Backstage (helmet) có `upgrade-insecure-requests`; EC2 chạy HTTP thuần nên trình duyệt đổi request sang `https://<eip>:7007`. Trình duyệt miễn cho `localhost`, nên CI e2e không lộ | **Đã sửa (PR #17):** `backend.csp.upgrade-insecure-requests: false` trong `app-config.production.yaml`; `backstage-e2e.sh` fail nếu header còn directive này |
 | Trang trắng ngay sau khi bấm **Enter** (Guest); console: `TypeError: globalThis.crypto.randomUUID is not a function` | `http://<ip>:7007` không phải secure context nên trình duyệt không có `crypto.randomUUID`; client signals của Backstage gọi nó sau đăng nhập | **Đã sửa (PR #19):** polyfill trong `packages/app/src/insecureContextPolyfill.ts`; e2e gỡ `randomUUID` và `subtle` trước khi app tải để giả lập |
 | Bấm một workload trên `/compliance`: bảng findings nhiều gấp N lần số trên card (2026-12-07: 105 dòng, card ghi 35) | `GET /findings` không có `scan_id` trả finding của mọi scan; CronJob của engine scan 30 phút một lần | **Đã sửa (PR #19):** plugin gửi `scan_id` của scan đang hiển thị điểm |
+| `/compliance`: thẻ A/B/C hiện "no data", "coverage 0%", `WS — (error)`; thẻ cluster hiện "coverage 35%" (2026-12-07, scan tự động 05:00) | Collector Kyverno nhận `429 Too Many Requests` (`"storage is (re)initializing"`, `Retry-After: 1`) từ API server khi đọc `ClusterPolicyReport` và không thử lại. Engine ghi scan `valid=false` và không tính điểm (đúng theo audit 5.2) | Bấm **Scan Now**, hoặc chờ scan kế tiếp (30 phút). Log: `kubectl -n compliance logs deploy/compliance-engine \| grep -i kyverno`. Chưa sửa gốc: collector cần thử lại khi gặp 429 |
 | `backstage/scripts/deploy.sh <tag>`: `InvalidInstanceId ... Instances not in a valid state for account`; userdata log: `Unit file amazon-ssm-agent.service does not exist` | Filter AMI `al2023-ami-*-x86_64` khớp cả `al2023-ami-minimal-*`, `most_recent` chọn bản minimal, bản này không có SSM agent. Không có SSH key nên không vào được instance | **Đã sửa (PR #18):** filter `al2023-ami-2023.*-x86_64`, userdata cài `amazon-ssm-agent`. Chạy lại `aws-up.sh --yes --with-backstage` để thay EC2 (2 added, 2 destroyed; Elastic IP giữ nguyên) |
 
 ## 7. Chi phí (cấu hình thật trong Terraform, us-east-1)
@@ -235,6 +236,9 @@ Thời gian tính tiền theo giờ thực tế (ước tính theo bảng dướ
 | Lab 1 (2026-11-16) | 04:01 → 05:12 UTC | ~71 phút | ≈ $0.42 |
 | Lab 2 (2026-12-02) | 02:04 → 03:55 UTC | ~111 phút | ≈ $0.65 |
 | Lab 3 (2026-12-04) | 04:51 → 06:52 UTC | ~121 phút | ≈ $0.71 |
+| Lab 4 (2026-12-07, có Backstage EC2 `t3.medium`) | 03:07 → 06:58 UTC | ~231 phút | ≈ $1.5 |
+
+Lab 4: `aws-up --yes --with-backstage` trên cluster đã có mất 1396 giây (gồm smoke); lần chạy từ đầu dừng ở phút 21 vì token EKS hết hạn (đã sửa, PR #18). `aws-down --yes` mất 1178 giây: Backstage EC2 252 giây, EKS thêm 841 giây, network thêm 71 giây.
 
 Cộng thêm: KMS key của mỗi lần dựng ($1/tháng, chờ xoá 7 ngày) và CloudWatch Logs ingest (nhỏ).
 

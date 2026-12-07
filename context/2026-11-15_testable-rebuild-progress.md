@@ -419,6 +419,7 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
 | 2026-12-07 05:15 | Nút **Scan Now** trên dashboard (`POST /scans` qua proxy) | không (một scan mới trong DB của engine) | 0 | 202; scan 5 toàn cluster, hợp lệ, coverage 1.0. Cần vì scan 4 (CronJob 05:00) mất nguồn Kyverno do API server trả 429 |
 | 2026-12-07 06:02 | `aws-down.sh --dry-run` | không | 0 | **exit 0**. Plan destroy: `05-backstage-ec2` 9, `02-cluster-eks` 46, `01-network` 19. Evidence `docs/evidence/aws/20261207T060215Z-down/` |
 | 2026-12-07 06:38 | `aws-down.sh --yes` (người dùng đồng ý; code = `main` `8e194f6`), rồi kiểm CLI độc lập | huỷ EC2 Backstage + EIP, EKS + node group, Argo CD, load balancer, NAT, VPC. Giữ lớp nền (state bucket, ECR, OIDC, SSM) | dừng ≈ $0.40/giờ; đã chạy từ 03:07, khoảng 3,5 giờ ≈ $1.4 | đang chạy (cập nhật ở dòng dưới khi xong) |
+| 2026-12-07 06:58 | (kết quả lệnh 06:38) và kiểm CLI độc lập lúc 06:58:44 | đã huỷ: `05-backstage-ec2` 9, `02-cluster-eks` 46, `01-network` 19 | dừng tính tiền lúc 06:58; cả buổi 03:07 → 06:58 ≈ 231 phút ≈ $1.5 (ước tính, chưa đối chiếu hoá đơn) | **exit 0** sau 1178s (Backstage 252s, EKS tới 1093s, network tới 1164s). Script không thấy tài nguyên mồ côi. Kiểm độc lập: 0 EKS, 0 EC2, 0 NAT, 0 EIP, 0 load balancer, 0 VPC ngoài mặc định, 0 EBS, 0 ENI, 0 log group `/aws/eks`; state của ba layer rỗng. Lớp nền còn: bucket state, 7 repo ECR, OIDC GitHub, 6 tham số SSM. 7 KMS key đang chờ xoá (7 ngày). Evidence `docs/evidence/aws/20261207T063834Z-down/` |
 
 - **PR đã merge trong buổi (người dùng đồng ý từng PR):** #17 `81c286a` (CSP), #18 `2bbbda7` (token EKS bằng exec, kiểm proxy chấp nhận 404 chưa có scan, AMI chuẩn + cài SSM agent), #19 `0a13468` (polyfill `crypto.randomUUID`, findings lọc theo scan đang hiển thị). Nhánh đã xoá.
 - **Lỗi tìm được bằng browser thật trên EC2 (CI e2e trên localhost không lộ):**
@@ -431,6 +432,10 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
   - Bấm `workload-a-poor`: 35 dòng (33 FAIL, 2 PASS; 9 Kyverno, 26 Trivy), request có `scan_id=5`. Recommendation WS-001 cho `require-run-as-non-root`. Card trên entity `ui` hiện 18/100. Template có ở `/create`.
   - Console chỉ có 503 của `/ai/summary`; mọi request proxy 200 (POST `/scans` 202).
 - **Scan 4 (CronJob 05:00) không hợp lệ:** collector Kyverno nhận `429 "storage is (re)initializing"` (`Retry-After: 1`) khi đọc `ClusterPolicyReport` và không thử lại. Engine ghi `valid=false`, coverage 0.35; dashboard hiện "no data" cho A/B/C (đúng theo sửa đổi audit 5.2). Còn lại: thẻ điểm cluster vẫn hiện 29/100 kèm "coverage 35%", biểu đồ xu hướng vẽ scan không hợp lệ như điểm thường, Domain Breakdown vẽ miền lỗi là 0. Chưa sửa.
+- **Sau khi huỷ (06:58 UTC):**
+  - Commit tài liệu `383d639` có sửa `backstage/README.md` nên kích hoạt `CI — backstage` (path `backstage/**`) và push thêm image `retail-store/backstage:383d639` lên ECR. Image này giống `0a13468` về code. Workflow chưa loại trừ file `.md`.
+  - Tham số SSM `/idp/backstage/compliance-engine-url` còn giữ URL của load balancer đã huỷ; `aws-up.sh` ghi đè ở lần dựng sau.
+  - ECR `retail-store/backstage` có 4 tag: `db2b62c`, `81c286a`, `0a13468`, `383d639`.
 - **Còn lại ở plugin (chưa sửa):** khi trang vừa tải, plugin gửi một request `/findings?limit=200` không có `scan_id` trước khi biết scan đang hiển thị (thừa, bảng đúng sau request thứ hai).
 
 ### Bảng trạng thái audit #22–#27 và 5.1 sau buổi Backstage 2 (2026-12-07)

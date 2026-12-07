@@ -1,0 +1,23 @@
+checked_at=2026-12-07T06:58:44Z region=us-east-1
+## Lớp tạo-huỷ (mong đợi: rỗng)
+eks_clusters: 
+ec2_instances_not_terminated: 
+nat_gateways_not_deleted: 
+elastic_ips: 0
+classic_elb: 0
+elbv2: 0
+non_default_vpcs: 
+ebs_volumes: 0
+network_interfaces: 0
+security_groups_non_default: 
+eks_log_groups: 
+iam_roles_idp_cluster: 
+kms_keys_pending_deletion: 7
+kms_customer_keys_enabled: 0
+## Lớp nền (mong đợi: còn nguyên)
+s3_buckets: idp-tfstate-<account-id>-us-east-1
+ecr_repos: retail-store/catalog retail-store/cart retail-store/ui retail-store/orders retail-store/backstage retail-store/compliance-engine retail-store/checkout
+ecr_backstage_tags: 0a13468 81c286a 383d639 db2b62c
+oidc_providers: arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com
+ssm_parameters: /idp/backstage/compliance-engine-url /idp/compliance/postgres-password /idp/monitoring/grafana-admin-password /idp/retail/catalog-db-password /idp/retail/catalog-db-root-password /idp/retail/orders-db-password
+terraform_state_resources: 01-network=0 02-cluster-eks=0 05-backstage-ec2=0
