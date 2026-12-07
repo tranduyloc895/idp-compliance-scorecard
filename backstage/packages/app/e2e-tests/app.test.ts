@@ -37,6 +37,14 @@ test('compliance dashboard renders engine data', async ({ page }) => {
     if (r.status() >= 400) httpErrors.push({ status: r.status(), method: r.request().method(), url: r.url() });
   });
 
+  // EC2 lab chạy HTTP trên IP, không phải secure context: trình duyệt không có
+  // crypto.randomUUID và crypto.subtle. localhost luôn là secure context, nên gỡ hai API này
+  // trước khi app tải để giả lập (lab 2026-12-07: trang trắng sau khi đăng nhập guest).
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Crypto.prototype, 'randomUUID');
+    Reflect.deleteProperty(Crypto.prototype, 'subtle');
+  });
+
   try {
     // 1. Guest sign-in + catalog
     await page.goto('/');
@@ -44,6 +52,8 @@ test('compliance dashboard renders engine data', async ({ page }) => {
     await expect(enter).toBeVisible({ timeout: 60_000 });
     await enter.click();
     await expect(page.getByText('Retail Store Platform Catalog')).toBeVisible({ timeout: 30_000 });
+    // API gốc đã bị gỡ ở trên, nên 'function' ở đây là polyfill của app.
+    expect(await page.evaluate(() => typeof crypto.randomUUID)).toBe('function');
     // Số entity catalog được kiểm qua API trong scripts/backstage-e2e.sh.
     await shot(page, '01-catalog');
 
