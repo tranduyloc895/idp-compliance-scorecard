@@ -21,7 +21,7 @@ Mục "Trạng thái dự án" còn ghi hệ thống chưa từng được tri�
 
 ## Các file đã thay đổi
 - `docs/plans/scoring-session-prompt.md` (mới): prompt mở đầu buổi sau.
-- `CLAUDE.md`: mục trạng thái, cấu trúc repo, lệnh thường dùng, quy tắc làm việc.
+- `CLAUDE.md`: mục trạng thái, cấu trúc repo, lệnh thường dùng, quy tắc làm việc. File này bị git ignore (`.gitignore` dòng 57), nên thay đổi chỉ có trên máy local và **không** nằm trong commit `7d5fd06`, dù message của commit có nhắc tới.
 - `context/2026-11-15_testable-rebuild-progress.md`: mục "Bước tiếp theo (cập nhật 2026-12-07)".
 
 ## Ghi chú / Vấn đề còn lại
