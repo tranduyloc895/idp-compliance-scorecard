@@ -13,6 +13,7 @@ import type {
   ScoresResponse,
   ScoreHistoryPoint,
   FindingsResponse,
+  FindingsQuery,
   RuleRecommendation,
   AIRecommendation,
   CompareRecommendationsResponse,
@@ -46,17 +47,31 @@ export class ComplianceApiError extends Error {
   }
 }
 
-const PROXY_BASE = '/api/proxy/compliance-engine';
+/** Proxy endpoint trong app-config.yaml: `proxy.endpoints['/compliance-engine']`. */
+const PROXY_PATH = '/compliance-engine';
+
+export interface ComplianceClientOptions {
+  /** Backstage DiscoveryApi: getBaseUrl('proxy') → <backend.baseUrl>/api/proxy */
+  discoveryApi: { getBaseUrl(pluginId: string): Promise<string> };
+  /** Backstage FetchApi: gắn token người dùng, proxy backend mới yêu cầu xác thực. */
+  fetchApi: { fetch: typeof fetch };
+}
 
 export class ComplianceClient implements ComplianceApi {
-  private readonly fetchApi: typeof fetch;
+  private readonly discoveryApi: ComplianceClientOptions['discoveryApi'];
+  private readonly fetchApi: ComplianceClientOptions['fetchApi'];
 
-  constructor(fetchApi?: typeof fetch) {
-    this.fetchApi = fetchApi ?? window.fetch.bind(window);
+  constructor(options: ComplianceClientOptions) {
+    this.discoveryApi = options.discoveryApi;
+    this.fetchApi = options.fetchApi;
+  }
+
+  private async url(path: string): Promise<string> {
+    return `${await this.discoveryApi.getBaseUrl('proxy')}${PROXY_PATH}${path}`;
   }
 
   private async get<T>(path: string): Promise<T> {
-    const res = await this.fetchApi(`${PROXY_BASE}${path}`);
+    const res = await this.fetchApi.fetch(await this.url(path));
     if (!res.ok) {
       const text = await res.text();
       throw new ComplianceApiError(res.status, `Compliance API error ${res.status}: ${text}`);
@@ -65,7 +80,7 @@ export class ComplianceClient implements ComplianceApi {
   }
 
   private async post<T>(path: string, body: unknown): Promise<T> {
-    const res = await this.fetchApi(`${PROXY_BASE}${path}`, {
+    const res = await this.fetchApi.fetch(await this.url(path), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -107,17 +122,11 @@ export class ComplianceClient implements ComplianceApi {
     return toHistory(await this.get<RawHistoryEnvelope>(`/scores/history?limit=${limit}`));
   }
 
-  async getFindings(filters?: {
-    severity?: string;
-    category?: string;
-    status?: string;
-    scan_id?: number;
-  }): Promise<FindingsResponse> {
+  async getFindings(filters?: FindingsQuery): Promise<FindingsResponse> {
     const params = new URLSearchParams();
-    if (filters?.severity) params.set('severity', filters.severity);
-    if (filters?.category) params.set('category', filters.category);
-    if (filters?.status) params.set('status', filters.status);
-    if (filters?.scan_id) params.set('scan_id', String(filters.scan_id));
+    for (const [k, v] of Object.entries(filters ?? {})) {
+      if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+    }
     const qs = params.toString();
     return toFindingsResponse(await this.get<RawFindingsEnvelope>(`/findings${qs ? `?${qs}` : ''}`));
   }

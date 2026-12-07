@@ -1,9 +1,24 @@
 # Local development
 .env
+.env.test
+*.local.yaml
+*-credentials.yaml
 node_modules/
 dist/
-.yarn/cache/
-.yarn/install-state.gz
+dist-types/
+coverage/
+.cache/
+e2e-test-report/
+*.log
+
+# Yarn 4 (giữ releases/plugins/patches)
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
 
 # Docker build artifacts
 *.tar
@@ -11,6 +26,7 @@ dist/
 # IDE
 .vscode/
 .idea/
+*.swp
 
 # OS
 .DS_Store

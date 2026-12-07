@@ -5,7 +5,7 @@
  * with severity badges, status indicators and click-to-select for recommendations.
  */
 
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,
@@ -59,8 +59,15 @@ const useStyles = makeStyles(theme => ({
     marginBottom: theme.spacing(2),
     flexWrap: 'wrap',
   },
-  title: { fontWeight: 600, flex: 1 },
-  filterControl: { minWidth: 140 },
+  title: { fontWeight: 600, flex: 1, color: '#e2e8f0' },
+  // Nền/chữ tường minh: theme sáng của Backstage làm dòng xen kẽ nền trắng, chữ nhạt.
+  filterControl: {
+    minWidth: 140,
+    '& .MuiInputLabel-root': { color: '#94a3b8' },
+    '& .MuiSelect-root': { color: '#e2e8f0' },
+    '& .MuiOutlinedInput-notchedOutline': { borderColor: '#334155' },
+    '& .MuiSvgIcon-root': { color: '#94a3b8' },
+  },
   tableContainer: {
     maxHeight: 360,
     border: '1px solid #334155',
@@ -68,13 +75,19 @@ const useStyles = makeStyles(theme => ({
     overflow: 'auto',
   },
   thead: { background: '#0f172a' },
-  thCell: { color: '#94a3b8', fontWeight: 600, fontSize: '0.78rem' },
+  thCell: { color: '#94a3b8', fontWeight: 600, fontSize: '0.78rem', background: '#0f172a', borderBottom: '1px solid #334155' },
   row: {
     cursor: 'pointer',
     transition: 'background 0.15s',
-    '&:hover': { background: '#1e293b' },
+    // Theme Backstage tô dòng lẻ bằng selector riêng: ghi đè cả odd/even, và màu chữ con.
+    '&&': { background: '#020817' },
+    '&&:nth-of-type(odd)': { background: '#020817' },
+    '&&:nth-of-type(even)': { background: '#0b1220' },
+    '&&:hover': { background: '#1e293b' },
+    '& td': { color: '#e2e8f0', borderBottom: '1px solid #1e293b' },
+    '& td .MuiTypography-body2': { color: '#e2e8f0' },
   },
-  selectedRow: { background: '#1e3a5f !important' },
+  selectedRow: { '&&&': { background: '#1e3a5f' } },
   severityChip: { fontSize: '0.72rem', fontWeight: 600, height: 22 },
   resourceText: { fontSize: '0.78rem', color: '#94a3b8' },
   titleText: { fontSize: '0.82rem', maxWidth: 280 },
@@ -208,6 +221,11 @@ export function FindingsTable({ findings, loading, onSelect, selectedId }: Props
                         {f.resource.kind}/{f.resource.name}
                         {f.resource.namespace && ` (${f.resource.namespace})`}
                       </Typography>
+                      {f.workload && (
+                        <Typography variant="caption" display="block" style={{ color: '#a5b4fc' }}>
+                          workload: {f.workload.name}
+                        </Typography>
+                      )}
                     </TableCell>
                   </TableRow>
                 );

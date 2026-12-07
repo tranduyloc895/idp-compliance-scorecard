@@ -1,13 +1,13 @@
+# Production: image Docker (CI e2e, EC2). Backend phục vụ cả frontend trên MỘT port 7007 (audit #23).
+# BACKSTAGE_BASE_URL: URL trình duyệt dùng, ví dụ http://<elastic-ip>:7007 (EC2) hoặc http://localhost:7007.
 app:
-  baseUrl: http://${BACKSTAGE_HOST}:7007
+  baseUrl: ${BACKSTAGE_BASE_URL}
 
 backend:
-  baseUrl: http://${BACKSTAGE_HOST}:7007
-  listen:
-    port: 7007
-    host: 0.0.0.0
+  baseUrl: ${BACKSTAGE_BASE_URL}
+  listen: ':7007'
   cors:
-    origin: http://${BACKSTAGE_HOST}:7007
+    origin: ${BACKSTAGE_BASE_URL}
   database:
     client: pg
     connection:
@@ -15,18 +15,16 @@ backend:
       port: ${POSTGRES_PORT}
       user: ${POSTGRES_USER}
       password: ${POSTGRES_PASSWORD}
-      ssl:
-        require: false
 
+# guest ngoài môi trường development phải bật cờ này. CHỈ cho lab: ai truy cập được
+# port 7007 đều đăng nhập được. Security group EC2 giới hạn allowed_http_cidrs.
 auth:
-  environment: production
   providers:
-    github:
-      production:
-        clientId: ${AUTH_GITHUB_CLIENT_ID}
-        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
 
 catalog:
+  # Trong image, backend chạy ở /app: catalog/ nằm cạnh app-config.
   locations:
     - type: file
       target: ./catalog/all.yaml

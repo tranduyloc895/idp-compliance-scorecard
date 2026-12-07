@@ -23,6 +23,7 @@ env:
   KYVERNO_VERSION: v1.19.2
   PYTHON_VERSION: "3.12"
   NODE_VERSION: "20.18.0"
+  BACKSTAGE_NODE_VERSION: "24.23.0"
 
 jobs:
   placeholders:
@@ -104,21 +105,31 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: python -m pytest tests/ -q
 
-  tsc:
+  backstage:
+    # Workspace Backstage (audit #22): release trong backstage/backstage.json, Node 24, Yarn 4 (corepack).
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
-        working-directory: backstage/plugins/compliance-scorecard
+        working-directory: backstage
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-node@v4.1.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: backstage/plugins/compliance-scorecard/package-lock.json
-      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-      - run: npx tsc -p tsconfig.typecheck.json
-      - run: npx tsc -p tsconfig.contract.json
+          node-version: ${{ env.BACKSTAGE_NODE_VERSION }}
+      - run: corepack enable
+      - uses: actions/cache@v4.2.3
+        with:
+          path: ~/.yarn/berry/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('backstage/yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-
+      - run: yarn install --immutable
+      - run: yarn tsc
+      - name: Build backend (frontend app bundled)
+        run: yarn build:backend
+      - name: Check backend output (no dist/index.js; skeleton + bundle)
+        run: ls -la packages/backend/dist && test -f packages/backend/dist/bundle.tar.gz && test -f packages/backend/dist/skeleton.tar.gz
+      - run: yarn contract:build
 
   docker-build:
     runs-on: ubuntu-24.04
@@ -146,19 +157,14 @@ jobs:
 
   engine-smoke:
     runs-on: ubuntu-24.04
-    needs: [pytest, tsc]
+    needs: [pytest]
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-node@v4.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: backstage/plugins/compliance-scorecard/package-lock.json
-      - name: Build plugin adapters for contract check
-        working-directory: backstage/plugins/compliance-scorecard
-        run: |
-          npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-          npx tsc -p tsconfig.contract.json
+      - name: Build plugin adapters for contract check (TypeScript only, no workspace install)
+        run: npx --yes -p typescript@5.9.3 tsc -p backstage/plugins/compliance-scorecard/tsconfig.contract.json
       - name: "Smoke: compose up -> scan -> scores/findings -> rule recommendation"
         run: bash scripts/engine-smoke.sh
         env:
@@ -170,4 +176,59 @@ jobs:
         with:
           name: engine-smoke-evidence
           path: engine-smoke-evidence/
+          retention-days: 30
+
+  backstage-e2e:
+    # Dashboard với dữ liệu engine fixture (không cần AWS): image Backstage + engine compose,
+    # API checks qua proxy, Playwright chụp ảnh (scripts/backstage-e2e.sh).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: [pytest]
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: docker/setup-buildx-action@v3.7.1
+      - name: Build Backstage image (multi-stage, load)
+        uses: docker/build-push-action@v6.9.0
+        with:
+          context: backstage
+          push: false
+          load: true
+          tags: backstage:ci
+          cache-from: type=gha,scope=backstage
+          cache-to: type=gha,scope=backstage,mode=max
+      - name: "Trivy (report only, CRITICAL with fix)"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: backstage:ci
+          format: table
+          severity: CRITICAL
+          exit-code: "0"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+      - uses: actions/setup-node@v4.1.0
+        with:
+          node-version: ${{ env.BACKSTAGE_NODE_VERSION }}
+      - run: corepack enable
+      - uses: actions/cache@v4.2.3
+        with:
+          path: ~/.yarn/berry/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('backstage/yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-
+      - name: Install workspace (Playwright runner)
+        working-directory: backstage
+        run: |
+          yarn install --immutable
+          yarn playwright install --with-deps chromium
+      - name: "E2E: engine fixtures -> Backstage proxy -> dashboard"
+        run: bash scripts/backstage-e2e.sh
+        env:
+          BACKSTAGE_IMAGE: backstage:ci
+          EVIDENCE_DIR: ${{ github.workspace }}/backstage-e2e-evidence
+      - uses: actions/upload-artifact@v4.4.3
+        if: always()
+        with:
+          name: backstage-e2e-evidence
+          path: |
+            backstage-e2e-evidence/
+            backstage/e2e-test-report/
           retention-days: 30

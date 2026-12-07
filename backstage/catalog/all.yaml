@@ -10,6 +10,7 @@ metadata:
   description: "All entities for the Retail Store IDP platform"
 spec:
   targets:
+    - ./org.yaml
     - ./system.yaml
     - ./ui.yaml
     - ./catalog-svc.yaml

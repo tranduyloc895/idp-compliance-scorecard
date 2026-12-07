@@ -5,7 +5,6 @@
  * scores side-by-side with color-coded bars.
  */
 
-import React from 'react';
 import {
   BarChart,
   Bar,
@@ -33,6 +32,7 @@ const useStyles = makeStyles(theme => ({
     padding: theme.spacing(2),
   },
   title: {
+    color: '#e2e8f0',
     fontWeight: 600,
     marginBottom: theme.spacing(2),
   },

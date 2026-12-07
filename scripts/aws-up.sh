@@ -5,6 +5,10 @@
 #
 #   bash scripts/aws-up.sh [--dry-run] [--yes] [--with-backstage] [--skip-smoke]
 #
+# --with-backstage: EC2 pull image retail-store/backstage (CI build) — tag mới nhất trong ECR
+#   hoặc BACKSTAGE_TAG=<tag>. Port 7007 chỉ mở cho IP public của máy chạy script
+#   (checkip.amazonaws.com) hoặc BACKSTAGE_ALLOWED_CIDR=<cidr>: đăng nhập là guest (chỉ cho lab).
+#
 # Không build image (quyết định #6): image phải có sẵn trong ECR do CI "build-all".
 # Luôn kết thúc buổi lab bằng: bash scripts/aws-down.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -45,6 +49,10 @@ preflight() {
   tag="$(awk '/newTag:/ {print $2}' "$ROOT/idp-gitops/compliance/compliance-engine/kustomization.yaml")"
   check_image compliance-engine "$tag" || ok=0
 
+  if [ "$WITH_BACKSTAGE" = "1" ]; then
+    backstage_preflight || ok=0
+  fi
+
   # Argo CD đồng bộ từ GitHub, không từ máy local.
   local rev="${TF_VAR_gitops_revision:-main}"
   if git -C "$ROOT" rev-parse --verify -q "origin/$rev" >/dev/null; then
@@ -53,6 +61,31 @@ preflight() {
     fi
   fi
   [ "$ok" = "1" ]
+}
+
+# Backstage EC2: image (tag mới nhất hoặc BACKSTAGE_TAG) + CIDR được vào port 7007.
+backstage_preflight() {
+  local tag="${BACKSTAGE_TAG:-}"
+  if [ -z "$tag" ]; then
+    tag="$(aws ecr describe-images --repository-name retail-store/backstage       --query 'sort_by(imageDetails[?imageTags!=`null`], &imagePushedAt)[-1].imageTags[0]' --output text 2>/dev/null || true)"
+    [ "$tag" = "None" ] && tag=""
+  fi
+  if [ -z "$tag" ]; then
+    warn "Chưa có image retail-store/backstage trong ECR (CI ci-backstage.yml chạy sau khi merge)."; return 1
+  fi
+  check_image backstage "$tag" || return 1
+  export TF_VAR_backstage_image="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/retail-store/backstage:$tag"
+
+  local cidr="${BACKSTAGE_ALLOWED_CIDR:-}"
+  if [ -z "$cidr" ]; then
+    local ip; ip="$(curl -fsS --max-time 10 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]' || true)"
+    [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && cidr="$ip/32"
+  fi
+  if [ -z "$cidr" ]; then
+    warn "Không xác định được IP public: đặt BACKSTAGE_ALLOWED_CIDR=<ip>/32"; return 1
+  fi
+  export TF_VAR_allowed_http_cidrs="[\"$cidr\"]"
+  log "backstage image=$TF_VAR_backstage_image, port 7007 chỉ mở cho $cidr"
 }
 
 check_image() { # check_image <svc> <tag>
@@ -133,8 +166,27 @@ fi
 
 # ── 5. Backstage EC2 (tuỳ chọn) ─────────────────────────────────────────────
 if [ "$WITH_BACKSTAGE" = "1" ]; then
+  [ -n "$lb" ] || die "Backstage EC2 cần URL engine trong SSM (internal LB chưa có hostname)."
   tf_apply_or_plan 05-backstage-ec2
-  timing backstage
+  timing backstage_ec2
+  bs_url="$(tf_output 05-backstage-ec2 backstage_url)"
+  echo "$bs_url" > "$EVIDENCE_DIR/backstage-url.txt"
+  log "Chờ Backstage $bs_url (userdata: Docker, pull image, compose up; tối đa 15 phút)"
+  for i in $(seq 1 90); do
+    if curl -fsS --max-time 5 "$bs_url/.backstage/health/v1/readiness" > "$EVIDENCE_DIR/backstage-readiness.json" 2>/dev/null; then
+      break
+    fi
+    [ "$i" -eq 90 ] && die "Backstage chưa ready sau 15 phút. Xem /var/log/userdata.log qua SSM Session Manager; EC2/EKS VẪN ĐANG CHẠY."
+    sleep 10
+  done
+  timing backstage_ready
+  # Proxy → engine qua internal LB, bằng token guest (proxy backend yêu cầu xác thực).
+  token="$(curl -fsS "$bs_url/api/auth/guest/refresh" -H 'X-Requested-With: XMLHttpRequest'     | python3 -c 'import json,sys; print(json.load(sys.stdin)["backstageIdentity"]["token"])')"
+  if curl -fsS -H "Authorization: Bearer $token" "$bs_url/api/proxy/compliance-engine/scores"       > "$EVIDENCE_DIR/backstage-proxy-scores.json"; then
+    log "Backstage proxy → engine OK ($bs_url/compliance)"
+  else
+    warn "Backstage proxy → engine lỗi: kiểm SG internal LB / COMPLIANCE_ENGINE_URL trong /opt/backstage/.env"
+  fi
 fi
 
 # ── 6. Smoke ────────────────────────────────────────────────────────────────
@@ -152,7 +204,8 @@ Port-forward (chạy nơi có kubectl, ví dụ CloudShell):
   kubectl -n compliance port-forward svc/compliance-engine 8000:8000  # http://localhost:8000/docs
   kubectl -n retail-store port-forward svc/ui 8081:80             # Retail Store UI
   kubectl -n monitoring port-forward svc/kps-grafana 3000:80      # Grafana (admin / SSM $SSM_PREFIX/monitoring/grafana-admin-password)
-Argo CD admin password: kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+${bs_url:+Backstage: $bs_url/compliance  (guest, chỉ IP được phép)
+}Argo CD admin password: kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
 Evidence: $EVIDENCE_DIR
 Kết thúc buổi lab: bash scripts/aws-down.sh
 EOF

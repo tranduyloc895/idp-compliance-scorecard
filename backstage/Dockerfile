@@ -1,65 +1,89 @@
 # ============================================================
-#  Backstage IDP Portal — Multi-stage Dockerfile
-#  Stage 1: install + build
-#  Stage 2: runtime (lean image)
+#  Backstage IDP Portal — multi-stage build (audit #22)
+#  Theo docs Backstage "Multi-stage Build" (release 1.57, Node 24, Yarn 4).
+#  Build context = backstage/. Image build ở CI (EC2 t3.small không đủ RAM để build).
+#
+#    docker build -t backstage:local backstage/
+#
+#  Output backend thật của `backstage-cli package build` (role backend):
+#  packages/backend/dist/{skeleton.tar.gz,bundle.tar.gz} — không có dist/index.js.
+#  Entry trong image: `node packages/backend` (main = dist/index.cjs.js trong bundle).
 # ============================================================
 
-# ─── Stage 1: Build ─────────────────────────────────────────
-FROM node:20-bookworm-slim AS build
-
-# Install system deps needed for native node modules
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 \
-    g++ \
-    build-essential \
-    git \
-    && rm -rf /var/lib/apt/lists/*
-
-# Enable Corepack for Yarn
-RUN corepack enable
+# ─── Stage 1: skeleton package.json để cache bước yarn install ─────────────
+FROM node:24-trixie-slim AS packages
 
 WORKDIR /app
-
-# Copy workspace manifests first (better layer caching)
-COPY package.json yarn.lock .yarnrc.yml ./
+COPY backstage.json package.json yarn.lock ./
 COPY .yarn ./.yarn
+COPY .yarnrc.yml ./
 
-# Install dependencies (frozen lockfile for reproducibility)
-RUN yarn install --immutable
+COPY packages packages
+COPY plugins plugins
 
-# Copy full source
-COPY . .
+RUN find packages plugins \! -name "package.json" -mindepth 2 -maxdepth 2 -exec rm -rf {} \+
 
-# Build frontend + backend bundles
-RUN yarn build:all
+# ─── Stage 2: install + typecheck + build (frontend được build cùng backend) ──
+FROM node:24-trixie-slim AS build
 
-# ─── Stage 2: Runtime ───────────────────────────────────────
-FROM node:20-bookworm-slim AS runtime
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && \
+    apt-get install -y --no-install-recommends libsqlite3-dev python3 g++ make && \
+    rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Non-root user for security
-RUN addgroup --system backstage && adduser --system --ingroup backstage backstage
-
+USER node
 WORKDIR /app
 
-# Copy only what's needed to run
-COPY --from=build --chown=backstage:backstage /app/packages/backend/dist ./dist
-COPY --from=build --chown=backstage:backstage /app/packages/backend/node_modules ./node_modules
-COPY --from=build --chown=backstage:backstage /app/node_modules ./node_modules
-COPY --chown=backstage:backstage app-config.yaml ./app-config.yaml
-COPY --chown=backstage:backstage app-config.production.yaml ./app-config.production.yaml
-COPY --chown=backstage:backstage catalog ./catalog
-COPY --chown=backstage:backstage templates ./templates
+COPY --from=packages --chown=node:node /app .
 
-USER backstage
+RUN --mount=type=cache,target=/home/node/.cache/yarn,sharing=locked,uid=1000,gid=1000 \
+    yarn install --immutable
+
+COPY --chown=node:node . .
+
+RUN yarn tsc
+RUN yarn --cwd packages/backend build
+
+RUN mkdir packages/backend/dist/skeleton packages/backend/dist/bundle \
+    && tar xzf packages/backend/dist/skeleton.tar.gz -C packages/backend/dist/skeleton \
+    && tar xzf packages/backend/dist/bundle.tar.gz -C packages/backend/dist/bundle
+
+# ─── Stage 3: runtime + production dependencies ────────────────────────────
+FROM node:24-trixie-slim
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && \
+    apt-get install -y --no-install-recommends libsqlite3-dev python3 g++ make curl && \
+    rm -rf /var/lib/apt/lists/*
+
+# User `node` (uid 1000) của image gốc, không chạy root.
+USER node
+WORKDIR /app
+
+COPY --from=build --chown=node:node /app/.yarn ./.yarn
+COPY --from=build --chown=node:node /app/.yarnrc.yml ./
+COPY --from=build --chown=node:node /app/backstage.json ./
+COPY --from=build --chown=node:node /app/yarn.lock /app/package.json /app/packages/backend/dist/skeleton/ ./
+
+RUN --mount=type=cache,target=/home/node/.cache/yarn,sharing=locked,uid=1000,gid=1000 \
+    yarn workspaces focus --all --production && rm -rf "$(yarn cache clean)"
+
+COPY --from=build --chown=node:node /app/packages/backend/dist/bundle/ ./
+
+# Config + dữ liệu catalog/template đọc từ file (đường dẫn trong app-config.production.yaml).
+COPY --chown=node:node app-config.yaml app-config.production.yaml ./
+COPY --chown=node:node catalog ./catalog
+COPY --chown=node:node templates ./templates
 
 ENV NODE_ENV=production
+# Scaffolder (isolated-vm) trên Node >= 20 cần tắt node snapshot.
+ENV NODE_OPTIONS="--no-node-snapshot"
 
 EXPOSE 7007
 
-CMD ["node", "dist/index.js", \
-     "--config", "app-config.yaml", \
-     "--config", "app-config.production.yaml"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=5 \
+  CMD curl -fsS http://localhost:7007/.backstage/health/v1/readiness || exit 1
+
+CMD ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.production.yaml"]

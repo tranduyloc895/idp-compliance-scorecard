@@ -1,0 +1,13 @@
+# Multi-stage build cần source của mọi package; chỉ bỏ output build, dependency và file local.
+dist-types
+node_modules
+packages/*/dist
+packages/*/node_modules
+plugins/*/dist
+plugins/*/node_modules
+plugins/*/dist-contract
+.yarn/cache
+.yarn/install-state.gz
+*.local.yaml
+.env
+e2e-test-report

@@ -5,7 +5,7 @@
  * latency, confidence, and CIS references for comparison.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,
@@ -15,14 +15,11 @@ import {
   CircularProgress,
   Button,
   Chip,
-  Divider,
-  Paper,
 } from '@material-ui/core';
 import CompareArrowsIcon from '@material-ui/icons/CompareArrows';
 import type { Finding, RuleRecommendation, AIRecommendation } from '../../api/ComplianceApi';
-import { ComplianceClient } from '../../api/ComplianceClient';
-
-const client = new ComplianceClient();
+import { useApi } from '@backstage/core-plugin-api';
+import { complianceApiRef } from '../../api/ref';
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -136,6 +133,7 @@ interface Props {
 }
 
 export function RecommendationPanel({ finding }: Props) {
+  const client = useApi(complianceApiRef);
   const classes = useStyles();
   const [tab, setTab] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -143,6 +141,15 @@ export function RecommendationPanel({ finding }: Props) {
   const [basicRec, setBasicRec] = useState<AIRecommendation | null>(null);
   const [enrichedRec, setEnrichedRec] = useState<AIRecommendation | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Đổi finding thì bỏ recommendation của finding trước.
+  const findingId = finding?.id;
+  useEffect(() => {
+    setRuleRec(null);
+    setBasicRec(null);
+    setEnrichedRec(null);
+    setError(null);
+  }, [findingId]);
 
   const loadRule = async () => {
     if (!finding) return;
@@ -223,10 +230,24 @@ export function RecommendationPanel({ finding }: Props) {
           </Button>
         ) : (
           <>
+            <Box className={classes.section} data-testid="rule-recommendation">
+              <Typography className={classes.label}>Rule</Typography>
+              <Typography className={classes.value}>
+                {ruleRec.rule_id} — {ruleRec.title}
+              </Typography>
+            </Box>
             <Box className={classes.section}>
               <Typography className={classes.label}>Fix</Typography>
               <Typography className={classes.value}>{ruleRec.fix}</Typography>
             </Box>
+            {ruleRec.yaml_fix && (
+              <Box className={classes.section}>
+                <Typography className={classes.label}>YAML</Typography>
+                <pre style={{ margin: 0, color: '#cbd5e1', fontSize: 12, whiteSpace: 'pre-wrap' }}>
+                  {ruleRec.yaml_fix}
+                </pre>
+              </Box>
+            )}
             <Box className={classes.section}>
               <Typography className={classes.label}>Policy Reference</Typography>
               <Typography className={classes.value}>{ruleRec.reference}</Typography>

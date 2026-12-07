@@ -8,7 +8,7 @@
  * - Remediation roadmap (Immediate / Sprint / Backlog)
  */
 
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,
@@ -24,9 +24,8 @@ import {
 import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
 import RefreshIcon from '@material-ui/icons/Refresh';
 import type { AISummaryResponse } from '../../api/ComplianceApi';
-import { ComplianceClient } from '../../api/ComplianceClient';
-
-const client = new ComplianceClient();
+import { useApi } from '@backstage/core-plugin-api';
+import { complianceApiRef } from '../../api/ref';
 
 const RISK_CONFIG: Record<string, { label: string; bg: string; color: string }> = {
   critical: { label: '🔴 CRITICAL', bg: '#fef2f2', color: '#ef4444' },
@@ -115,12 +114,13 @@ const useStyles = makeStyles(theme => ({
 }));
 
 export function AISummaryPanel() {
+  const client = useApi(complianceApiRef);
   const classes = useStyles();
   const [summary, setSummary] = useState<AISummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -131,9 +131,9 @@ export function AISummaryPanel() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [client]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   if (loading) {
     return (

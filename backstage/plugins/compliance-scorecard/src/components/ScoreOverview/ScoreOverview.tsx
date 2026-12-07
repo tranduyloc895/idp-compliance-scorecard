@@ -5,7 +5,6 @@
  * and severity counters (Critical / High / Medium / Low).
  */
 
-import React from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import { Box, Typography, Chip, CircularProgress, Tooltip } from '@material-ui/core';
 import type { ScoresResponse } from '../../api/ComplianceApi';
