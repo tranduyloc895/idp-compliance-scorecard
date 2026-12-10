@@ -1,0 +1,22 @@
+Name:               ip-10-0-1-112.ec2.internal
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1540m (79%)   6324m (327%)
+  memory             4176Mi (58%)  10300Mi (145%)
+  ephemeral-storage  0 (0%)        0 (0%)
+  hugepages-1Gi      0 (0%)        0 (0%)
+  hugepages-2Mi      0 (0%)        0 (0%)
+Events:
+Name:               ip-10-0-2-96.ec2.internal
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1468m (76%)   4424m (229%)
+  memory             2844Mi (40%)  7988Mi (112%)
+  ephemeral-storage  0 (0%)        0 (0%)
+  hugepages-1Gi      0 (0%)        0 (0%)
+  hugepages-2Mi      0 (0%)        0 (0%)
+Events:

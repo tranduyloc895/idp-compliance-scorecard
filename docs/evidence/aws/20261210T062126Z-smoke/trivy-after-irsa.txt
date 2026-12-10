@@ -1,0 +1,16 @@
+# Trivy sau khi gắn IRSA ECR (PR #21), 2026-12-10T06:24:53Z
+## 401 trong log trivy-operator từ lúc restart: 0
+## VulnerabilityReport toàn cluster: 48
+## Image ECR của dự án (namespace / repo:tag / CVE theo mức, chỉ CVE có bản sửa)
+compliance-test retail-store/workload-b-excellent:c8b4ebf-1 {}
+kube-system amazon-k8s-cni:v1.22.4-eksbuild.14 {'HIGH': 6, 'MEDIUM': 12, 'UNKNOWN': 6}
+kube-system eks/aws-ebs-csi-driver:v1.69.0 {'HIGH': 3}
+kube-system eks/aws-ebs-csi-driver:v1.69.0 {'HIGH': 3}
+kube-system eks/coredns:v1.13.2-eksbuild.75 {'HIGH': 9, 'MEDIUM': 2, 'UNKNOWN': 1}
+kube-system eks/csi-node-driver-registrar:v2.18.0-eksbuild.6 {}
+kube-system eks/csi-node-driver-registrar:v2.18.0-eksbuild.6 {}
+kube-system eks/kube-proxy:v1.35.3-eksbuild.69 {'HIGH': 6, 'MEDIUM': 14, 'UNKNOWN': 2}
+retail-store retail-store/cart:83ec480 {'HIGH': 38, 'MEDIUM': 48, 'CRITICAL': 10}
+retail-store retail-store/catalog:83ec480 {'HIGH': 8, 'MEDIUM': 4, 'UNKNOWN': 32, 'CRITICAL': 1}
+retail-store retail-store/orders:83ec480 {'HIGH': 46, 'MEDIUM': 59, 'CRITICAL': 10}
+retail-store retail-store/ui:83ec480 {'MEDIUM': 123, 'HIGH': 40, 'CRITICAL': 9, 'UNKNOWN': 1}

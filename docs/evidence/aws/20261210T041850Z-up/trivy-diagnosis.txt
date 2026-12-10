@@ -1,0 +1,31 @@
+# Trivy chẩn đoán 2026-12-10T05:22:41Z
+## VulnerabilityReport compliance-test
+NAME                                        REPOSITORY                    TAG      SCANNER   AGE
+replicaset-workload-a-poor-5c7d775d9-app    library/nginx                 latest   Trivy     22m
+replicaset-workload-c-fair-67b58946f7-app   nginxinc/nginx-unprivileged   1.24.0   Trivy     24m
+## Mức severity theo report (tất cả mức, kể cả UNKNOWN)
+library/nginx latest {'UNKNOWN': 13}
+nginxinc/nginx-unprivileged 1.24.0 {'UNKNOWN': 82, 'MEDIUM': 29, 'HIGH': 59, 'CRITICAL': 9}
+## Lỗi scan job của workload B (trivy-operator log)
+remote error: GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/workload-b-excellent/manifests/sha256:32b2101cc966ec8cdac5e6be1e5c917b35ed3ec088e0f54bc30799c758a4da7d: unexpected status code 401 Unauthorized: Not Authorized
+## Image ECR khác cũng bị 401 (số lần)
+      4 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/amazon-k8s-cni
+      2 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/amazon-k8s-cni-init
+      2 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/amazon/aws-network-policy-agent
+      5 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/eks/aws-ebs-csi-driver
+      1 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/eks/coredns
+      2 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/eks/csi-node-driver-registrar
+      4 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/eks/kube-proxy
+      3 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/eks/livenessprobe
+      1 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/cart
+      1 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/catalog
+      1 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/checkout
+      1 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/compliance-engine
+      1 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/orders
+      2 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/ui
+      1 GET https://<ACCOUNT>.dkr.ecr.us-east-1.amazonaws.com/v2/retail-store/workload-b-excellent
+## trivy-operator config
+  trivy.command: image
+  trivy.ignoreUnfixed: "true"
+  trivy.mode: Standalone
+  trivy.severity: CRITICAL,HIGH,MEDIUM

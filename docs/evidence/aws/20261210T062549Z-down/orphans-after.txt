@@ -1,0 +1,2 @@
+[warn] Classic ELB trong VPC: aaaab7ac1fae24db884289b2f7a30d23
+[warn] NAT gateway: nat-078b073e8c360ccb8

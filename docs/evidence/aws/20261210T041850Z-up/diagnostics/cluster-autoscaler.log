@@ -1,0 +1,300 @@
+I1210 05:17:27.450149       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:17:27.450234       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:17:27.450321       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:17:37.464667       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:17:37.464714       1 metrics.go:586] Function loopWait took 10.000237802s to complete
+I1210 05:17:37.464747       1 static_autoscaler.go:289] Starting main loop
+I1210 05:17:37.467448       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:17:37.467810       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:37.467835       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:37.467848       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:37.467859       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:37.468057       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:17:37.468075       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:17:37.468199       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:17:37.468214       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:17:37.468244       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:17:37.468271       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:17:37.468290       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:17:37.468296       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:17:37.468337       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:17:37.468376       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:17:38.998265       1 node_instances_cache.go:156] Start refreshing cloud provider node instances cache
+I1210 05:17:38.998321       1 node_instances_cache.go:168] Refresh cloud provider node instances cache finished, refresh took 14.144µs
+I1210 05:17:43.304231       1 reflector.go:991] "Watch close" reflector="pkg/mod/k8s.io/client-go@v0.35.0/tools/cache/reflector.go:289" type="*v1.ResourceClaim" totalItems=11
+I1210 05:17:47.482441       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:17:47.482482       1 metrics.go:586] Function loopWait took 10.000172087s to complete
+I1210 05:17:47.482542       1 static_autoscaler.go:289] Starting main loop
+I1210 05:17:47.484494       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:17:47.484945       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:47.484967       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:47.484979       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:47.484986       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:47.485152       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:17:47.485168       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:17:47.485183       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:17:47.485190       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:17:47.485220       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:17:47.485252       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:17:47.485272       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:17:47.485281       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:17:47.485337       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:17:47.485382       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:17:50.348284       1 reflector.go:991] "Watch close" reflector="pkg/mod/k8s.io/client-go@v0.35.0/tools/cache/reflector.go:289" type="*v1.ReplicationController" totalItems=9
+I1210 05:17:57.500688       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:17:57.500750       1 metrics.go:586] Function loopWait took 10.000938572s to complete
+I1210 05:17:57.500790       1 static_autoscaler.go:289] Starting main loop
+I1210 05:17:57.502842       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:17:57.503033       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:57.503052       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:57.503063       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:57.503073       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:17:57.503364       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:17:57.503466       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:17:57.503579       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:17:57.503668       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:17:57.503813       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:17:57.503912       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:17:57.504029       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:17:57.504065       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:17:57.504194       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:17:57.504275       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:18:07.519727       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:18:07.519769       1 metrics.go:586] Function loopWait took 10.000157434s to complete
+I1210 05:18:07.519803       1 static_autoscaler.go:289] Starting main loop
+I1210 05:18:07.606700       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:18:08.000537       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:08.000570       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:08.000606       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:08.000615       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:08.000739       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:18:08.000759       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:18:08.000787       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:18:08.000798       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:18:08.000825       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:18:08.000867       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:18:08.000884       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:08.000892       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:08.000961       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:18:08.001095       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:18:18.019471       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:18:18.019514       1 metrics.go:586] Function loopWait took 10.001089909s to complete
+I1210 05:18:18.019550       1 static_autoscaler.go:289] Starting main loop
+I1210 05:18:18.021818       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:18:18.022185       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:18.022225       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:18.022238       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:18.022246       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:18.022334       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:18:18.022368       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:18:18.022387       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:18:18.022393       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:18:18.022419       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:18:18.022463       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:18:18.022492       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:18.022501       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:18.022578       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:18:18.022676       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:18:28.043804       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:18:28.043848       1 metrics.go:586] Function loopWait took 10.000981573s to complete
+I1210 05:18:28.043882       1 static_autoscaler.go:289] Starting main loop
+I1210 05:18:28.043988       1 auto_scaling_groups.go:429] Regenerating instance to ASG map for ASG names: []
+I1210 05:18:28.044002       1 auto_scaling_groups.go:436] Regenerating instance to ASG map for ASG tags: map[k8s.io/cluster-autoscaler/ecommerce-cluster: k8s.io/cluster-autoscaler/enabled:]
+I1210 05:18:28.174039       1 auto_scaling_groups.go:163] Updated ASG cache for eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05. min/max/current is 2/3/2
+I1210 05:18:28.174085       1 aws_wrapper.go:777] 0 launch configurations to query
+I1210 05:18:28.174091       1 aws_wrapper.go:778] 0 launch templates to query
+I1210 05:18:28.174129       1 aws_wrapper.go:798] Successfully queried 0 launch configurations
+I1210 05:18:28.174140       1 aws_wrapper.go:809] Successfully queried 0 launch templates
+I1210 05:18:28.174149       1 aws_wrapper.go:820] Successfully queried instance requirements for 0 ASGs
+I1210 05:18:28.174163       1 aws_manager.go:137] Refreshed ASG list, next refresh after 2026-12-10 05:19:28.174158875 +0000 UTC m=+2279.720224372
+I1210 05:18:28.176038       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:18:28.176396       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:28.176505       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:28.176744       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:28.176853       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:28.177024       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:18:28.177106       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:18:28.177180       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:18:28.177219       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:18:28.177249       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:18:28.177269       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:18:28.177283       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:28.177291       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:28.177337       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:18:28.177368       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:18:32.091816       1 reflector.go:991] "Watch close" reflector="pkg/mod/k8s.io/client-go@v0.35.0/tools/cache/reflector.go:289" type="*v1.PodDisruptionBudget" totalItems=11
+I1210 05:18:38.196033       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:18:38.196074       1 metrics.go:586] Function loopWait took 10.000434254s to complete
+I1210 05:18:38.196115       1 static_autoscaler.go:289] Starting main loop
+I1210 05:18:38.198099       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:18:38.198321       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:38.198370       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:38.198385       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:38.198393       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:38.198458       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:18:38.198469       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:18:38.198479       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:18:38.198485       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:18:38.198513       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:18:38.198538       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:18:38.198556       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:38.198564       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:38.198616       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:18:38.198665       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:18:48.213215       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:18:48.213295       1 metrics.go:586] Function loopWait took 10.000852693s to complete
+I1210 05:18:48.213409       1 static_autoscaler.go:289] Starting main loop
+I1210 05:18:48.216176       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:18:48.216500       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:48.216525       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:48.216538       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:48.216547       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:48.216656       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:18:48.216779       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:18:48.217062       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:18:48.217113       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:18:48.217206       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:18:48.217271       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:18:48.217333       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:48.217346       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:48.217454       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:18:48.217636       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:18:58.254335       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:18:58.254382       1 metrics.go:586] Function loopWait took 10.000123684s to complete
+I1210 05:18:58.254440       1 static_autoscaler.go:289] Starting main loop
+I1210 05:18:58.256703       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:18:58.257095       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:58.257141       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:58.257155       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:58.257163       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:18:58.257320       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:18:58.257337       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:18:58.257350       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:18:58.257357       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:18:58.257446       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:18:58.257504       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:18:58.257564       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:58.257577       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:18:58.257692       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:18:58.257867       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:19:07.307557       1 reflector.go:991] "Watch close" reflector="pkg/mod/k8s.io/client-go@v0.35.0/tools/cache/reflector.go:289" type="*v1.Pod" totalItems=163
+I1210 05:19:08.384657       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:19:08.384726       1 metrics.go:586] Function loopWait took 10.000242474s to complete
+I1210 05:19:08.384820       1 static_autoscaler.go:289] Starting main loop
+I1210 05:19:08.386760       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:19:08.387046       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:08.387069       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:08.387080       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:08.387089       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:08.387163       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:19:08.387174       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:19:08.387184       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:19:08.387191       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:19:08.387217       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:19:08.387243       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:19:08.387260       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:08.387270       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:08.387321       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:19:08.387366       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:19:18.402957       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:19:18.403010       1 metrics.go:586] Function loopWait took 10.000269396s to complete
+I1210 05:19:18.403045       1 static_autoscaler.go:289] Starting main loop
+I1210 05:19:18.405091       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:19:18.405352       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:18.405370       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:18.405381       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:18.405389       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:18.405453       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:19:18.405465       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:19:18.405476       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:19:18.405482       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:19:18.405511       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:19:18.405539       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:19:18.405556       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:18.405565       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:18.405621       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:19:18.405670       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:19:28.420568       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:19:28.420837       1 metrics.go:586] Function loopWait took 10.000435535s to complete
+I1210 05:19:28.421007       1 static_autoscaler.go:289] Starting main loop
+I1210 05:19:28.421310       1 auto_scaling_groups.go:429] Regenerating instance to ASG map for ASG names: []
+I1210 05:19:28.421472       1 auto_scaling_groups.go:436] Regenerating instance to ASG map for ASG tags: map[k8s.io/cluster-autoscaler/ecommerce-cluster: k8s.io/cluster-autoscaler/enabled:]
+I1210 05:19:28.500551       1 auto_scaling_groups.go:163] Updated ASG cache for eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05. min/max/current is 2/3/2
+I1210 05:19:28.500636       1 aws_wrapper.go:777] 0 launch configurations to query
+I1210 05:19:28.500644       1 aws_wrapper.go:778] 0 launch templates to query
+I1210 05:19:28.500652       1 aws_wrapper.go:798] Successfully queried 0 launch configurations
+I1210 05:19:28.500661       1 aws_wrapper.go:809] Successfully queried 0 launch templates
+I1210 05:19:28.500671       1 aws_wrapper.go:820] Successfully queried instance requirements for 0 ASGs
+I1210 05:19:28.500689       1 aws_manager.go:137] Refreshed ASG list, next refresh after 2026-12-10 05:20:28.500684998 +0000 UTC m=+2340.046750494
+I1210 05:19:28.502930       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:19:28.503220       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:28.503298       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:28.503360       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:28.503430       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:28.503602       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:19:28.503659       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:19:28.503692       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:19:28.503762       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:19:28.503855       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:19:28.503965       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:19:28.504004       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:28.504056       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:28.504162       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:19:28.504216       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:19:38.518011       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:19:38.518051       1 metrics.go:586] Function loopWait took 10.0006174s to complete
+I1210 05:19:38.518090       1 static_autoscaler.go:289] Starting main loop
+I1210 05:19:38.520110       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:19:38.520404       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:38.520474       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:38.520509       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:38.520555       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:38.520713       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:19:38.520762       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:19:38.520794       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:19:38.520841       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:19:38.520888       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:19:38.520967       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:19:38.521021       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:38.521061       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:38.521186       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:19:38.521267       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:19:38.999171       1 node_instances_cache.go:156] Start refreshing cloud provider node instances cache
+I1210 05:19:38.999424       1 node_instances_cache.go:168] Refresh cloud provider node instances cache finished, refresh took 20.001µs
+I1210 05:19:48.536133       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:19:48.536214       1 metrics.go:586] Function loopWait took 10.000877245s to complete
+I1210 05:19:48.536251       1 static_autoscaler.go:289] Starting main loop
+I1210 05:19:48.538366       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:19:48.538681       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:48.538706       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:48.538718       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:48.538726       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:48.538851       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:19:48.538869       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:19:48.538881       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:19:48.538888       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:19:48.538916       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:19:48.538947       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:19:48.539039       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:48.539055       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:48.539109       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:19:48.539147       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...
+I1210 05:19:51.313095       1 reflector.go:991] "Watch close" reflector="pkg/mod/k8s.io/client-go@v0.35.0/tools/cache/reflector.go:289" type="*v1.ReplicaSet" totalItems=7
+I1210 05:19:58.552508       1 trigger.go:98] Autoscaler loop triggered by a 10s timer
+I1210 05:19:58.552652       1 metrics.go:586] Function loopWait took 10.000198925s to complete
+I1210 05:19:58.552694       1 static_autoscaler.go:289] Starting main loop
+I1210 05:19:58.557001       1 aws_manager.go:193] Found multiple availability zones for ASG "eks-main_nodes-20261210043514291500000012-dad12f1d-f451-b6d2-b91f-420894cbce05"; using us-east-1a for failure-domain.beta.kubernetes.io/zone label
+I1210 05:19:58.557356       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:58.557374       1 clusterstate.go:646] Node ip-10-0-1-112.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:58.557387       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:58.557403       1 clusterstate.go:646] Node ip-10-0-2-96.ec2.internal: using maxNodeStartupTime = 15m0s
+I1210 05:19:58.557479       1 filter_out_schedulable.go:65] Filtering out schedulables
+I1210 05:19:58.557490       1 filter_out_schedulable.go:122] 0 pods marked as unschedulable can be scheduled.
+I1210 05:19:58.557503       1 filter_out_schedulable.go:85] No schedulable pods
+I1210 05:19:58.557510       1 filter_out_daemon_sets.go:47] Filtered out 0 daemon set pods, 0 unschedulable pods left
+I1210 05:19:58.557537       1 static_autoscaler.go:547] No unschedulable pods
+I1210 05:19:58.557564       1 static_autoscaler.go:591] Calculating unneeded nodes
+I1210 05:19:58.557580       1 pre_filtering_processor.go:67] Skipping ip-10-0-1-112.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:58.557589       1 pre_filtering_processor.go:67] Skipping ip-10-0-2-96.ec2.internal - node group min size reached (current: 2, min: 2)
+I1210 05:19:58.557659       1 static_autoscaler.go:634] Scale down status: lastScaleUpTime=2026-12-10 04:52:06.371977316 +0000 UTC m=+637.918042793 lastScaleDownDeleteTime=2026-12-10 05:09:14.544049464 +0000 UTC m=+1666.090114940 lastScaleDownFailTime=2026-12-10 03:41:37.994823327 +0000 UTC m=-3590.459111128 scaleDownForbidden=false scaleDownInCooldown=false
+I1210 05:19:58.557703       1 static_autoscaler.go:656] Starting scale down: no scale down candidates. skipping...

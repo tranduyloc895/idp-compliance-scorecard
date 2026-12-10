@@ -488,4 +488,28 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
 | 2026-12-10 04:00 | `terraform apply` 04-oidc (người dùng đồng ý, sau khi xem plan) | policy `ecr-push-retail-store` thêm ARN repo mới | 0 | **0 added, 1 changed**, 0 destroyed; policy có đủ 8 repo |
 | 2026-12-10 04:15 | `aws sts get-caller-identity` | không | 0 | user IAM `idp`; người dùng xác nhận account |
 | 2026-12-10 04:16 | `aws-up.sh --dry-run --with-backstage` (code = `main` `01b8c34`) | không | 0 | **exit 0**. Preflight pass: 5 service `83ec480`, `compliance-engine:c8b4ebf`, `workload-b-excellent:c8b4ebf-1`, `backstage:c8b4ebf`; port 7007 chỉ mở cho IP máy chạy (/32). 01-network plan **19 add/0/0**; 02 và 05 không plan được (state 01 rỗng). Evidence `docs/evidence/aws/20261210T041649Z-up/` |
-| 2026-12-10 04:22 | `TF_VAR_instance_type=t3.medium aws-up.sh --yes --with-backstage` (người dùng đồng ý) | VPC + NAT + EIP, EKS + node group, Argo CD + root app, internal Classic LB của engine, EC2 Backstage `t3.medium` + EIP | ≈ $0.40/giờ cho đến khi `aws-down.sh` xong | đang chạy (cập nhật khi xong) |
+| 2026-12-10 04:22 | `TF_VAR_instance_type=t3.medium aws-up.sh --yes --with-backstage` (người dùng đồng ý) | VPC + NAT + EIP, EKS + node group, Argo CD + root app, internal Classic LB của engine, EC2 Backstage `t3.medium` + EIP | ≈ $0.40/giờ cho đến khi `aws-down.sh` xong | **exit 0, 2217 giây tới Backstage ready** (network 180s, EKS 1323s, Argo CD Healthy 2012s), smoke chạy thêm tới 05:19. **Smoke FAIL** `VulnerabilityReport >= 3` (chỉ 2: A, C) và `3 workload scores, each valid`: B `valid=False`, SC missing, coverage 0.69. Thứ hạng và ngưỡng vẫn PASS nhưng không dùng được vì B mất miền SC. Evidence `20261210T041850Z-up/` (đã che) |
+| 2026-12-10 05:20 | `kubectl get/logs` (chỉ đọc): Pod B, VulnerabilityReport, log trivy-operator, log engine | không | đang chạy cluster | Pod B Ready, image `c8b4ebf-1@sha256:32b2…`, ConfigMap, cổng 8080 (audit 5.5 PASS). **Trivy nhận 401 từ ECR với mọi image private** (B, 5 service, engine, add-on EKS). A: 13 CVE đều `UNKNOWN` (giả thuyết mức info đúng). Không có 429 trong log engine. Evidence `trivy-diagnosis.txt` |
+| 2026-12-10 05:25 | Mở `http://<backstage-eip>:7007/compliance` bằng browser thật | không | — | Dashboard chạy; thẻ B hiện `SC — (missing)`. 2 ảnh trong `20261210T041850Z-up/screenshots/` |
+| 2026-12-10 06:00 | `terraform plan` 02-cluster-eks (branch `fix/trivy-ecr-irsa`) | không | 0 | 4 add/0/0 (role IRSA, policy attachment, namespace, SA) |
+| 2026-12-10 06:10 | `terraform import kubernetes_namespace_v1.trivy_system trivy-system` + `apply` 02 (người dùng đồng ý) | role `ecommerce-cluster-trivy-operator` + attachment ECR read-only; namespace thêm vào state | 0 | Import OK; apply tạo role + attachment, **lỗi** `serviceaccounts "trivy-operator" already exists` (SA của chart Helm) |
+| 2026-12-10 06:11 | `gh pr merge 21 --squash --delete-branch` (CI 34/34 xanh) | không (GitOps) | 0 | `c0db224` trên `main`; Argo CD sync `platform-trivy-operator`, prune SA của chart |
+| 2026-12-10 06:13 | `terraform apply` 02 lần 2, `kubectl -n trivy-system rollout restart deploy/trivy-operator` | SA `trivy-system/trivy-operator` có annotation role | 0 | **1 added**; pod operator có `AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE` |
+| 2026-12-10 06:21 | Chờ VulnerabilityReport | không | — | B có report sau ~7 phút (0 CVE); 0 lỗi 401; toàn cluster 34 → 48 report |
+| 2026-12-10 06:21 | `smoke.sh` | không | — | **PASS toàn bộ**, scan 5 `valid` (kyverno, trivy, kube-bench ok). A **31.15** Poor (WS 15, SC 75, PC 0), B **100** Excellent (WS 100, SC 100, PC 100, coverage 1.0), C **40.64** Poor (WS 45, SC 20, PC 66.67), hạ tầng 28.75. Evidence `20261210T062126Z-smoke/` (đã che, kèm 2 ảnh dashboard và `trivy-after-irsa.txt`) |
+| 2026-12-10 06:25 | `aws-down.sh --dry-run` | không | 0 | exit 0; destroy 05: 9, 02: 50, 01: 19. Evidence `20261210T062549Z-down/` |
+| 2026-12-10 06:28 | `aws-down.sh --yes` (người dùng đồng ý) | huỷ 05: 9, 02: 50 (gồm role IRSA, namespace, SA mới), 01: 19 | dừng tính phí giờ | **exit 0, 1215 giây** (xoá app ~2,5 phút, Backstage EC2 222s, EKS tới 1076s, network tới 1199s); không cảnh báo mồ côi. Evidence `20261210T062835Z-down/` |
+| 2026-12-10 06:50 | Kiểm CLI độc lập (chỉ đọc) | không | 0 | Không còn EKS, EC2, NAT, EIP, ELB, VPC riêng, EBS, role `ecommerce-*`, alias KMS, log group EKS. Lớp nền còn: 8 repo ECR, bucket state, 1 OIDC provider, 6 tham số SSM `/idp`. `independent-check.txt` |
+
+Bảng DoD buổi "điểm số đáng tin" (2026-12-10, phần 1 + 2):
+
+| Mục | Trạng thái |
+|---|---|
+| Supply Chain chấm bằng check theo image (P2), CVE chỉ hiển thị | Xong (PR #20), pytest 126 |
+| Collector thử lại khi 429/503 | Xong trong code (PR #20); chưa quan sát trên cluster (lab không gặp 429) |
+| Dashboard hiện rõ scan không hợp lệ | Xong (PR #20); thấy thật trên EC2: thẻ B `SC — (missing)` trước khi sửa Trivy |
+| Image B đạt ngưỡng (phương án 1a) | Xong: image tự build 0 CVE có bản sửa, Pod B Ready (audit 5.5) |
+| Trivy quét được image ECR private | Xong (PR #21), kiểm trên EKS |
+| Smoke PASS gồm ngưỡng A < 60, B ≥ 90 | **PASS** (scan 5, 06:24) |
+| Điểm A/B/C thật | A 31.15 Poor, B 100 Excellent, C 40.64 Poor; cả ba `valid`, coverage 1.0 |
+| Evidence đã che, `aws-down`, kiểm CLI độc lập | Xong |

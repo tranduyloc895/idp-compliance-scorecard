@@ -1,0 +1,16 @@
+EKS clusters: 
+EC2 not terminated: 
+NAT (not deleted): 
+EIP: 
+ELB classic: 
+ELBv2: 
+Non-default VPC: 
+EBS volumes: 
+IAM roles ecommerce-*: 
+KMS aliases eks: 
+CloudWatch log groups eks: 
+--- foundation kept
+ECR repos: 8
+S3 state bucket: idp-tfstate-<account-id>-us-east-1
+OIDC providers: 1
+SSM /idp params: 6
