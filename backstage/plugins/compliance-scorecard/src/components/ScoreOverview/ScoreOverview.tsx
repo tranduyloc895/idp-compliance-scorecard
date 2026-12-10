@@ -73,7 +73,14 @@ const useStyles = makeStyles(theme => ({
     fontSize: '0.75rem',
     fontWeight: 500,
   },
+  invalidNote: {
+    color: '#fca5a5',
+    textAlign: 'center' as const,
+    maxWidth: 280,
+  },
 }));
+
+const INVALID_COLOR = '#f87171';
 
 interface Props {
   scores: ScoresResponse;
@@ -81,11 +88,20 @@ interface Props {
 
 export function ScoreOverview({ scores }: Props) {
   const classes = useStyles();
-  const color = (scores.classification && CLASSIFICATION_COLORS[scores.classification]) || '#94a3b8';
+  // Scan không hợp lệ (thiếu nguồn, audit 5.2): overall_score chỉ tính trên các miền còn dữ
+  // liệu nên KHÔNG phải điểm cluster. Lab 2026-12-07 (scan 4, Kyverno 429) thẻ vẫn hiện
+  // "29/100 Poor · coverage 35%". Giờ không hiện điểm, không phân loại.
+  const invalid = !scores.valid;
+  const color = invalid
+    ? '#94a3b8'
+    : (scores.classification && CLASSIFICATION_COLORS[scores.classification]) || '#94a3b8';
   const label = scores.classification
     ? CLASSIFICATION_LABELS[scores.classification] ?? scores.classification
     : 'No data';
-  const pct = scores.overall_score === null ? 0 : Math.round(scores.overall_score);
+  const pct = invalid || scores.overall_score === null ? 0 : Math.round(scores.overall_score);
+  const badSources = Object.entries(scores.sources ?? {})
+    .filter(([, st]) => st !== 'ok')
+    .map(([src, st]) => `${src} (${st})`);
 
   return (
     <Box className={classes.root}>
@@ -107,19 +123,36 @@ export function ScoreOverview({ scores }: Props) {
         />
         <div className={classes.scoreText}>
           <Typography variant="h3" className={classes.scoreValue} style={{ color }}>
-            {scores.overall_score === null ? '—' : pct}
+            {invalid || scores.overall_score === null ? '—' : pct}
           </Typography>
           <span className={classes.scoreMax}>/ 100</span>
         </div>
       </div>
 
-      <Chip
-        label={scores.valid ? label : `${label} · coverage ${Math.round(scores.coverage * 100)}%`}
-        className={classes.badge}
-        style={{ backgroundColor: `${color}22`, color, border: `1px solid ${color}` }}
-      />
+      {invalid ? (
+        <>
+          <Chip
+            data-testid="score-invalid"
+            label={`⚠ Invalid scan · coverage ${Math.round(scores.coverage * 100)}%`}
+            className={classes.badge}
+            style={{ backgroundColor: `${INVALID_COLOR}22`, color: INVALID_COLOR, border: `1px solid ${INVALID_COLOR}` }}
+          />
+          <Typography variant="caption" className={classes.invalidNote}>
+            {badSources.length > 0 ? `Missing data: ${badSources.join(', ')}. ` : ''}
+            {scores.overall_score !== null
+              ? `The partial score ${Math.round(scores.overall_score)} covers only the domains with data and is not a cluster score.`
+              : 'No domain has data.'}
+          </Typography>
+        </>
+      ) : (
+        <Chip
+          label={label}
+          className={classes.badge}
+          style={{ backgroundColor: `${color}22`, color, border: `1px solid ${color}` }}
+        />
+      )}
 
-      <Box className={classes.severities}>
+      <Box className={classes.severities} style={invalid ? { opacity: 0.55 } : undefined}>
         <Tooltip title="Critical findings">
           <Chip
             label={`🔴 ${scores.critical_violations} Critical`}

@@ -125,6 +125,8 @@ export function EntityComplianceCard() {
 
   const cls =
     (scores.classification && CLASSIFICATION_CONFIG[scores.classification]) || CLASSIFICATION_CONFIG.fair;
+  // Scan không hợp lệ: điểm chỉ tính trên miền còn dữ liệu, không hiện như điểm cluster
+  const invalid = !scores.valid;
 
   return (
     <Card className={classes.card} data-testid="entity-compliance-card">
@@ -140,24 +142,32 @@ export function EntityComplianceCard() {
           <Typography
             variant="h3"
             className={classes.scoreValue}
-            style={{ color: cls.color }}
+            style={{ color: invalid ? '#94a3b8' : cls.color }}
             data-testid="entity-compliance-score"
           >
-            {scores.overall_score === null ? '—' : Math.round(scores.overall_score)}
+            {invalid || scores.overall_score === null ? '—' : Math.round(scores.overall_score)}
           </Typography>
           <Typography style={{ color: '#475569', fontSize: '1rem' }}>/100</Typography>
         </Box>
 
         <Box display="flex" justifyContent="center" mb={2}>
-          <Chip
-            label={`${cls.emoji} ${cls.label}`}
-            className={classes.badge}
-            style={{
-              background: `${cls.color}22`,
-              color: cls.color,
-              border: `1px solid ${cls.color}`,
-            }}
-          />
+          {invalid ? (
+            <Chip
+              label={`⚠ Invalid scan · coverage ${Math.round(scores.coverage * 100)}%`}
+              className={classes.badge}
+              style={{ background: '#f8717122', color: '#f87171', border: '1px solid #f87171' }}
+            />
+          ) : (
+            <Chip
+              label={`${cls.emoji} ${cls.label}`}
+              className={classes.badge}
+              style={{
+                background: `${cls.color}22`,
+                color: cls.color,
+                border: `1px solid ${cls.color}`,
+              }}
+            />
+          )}
         </Box>
 
         <Box className={classes.severityRow}>

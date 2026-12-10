@@ -9,7 +9,7 @@
  *   5. Recommendation Panel (Rule + AI Basic + AI Enriched + Compare)
  */
 
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import {
   Box,
@@ -25,6 +25,7 @@ import RefreshIcon from '@material-ui/icons/Refresh';
 import SecurityIcon from '@material-ui/icons/Security';
 import { useScores } from '../../hooks/useScores';
 import { useFindings } from '../../hooks/useFindings';
+import type { FindingFilters } from '../../hooks/useFindings';
 import { ScoreOverview } from '../ScoreOverview/ScoreOverview';
 import { DomainBreakdown } from '../DomainBreakdown/DomainBreakdown';
 import { FindingsTable } from '../FindingsTable/FindingsTable';
@@ -93,7 +94,6 @@ export function CompliancePage() {
   const client = useApi(complianceApiRef);
   const classes = useStyles();
   const { scores, history, loading: scoresLoading, error: scoresError, refresh: refreshScores } = useScores();
-  const { data: findingsData, loading: findingsLoading, error: findingsError, setFilters, refresh: refreshFindings } = useFindings({ limit: 200 });
   const wl = useWorkloadScores();
   const [selectedWorkload, setSelectedWorkload] = useState<string | null>(null);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
@@ -102,16 +102,24 @@ export function CompliancePage() {
   // lab 2026-12-07 bảng hiện 105 dòng cho workload A (35 finding × 3 scan). Luôn lọc theo đúng
   // scan đang hiển thị điểm: scan của điểm workload khi lọc theo workload, scan của điểm
   // cluster khi không lọc. Chưa có scan tương ứng (404) thì không gửi scan_id.
+  // Khi điểm còn đang tải thì chưa biết scan nào → chưa gọi /findings (null).
   const clusterScanId = scores?.scan_id;
   const workloadScanId = wl.workloads?.scan_id;
   const workloadNamespace = wl.namespace;
-  useEffect(() => {
-    setFilters(
-      selectedWorkload
-        ? { namespace: workloadNamespace, workload: selectedWorkload, scan_id: workloadScanId, limit: 200 }
-        : { scan_id: clusterScanId, limit: 200 },
-    );
-  }, [selectedWorkload, clusterScanId, workloadScanId, workloadNamespace, setFilters]);
+  const findingFilters = useMemo<FindingFilters | null>(() => {
+    if (selectedWorkload) {
+      if (wl.loading) return null;
+      return { namespace: workloadNamespace, workload: selectedWorkload, scan_id: workloadScanId, limit: 200 };
+    }
+    if (scoresLoading) return null;
+    return { scan_id: clusterScanId, limit: 200 };
+  }, [selectedWorkload, wl.loading, scoresLoading, clusterScanId, workloadScanId, workloadNamespace]);
+  const {
+    data: findingsData,
+    loading: findingsLoading,
+    error: findingsError,
+    refresh: refreshFindings,
+  } = useFindings(findingFilters);
 
   // Lọc finding theo workload (GET /findings?namespace=&workload=&scan_id=), bỏ lọc khi bấm lại.
   const selectWorkload = (name: string | null) => {

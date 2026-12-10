@@ -64,7 +64,7 @@ overall = Σ trọng số × score / Σ trọng số, chỉ trên các miền ok
 | A `workload-a-poor` | `nginx:latest` (26 CVE, đều `info`) | 75 | 31.15 Poor |
 | C `workload-c-fair` | `nginx-unprivileged:1.24.0` (9 Critical, 59 High, 29 Medium) | 20 | 40.64 Poor |
 | B, image cũ | `nginx-unprivileged:1.27.0` (14 Critical, 57 High, 44 Medium) | 20 | 75.38 Good |
-| B, image hiện hành | `nginx-unprivileged:1.30.6-alpine-slim` (giả định 0 CVE C/H/M có bản sửa, kiểm ở lab) | 100 | 100 Excellent |
+| B, image hiện hành | `nginx:1.30.9-alpine-slim` chính thức, ghim digest (giả định 0 CVE C/H/M có bản sửa; kiểm bằng job `experiment-images` và ở lab) | 100 | 100 Excellent |
 
 Ngưỡng đã chốt: A < 60, B ≥ 90, A < C < B.
 

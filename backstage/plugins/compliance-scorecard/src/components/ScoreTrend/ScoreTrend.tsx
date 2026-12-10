@@ -46,7 +46,8 @@ interface CustomTooltipProps {
 
 function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
-  const score = payload[0].value as number;
+  const point = payload[0].payload as TrendPoint;
+  const score = point.score;
   return (
     <Box
       style={{
@@ -58,25 +59,40 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
         fontSize: '0.82rem',
       }}
     >
-      <div style={{ color: '#94a3b8', marginBottom: 4 }}>{label}</div>
-      <div>
-        Score:{' '}
-        <strong style={{ color: getScoreColor(score), fontSize: '1rem' }}>
-          {score.toFixed(1)}
-        </strong>
+      <div style={{ color: '#94a3b8', marginBottom: 4 }}>
+        {label} · {point.date}
       </div>
+      {score === null ? (
+        <div style={{ color: '#f87171' }}>
+          Invalid scan · coverage {point.coverage === null ? '?' : Math.round(point.coverage * 100)}% — not plotted
+        </div>
+      ) : (
+        <div>
+          Score:{' '}
+          <strong style={{ color: getScoreColor(score), fontSize: '1rem' }}>
+            {score.toFixed(1)}
+          </strong>
+        </div>
+      )}
     </Box>
   );
+}
+
+interface TrendPoint {
+  scan: string;
+  score: number | null;
+  coverage: number | null;
+  date: string;
 }
 
 interface CustomDotProps {
   cx?: number;
   cy?: number;
-  payload?: { score: number };
+  payload?: TrendPoint;
 }
 
 function CustomDot({ cx, cy, payload }: CustomDotProps) {
-  if (cx === undefined || cy === undefined || !payload) return null;
+  if (cx === undefined || cy === undefined || !payload || payload.score === null) return null;
   return (
     <Dot
       cx={cx}
@@ -97,22 +113,29 @@ export function ScoreTrend({ history }: Props) {
   const classes = useStyles();
 
   // Backend trả history theo thứ tự thời gian (cũ → mới), không cần đảo.
-  const data = [...history]
-    .filter(s => s.overall_score !== null)
+  // Scan không hợp lệ (valid=false, audit 5.2) không phải một điểm trên đường xu hướng:
+  // điểm của nó chỉ tính trên miền còn dữ liệu. Vẽ vạch dọc "invalid" tại scan đó
+  // (lab 2026-12-07: scan 4 thiếu Kyverno được vẽ như một điểm bình thường).
+  // valid = null: bản ghi trước audit 5.2, coi như hợp lệ.
+  const data: TrendPoint[] = [...history].slice(-10).map(s => ({
+    scan: `#${s.scan_id}`,
+    score: s.valid === false || s.overall_score === null ? null : Math.round(s.overall_score * 10) / 10,
+    coverage: s.coverage,
+    date: new Date(s.scanned_at).toLocaleString(),
+  }));
+  const validCount = data.filter(d => d.score !== null).length;
+  const invalidScans = history
     .slice(-10)
-    .map((s, i) => ({
-      scan: `Scan ${i + 1}`,
-      score: Math.round((s.overall_score as number) * 10) / 10,
-      classification: s.classification,
-      date: new Date(s.scanned_at).toLocaleDateString(),
-    }));
+    .filter(s => s.valid === false)
+    .map(s => `#${s.scan_id}`);
 
-  if (data.length < 2) {
+  if (validCount < 2) {
     return (
       <Box className={classes.root}>
         <Typography variant="subtitle1" className={classes.title}>📈 Score Trend</Typography>
         <Typography variant="body2" style={{ color: '#94a3b8' }}>
-          Not enough scan history (need at least 2 scans).
+          Not enough valid scans (need at least 2).
+          {invalidScans.length > 0 && ` Invalid scans not plotted: ${invalidScans.join(', ')}.`}
         </Typography>
       </Box>
     );
@@ -123,6 +146,11 @@ export function ScoreTrend({ history }: Props) {
       <Typography variant="subtitle1" className={classes.title}>
         📈 Score Trend (last {data.length} scans)
       </Typography>
+      {invalidScans.length > 0 && (
+        <Typography variant="caption" style={{ color: '#f87171' }} data-testid="trend-invalid-scans">
+          Invalid scans (missing data, not plotted): {invalidScans.join(', ')}
+        </Typography>
+      )}
       <ResponsiveContainer width="100%" height={200}>
         <LineChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -146,8 +174,18 @@ export function ScoreTrend({ history }: Props) {
             strokeDasharray="4 4"
             label={{ value: 'Good', fill: '#3b82f6', fontSize: 10, position: 'insideTopRight' }}
           />
+          {invalidScans.map(x => (
+            <ReferenceLine
+              key={x}
+              x={x}
+              stroke="#f87171"
+              strokeDasharray="2 4"
+              label={{ value: 'invalid', fill: '#f87171', fontSize: 10, position: 'insideTop' }}
+            />
+          ))}
           <Line
             type="monotone"
+            connectNulls
             dataKey="score"
             stroke="#6366f1"
             strokeWidth={2.5}

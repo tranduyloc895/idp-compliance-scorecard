@@ -19,7 +19,9 @@ Phương án 3 trong buổi: **P2 + đổi image B, C nằm giữa A và B.**
    - Severity của check bằng mức đang kiểm.
    - SC chấm bằng đúng công thức và hằng số của Kyverno (`passed/total × 100`, trừ 15 cho mỗi check FAIL Critical và 5 cho mỗi check FAIL High, tối đa 50). Không thêm hằng số mới.
 2. **Đếm check.** Người dùng chọn: mọi bộ đếm (`total_findings`, failed, Critical/High trên thẻ, `source_counts`, `total_checks` của miền) chỉ đếm `finding_type=check`. CVE là `finding_type=vulnerability`: vẫn lưu, hiển thị và có recommendation, nhưng không vào điểm và bộ đếm.
-3. **Image B:** `nginxinc/nginx-unprivileged:1.30.6-alpine-slim`, ghim digest `sha256:5d8bb943…` (bản stable hiện hành trên Docker Hub, cập nhật 2026-10-19). C giữ `1.24.0`, A giữ `nginx:latest`.
+3. **Image B:** `nginx:1.30.9-alpine-slim` (image chính thức, bản stable, build lại 2026-12-09), ghim digest `sha256:42e4bf30…`. Thêm `configmap.yaml` để nginx nghe 8080 dưới UID 101 với `readOnlyRootFilesystem`. C giữ `1.24.0`, A giữ `nginx:latest`.
+   - Ứng viên đầu tiên `nginxinc/nginx-unprivileged:1.30.6-alpine-slim` bị loại. Job `experiment-images` (Trivy, DB 2026-12-10) còn thấy **4 Critical, 7 High, 10 Medium** có bản sửa, vì repo nginx-unprivileged chưa build lại từ 2026-10-19. B sẽ chỉ đạt khoảng 75.38 (Good).
+   - Cùng job: `nginx:latest` của A hôm nay có 0 Critical, 2 High, 5 Medium (A ≈ 17.3, vẫn Poor); `nginx-unprivileged:1.24.0` của C có 6 Critical, 54 High, 61 Medium.
 4. **Ngưỡng:** A < 60, B ≥ 90, A < C < B.
    - Không đặt C ∈ [60, 75]: với WS 45 và PC 66.67, C chỉ đạt Fair khi SC ≥ 82.9, điều không thể với image có CVE Critical.
 
@@ -89,6 +91,7 @@ Phương án 3 trong buổi: **P2 + đổi image B, C nằm giữa A và B.**
 ## Ghi chú / Vấn đề còn lại
 - **Schema DB đổi** (cột `findings.finding_type`). `create_all` không ALTER bảng có sẵn: DB compose local phải `docker compose down -v`. EKS dựng mới mỗi buổi nên không ảnh hưởng.
 - **Mức `info` của Trivy chưa rõ nguồn gốc:** A 26, B 164, C 82, không có `low` nào dù trivy-operator lọc `CRITICAL,HIGH,MEDIUM`. Ở lab cần kiểm `kubectl get vulnerabilityreports -n compliance-test -o json` và đếm `.report.vulnerabilities[].severity`. Check theo image không chấm mức này. Nếu 26 CVE của A thật ra là MEDIUM thì A = 24.0, vẫn Poor.
+  - Manh mối (2026-12-10): Trivy CLI với DB mới chấm image của A là 2 High + 5 Medium, không còn mức nào ngoài C/H/M. Giả thuyết: `info` là các CVE mới công bố, lúc lab chưa được NVD/vendor gán mức (UNKNOWN). Vẫn cần kiểm report gốc ở lab.
 - **Check theo image không phân biệt 1 hay 14 CVE Critical.** Đây là hạn chế cần nêu trong khóa luận.
 - Recommendation cho check `TRV-IMG-*` dùng chung bảng rule. Lỗi SC-002 đính YAML không khớp vẫn còn (ngoài phạm vi).
 - `merge_duplicates` giữ kết quả xấu nhất giữa ReplicaSet cũ và mới. Nếu report Trivy của ReplicaSet cũ còn sau khi đổi image, check của B có thể FAIL theo image cũ. Lab dựng cluster mới nên B chạy image mới ngay từ đầu.

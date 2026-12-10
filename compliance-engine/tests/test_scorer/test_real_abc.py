@@ -171,7 +171,7 @@ async def test_workload_b_current_image_clean(tmp_path):
 
     Kyverno của B giữ nguyên dữ liệu thật (9/9 PASS).
     """
-    report = _report("b-excellent", cves=[], image="nginxinc/nginx-unprivileged:1.30.6-alpine-slim")
+    report = _report("b-excellent", cves=[], image="nginx:1.30.9-alpine-slim")
     r, unified = await _score("b-excellent", report, tmp_path)
     assert _checks(unified) == {"critical": "pass", "high": "pass", "medium": "pass"}
     assert r.get_domain(SC).score == 100.0
