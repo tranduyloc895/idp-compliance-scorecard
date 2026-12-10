@@ -458,3 +458,14 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
   4. Một lần lab EKS ngắn để xác nhận điểm A/B/C trên cluster thật.
 - Sau đó mới tới nhánh AI (audit 5.4), GitHub OAuth (#25), Golden Path (#27).
 - AWS: chỉ còn lớp nền (kiểm CLI 2026-12-07 07:08 UTC).
+
+## 2026-12-10 — buổi "điểm số đáng tin", phần 1 (dừng vì đầy context)
+- Prompt: `docs/plans/scoring-session-prompt.md`. Không chạy lệnh AWS nào.
+- **Người dùng chốt:**
+  - Supply Chain chấm bằng check theo image (P2).
+  - Bộ đếm chỉ đếm check; CVE là chi tiết, không chấm.
+  - B dùng image hiện hành.
+  - Ngưỡng: A < 60, B ≥ 90, A < C < B.
+- **Branch `feat/sc-image-checks`** (4 commit, CI `validate` xanh, chưa mở PR): P2, collector thử lại khi 429/503, dashboard hiện rõ scan không hợp lệ, job Trivy `experiment-images`. Chi tiết trong 3 context log `context/2026-12-10_*.md` trên branch.
+- **Còn treo:** image `nginx:1.30.9-alpine-slim` của B vẫn có 1 High có bản sửa (busybox), nên B = 86.15 Good, chưa đạt ≥ 90. Ba phương án đang chờ người dùng chọn; khuyến nghị là tự build image B trong CI, cần apply `03-ecr` và `04-oidc`.
+- **Buổi kế tiếp:** `docs/plans/scoring-session-2-prompt.md`.
