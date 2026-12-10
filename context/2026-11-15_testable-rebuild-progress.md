@@ -469,3 +469,23 @@ Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
 - **Branch `feat/sc-image-checks`** (4 commit, CI `validate` xanh, chưa mở PR): P2, collector thử lại khi 429/503, dashboard hiện rõ scan không hợp lệ, job Trivy `experiment-images`. Chi tiết trong 3 context log `context/2026-12-10_*.md` trên branch.
 - **Còn treo:** image `nginx:1.30.9-alpine-slim` của B vẫn có 1 High có bản sửa (busybox), nên B = 86.15 Good, chưa đạt ≥ 90. Ba phương án đang chờ người dùng chọn; khuyến nghị là tự build image B trong CI, cần apply `03-ecr` và `04-oidc`.
 - **Buổi kế tiếp:** `docs/plans/scoring-session-2-prompt.md`.
+
+## 2026-12-10 — buổi "điểm số đáng tin", phần 2 (lab EKS)
+- Prompt: `docs/plans/scoring-session-2-prompt.md`.
+- **Người dùng chốt image B: phương án 1a.** Tự build trong CI (`ci-workload-b.yml`): `nginx:1.30.9-alpine-slim` ghim digest + `apk upgrade`, Trivy chặn CVE CRITICAL/HIGH có bản sửa, push ECR `retail-store/workload-b-excellent`. Chi tiết: `context/2026-12-10_workload-b-ecr-image.md`.
+- **PR #20** (`feat/sc-image-checks`, 4 + 4 commit) squash-merge thành `c8b4ebf`; branch đã xoá. Workflow sau merge đều xanh:
+  - `CI — workload-b`: gate 0/0/0, image `c8b4ebf-1`, bot commit `ae13203` ghim digest.
+  - `CI — compliance-engine`: tag `c8b4ebf`, bot commit `01b8c34`.
+  - `CI — backstage`: image `c8b4ebf`.
+  - `validate`.
+
+Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
+
+| Thời điểm | Lệnh | Tạo/sửa tài nguyên | Chi phí | Kết quả |
+|---|---|---|---|---|
+| 2026-12-10 03:45 | `terraform plan` 03-ecr, 04-oidc (cờ như `aws-foundation-up.sh --dry-run`) | không | 0 | 03-ecr 2 add; 04-oidc no changes (remote state chưa có repo mới) |
+| 2026-12-10 03:54 | `terraform apply` 03-ecr (người dùng đồng ý) | repo ECR `retail-store/workload-b-excellent` + lifecycle policy | theo GB lưu (vài MB) | **2 added**, 0 changed, 0 destroyed |
+| 2026-12-10 04:00 | `terraform apply` 04-oidc (người dùng đồng ý, sau khi xem plan) | policy `ecr-push-retail-store` thêm ARN repo mới | 0 | **0 added, 1 changed**, 0 destroyed; policy có đủ 8 repo |
+| 2026-12-10 04:15 | `aws sts get-caller-identity` | không | 0 | user IAM `idp`; người dùng xác nhận account |
+| 2026-12-10 04:16 | `aws-up.sh --dry-run --with-backstage` (code = `main` `01b8c34`) | không | 0 | **exit 0**. Preflight pass: 5 service `83ec480`, `compliance-engine:c8b4ebf`, `workload-b-excellent:c8b4ebf-1`, `backstage:c8b4ebf`; port 7007 chỉ mở cho IP máy chạy (/32). 01-network plan **19 add/0/0**; 02 và 05 không plan được (state 01 rỗng). Evidence `docs/evidence/aws/20261210T041649Z-up/` |
+| 2026-12-10 04:22 | `TF_VAR_instance_type=t3.medium aws-up.sh --yes --with-backstage` (người dùng đồng ý) | VPC + NAT + EIP, EKS + node group, Argo CD + root app, internal Classic LB của engine, EC2 Backstage `t3.medium` + EIP | ≈ $0.40/giờ cho đến khi `aws-down.sh` xong | đang chạy (cập nhật khi xong) |
