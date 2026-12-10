@@ -17,8 +17,8 @@ async def test_fixture_aggregator_collects_all_three_sources():
     assert all(s.status == SourceStatus.OK for s in collected.sources.values())
     sources = {r.source for r in raw}
     assert sources == {"kyverno", "trivy", "kube-bench"}
-    # 3 workload x 8 policy + 5 CVE + 5 CIS
-    assert len(raw) == 24 + 5 + 5
+    # 3 workload x 8 policy + 5 CVE + 5 CIS + 3 VulnerabilityReport x 3 check theo image (P2)
+    assert len(raw) == 24 + 5 + 5 + 3 * 3
 
 
 async def test_fixture_namespace_filter():

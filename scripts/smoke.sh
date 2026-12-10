@@ -3,7 +3,8 @@
 #   - mọi Argo CD Application Healthy
 #   - có PolicyReport, VulnerabilityReport (compliance-test) và kết quả kube-bench
 #   - scan namespace compliance-test -> scan valid (audit 5.2), 3 điểm workload A/B/C
-#     riêng + điểm hạ tầng tách riêng (audit 5.3), thứ hạng A < C < B,
+#     riêng + điểm hạ tầng tách riêng (audit 5.3), thứ hạng A < C < B và ngưỡng
+#     A < 60, B >= 90 (phương án P2 chấm Supply Chain, chốt 2026-12-10),
 #     finding theo nguồn -> scores-abc.md -> rule recommendation cho finding của A
 #   - evidence (scan ID, timestamp, image digest, thời gian từng bước) -> docs/evidence/aws/
 #
@@ -92,10 +93,31 @@ api GET "/api/v1/scores/$NS_TEST" > "$EVIDENCE_DIR/scores.json" || true
 api GET "/api/v1/scores/workloads?namespace=$NS_TEST&scan_id=$scan_id" > "$EVIDENCE_DIR/workloads.json" || true
 api GET "/api/v1/scores/infrastructure" > "$EVIDENCE_DIR/infrastructure.json" || true
 api GET "/api/v1/findings?scan_id=$scan_id&source=kyverno&status=fail&limit=200" > "$EVIDENCE_DIR/findings-kyverno-fail.json" || true
-for w in "${WORKLOADS[@]}"; do
-  for src in kyverno trivy; do
-    api GET "/api/v1/findings?scan_id=$scan_id&workload=$w&source=$src&limit=200" > "$EVIDENCE_DIR/findings-$w-$src.json" || true
+# Lấy đủ mọi trang (limit tối đa 200): lab 2026-12-07 file CVE của B bị cắt ở 200/279.
+fetch_all() { # fetch_all PATH?QUERY OUT
+  local q="$1" out="$2" off=0 total
+  : > "$out.pages"
+  while :; do
+    api GET "${q}&limit=200&offset=$off" >> "$out.pages" || break
+    echo >> "$out.pages"
+    total=$(tail -n 2 "$out.pages" | head -n 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["total"])' 2>/dev/null || echo 0)
+    off=$((off + 200))
+    [ "$off" -lt "$total" ] || break
   done
+  python3 - "$out.pages" > "$out" <<'PY' || true
+import json, sys
+pages = [json.loads(l)["data"] for l in open(sys.argv[1]) if l.strip()]
+fs = [f for p in pages for f in p["findings"]]
+print(json.dumps({"cached": False, "data": {"total": pages[0]["total"] if pages else 0,
+                  "limit": len(fs), "offset": 0, "findings": fs}}))
+PY
+  rm -f "$out.pages"
+}
+for w in "${WORKLOADS[@]}"; do
+  api GET "/api/v1/findings?scan_id=$scan_id&workload=$w&source=kyverno&limit=200" > "$EVIDENCE_DIR/findings-$w-kyverno.json" || true
+  # Check theo image (được chấm) và CVE chi tiết (không chấm) tách file
+  api GET "/api/v1/findings?scan_id=$scan_id&workload=$w&source=trivy&finding_type=check&limit=200" > "$EVIDENCE_DIR/findings-$w-trivy.json" || true
+  fetch_all "/api/v1/findings?scan_id=$scan_id&workload=$w&source=trivy&finding_type=vulnerability" "$EVIDENCE_DIR/findings-$w-trivy-cves.json"
 done
 api GET "/api/v1/findings?scan_id=$scan_id&source=kube-bench&limit=200" > "$EVIDENCE_DIR/findings-kube-bench.json" || true
 
@@ -127,12 +149,13 @@ for name in ("workload-a-poor", "workload-b-excellent", "workload-c-fair"):
     doms = " ".join(f"{x['domain'].split('_')[0]}={x['score'] if x['score'] is not None else x['status']}"
                     for x in w.get("domains", []) if x.get("status") != "not_applicable")
     rows.append(f"| {name} | {w.get('overall_score')} | {w.get('classification')} | {w.get('coverage')} | "
-                f"{w.get('valid')} | {total(f'findings-{name}-kyverno.json')} | {total(f'findings-{name}-trivy.json')} | {doms} |")
+                f"{w.get('valid')} | {total(f'findings-{name}-kyverno.json')} | {total(f'findings-{name}-trivy.json')} | "
+                f"{total(f'findings-{name}-trivy-cves.json')} | {doms} |")
 lines = [
     f"scan_id={scan_id} namespace=compliance-test",
     "",
-    "| workload | score | class | coverage | valid | kyverno | trivy | domains |",
-    "|---|---|---|---|---|---|---|---|",
+    "| workload | score | class | coverage | valid | kyverno | trivy check | CVE (không chấm) | domains |",
+    "|---|---|---|---|---|---|---|---|---|",
     *rows,
     "",
     f"infrastructure: score={infra.get('overall_score')} class={infra.get('classification')} "
@@ -174,6 +197,13 @@ ws = {w['workload_name']: w['overall_score'] for w in json.loads((pathlib.Path(s
 a, b, c = ws.get('workload-a-poor'), ws.get('workload-b-excellent'), ws.get('workload-c-fair')
 print('A', a, 'C', c, 'B', b)
 sys.exit(0 if None not in (a, b, c) and a < c < b else 1)
+PY"
+check "thresholds A < 60, B >= 90" "python3 - '$EVIDENCE_DIR' <<'PY'
+import json, sys, pathlib
+ws = {w['workload_name']: w['overall_score'] for w in json.loads((pathlib.Path(sys.argv[1]) / 'workloads.json').read_text())['workloads']}
+a, b = ws.get('workload-a-poor'), ws.get('workload-b-excellent')
+print('A', a, 'B', b)
+sys.exit(0 if None not in (a, b) and a < 60 and b >= 90 else 1)
 PY"
 
 rec_id=$(python3 -c '

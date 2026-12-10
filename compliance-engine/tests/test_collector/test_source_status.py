@@ -86,7 +86,10 @@ async def test_trivy_report_without_vulns_counts_as_coverage():
     api.list_namespaced_custom_object.return_value = {"items": [report]}
     r = await _trivy(api).collect_result("compliance-test")
     assert r.status == SourceStatus.OK
-    assert r.findings == []
+    # Không có CVE nào, nhưng report sạch vẫn sinh đủ 3 check theo image (P2): đây là
+    # bằng chứng PASS cho miền Supply Chain, khác với không có report (audit 5.2).
+    assert [f.raw_data.get("check_level") for f in r.findings] == ["critical", "high", "medium"]
+    assert all(f.raw_data["fixable_count"] == 0 for f in r.findings)
     assert ("compliance-test", "ReplicaSet", "workload-b-excellent-7f9b6c8d45") in r.covered
 
 

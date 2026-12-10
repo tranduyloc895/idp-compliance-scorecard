@@ -4,7 +4,7 @@
 #
 # Kiến trúc:
 #   GitHub Actions → OIDC token → STS AssumeRoleWithWebIdentity
-#   → IAM Role → ECR Push (7 repo của 03-ecr, gồm backstage)
+#   → IAM Role → ECR Push (mọi repo của 03-ecr qua remote state: 7 service + workload-b-excellent)
 #
 # Không cần static access key nào trong GitHub Secrets!
 

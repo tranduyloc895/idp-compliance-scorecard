@@ -73,7 +73,9 @@ step_time scan_completed
 log "GET scores / history / findings"
 curl -fsS "$API/api/v1/scores" > "$EVIDENCE_DIR/scores.json"
 curl -fsS "$API/api/v1/scores/history?limit=10" > "$EVIDENCE_DIR/history.json"
-curl -fsS "$API/api/v1/findings?limit=200" > "$EVIDENCE_DIR/findings.json"
+# total_findings của scan/score đếm check (PASS/FAIL); CVE là chi tiết (finding_type=vulnerability)
+curl -fsS "$API/api/v1/findings?finding_type=check&limit=200" > "$EVIDENCE_DIR/findings.json"
+curl -fsS "$API/api/v1/findings?finding_type=vulnerability&limit=1" > "$EVIDENCE_DIR/findings-vulnerability.json"
 curl -fsS "$API/api/v1/findings?source=kyverno&status=fail&limit=50" > "$EVIDENCE_DIR/findings-kyverno-fail.json"
 
 python3 - "$EVIDENCE_DIR" <<'PY'
@@ -84,6 +86,8 @@ scores = json.loads((d / "scores.json").read_text())
 data = json.loads((d / "findings.json").read_text())["data"]
 assert scan["total_findings"] > 0, "scan has no findings"
 assert data["total"] == scan["total_findings"], (data["total"], scan["total_findings"])
+vulns = json.loads((d / "findings-vulnerability.json").read_text())["data"]
+assert vulns["total"] > 0, "no CVE detail findings (finding_type=vulnerability)"
 # Audit 5.2: scan đủ 3 nguồn → hợp lệ
 assert scan["valid"] is True, scan
 assert {k: v["status"] for k, v in scan["sources"].items()} == {
@@ -120,7 +124,7 @@ curl -fsS "$API/api/v1/scores/$NS_TEST" > "$EVIDENCE_DIR/scores-namespace.json"
 curl -fsS "$API/api/v1/scores/workloads?namespace=$NS_TEST" > "$EVIDENCE_DIR/workloads.json"
 curl -fsS "$API/api/v1/scores/infrastructure" > "$EVIDENCE_DIR/infrastructure.json"
 for w in workload-a-poor workload-b-excellent workload-c-fair; do
-  curl -fsS "$API/api/v1/findings?scan_id=$ns_scan_id&workload=$w&limit=200" > "$EVIDENCE_DIR/findings-$w.json"
+  curl -fsS "$API/api/v1/findings?scan_id=$ns_scan_id&workload=$w&finding_type=check&limit=200" > "$EVIDENCE_DIR/findings-$w.json"
 done
 
 python3 - "$EVIDENCE_DIR" "$scan_id" "$ns_scan_id" <<'PY'

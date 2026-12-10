@@ -1,0 +1,46 @@
+# nginx.conf cho workload B chạy image nginx chính thức dưới UID 101 với
+# readOnlyRootFilesystem: nghe 8080 (non-root không bind được 80), PID và mọi
+# thư mục tạm nằm trong /tmp (emptyDir). Không include conf.d/default.conf vì
+# file đó nghe cổng 80. Cấu hình tương đương bản nginx-unprivileged, nhưng image
+# chính thức được build lại thường xuyên hơn (2026-12-10: nginx-unprivileged
+# chưa build lại từ 2026-10-19 và còn CVE Critical có bản sửa).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: workload-b-excellent-nginx
+  namespace: compliance-test
+  labels:
+    app.kubernetes.io/name: workload-b-excellent
+    app.kubernetes.io/part-of: idp-experiments
+    app.kubernetes.io/managed-by: argocd
+data:
+  nginx.conf: |
+    worker_processes auto;
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+
+    events {
+      worker_connections 1024;
+    }
+
+    http {
+      include /etc/nginx/mime.types;
+      default_type application/octet-stream;
+      access_log /dev/stdout;
+      sendfile on;
+
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path /tmp/proxy_temp;
+      fastcgi_temp_path /tmp/fastcgi_temp;
+      uwsgi_temp_path /tmp/uwsgi_temp;
+      scgi_temp_path /tmp/scgi_temp;
+
+      server {
+        listen 8080;
+        server_name _;
+        location / {
+          root /usr/share/nginx/html;
+          index index.html;
+        }
+      }
+    }

@@ -125,6 +125,15 @@ class ComplianceAggregator:
         # Source-specific key components
         if finding.source == "kyverno":
             key_str = f"kyverno:{data.get('policy', '')}:{data.get('rule', '')}:{data.get('resource_kind', '')}:{data.get('resource_name', '')}:{data.get('resource_namespace', '')}"
+        elif finding.source == "trivy" and "check_level" in data:
+            # Check theo image: một check mỗi mức cho mỗi container của resource
+            key_str = (
+                f"trivy-check:{data.get('check_level', '')}"
+                f":{data.get('resource_namespace', '')}"
+                f":{data.get('resource_kind', '')}"
+                f":{data.get('resource_name', '')}"
+                f":{data.get('container_name', '')}"
+            )
         elif finding.source == "trivy":
             # Cùng CVE có thể xuất hiện ở nhiều namespace/container/package khác nhau;
             # thiếu thành phần nào thì các finding khác nhau bị gộp nhầm.

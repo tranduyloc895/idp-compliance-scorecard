@@ -91,15 +91,18 @@ export function DomainBreakdown({ domains }: Props) {
   const classes = useStyles();
 
   // Domain không áp dụng cho phạm vi này (ví dụ cluster_security của một workload) bị ẩn.
-  // Domain thiếu dữ liệu (missing/error) vẫn hiện, thanh 0 màu xám (audit 5.2).
+  // Domain thiếu dữ liệu (missing/error) vẫn hiện nhưng KHÔNG có thanh: trước đây vẽ thanh 0,
+  // trông như miền đạt 0 điểm (lab 2026-12-07, scan 4). Dòng chú thích dưới biểu đồ ghi rõ
+  // miền nào không có dữ liệu và vì sao.
   const data = domains
     .filter(d => d.status !== 'not_applicable')
     .map(d => ({
       ...d,
       name: DOMAIN_LABELS[d.domain] ?? d.domain,
       rawScore: d.score,
-      score: d.score === null ? 0 : Math.round(d.score * 10) / 10,
+      score: d.score === null ? null : Math.round(d.score * 10) / 10,
     }));
+  const noData = data.filter(d => d.score === null).map(d => `${d.name} (${d.status})`);
 
   return (
     <Box className={classes.root}>
@@ -128,13 +131,18 @@ export function DomainBreakdown({ domains }: Props) {
           />
           <Tooltip content={<CustomTooltip />} cursor={{ fill: '#334155', opacity: 0.3 }} />
           <ReferenceLine x={75} stroke="#3b82f6" strokeDasharray="4 4" label={{ value: 'Good', fill: '#3b82f6', fontSize: 10 }} />
-          <Bar dataKey="score" radius={[0, 4, 4, 0]} barSize={24} label={{ position: 'right', fill: '#94a3b8', fontSize: 11, formatter: (v: number) => `${v}` }}>
+          <Bar dataKey="score" radius={[0, 4, 4, 0]} barSize={24} label={{ position: 'right', fill: '#94a3b8', fontSize: 11, formatter: (v: number | null) => (v === null || v === undefined ? '' : `${v}`) }}>
             {data.map((entry, idx) => (
-              <Cell key={idx} fill={entry.rawScore === null ? '#475569' : getBarColor(entry.score)} />
+              <Cell key={idx} fill={entry.score === null ? '#475569' : getBarColor(entry.score)} />
             ))}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
+      {noData.length > 0 && (
+        <Typography variant="caption" style={{ color: '#94a3b8' }} data-testid="domain-no-data">
+          No data (not scored, no bar): {noData.join(', ')}
+        </Typography>
+      )}
     </Box>
   );
 }

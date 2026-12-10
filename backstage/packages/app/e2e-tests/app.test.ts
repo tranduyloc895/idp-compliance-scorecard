@@ -119,3 +119,97 @@ test('compliance dashboard renders engine data', async ({ page }) => {
   );
   expect(pluginErrors, pluginErrors.join('\n')).toEqual([]);
 });
+
+// Fixture scan không hợp lệ: đúng trạng thái lab 2026-12-07 lúc 05:00–05:15 UTC (scan 4,
+// CronJob). API server trả 429 cho Kyverno nên chỉ kube-bench ok: coverage 0.35, overall
+// 28.75 chỉ là điểm Cluster Security. Số liệu lấy từ docs/evidence/backstage/
+// 20261207T035224Z-eks/engine/{scores,scores-history}.json (lịch sử scan 2–4).
+const noData = (domain: string, weight: number) => ({
+  domain,
+  status: 'error',
+  score: null,
+  weight,
+  total_checks: 0,
+  passed: 0,
+  failed: 0,
+  warned: 0,
+  critical_count: 0,
+  high_count: 0,
+  medium_count: 0,
+  low_count: 0,
+});
+const INVALID_SCAN_4 = {
+  scan_id: 4,
+  overall_score: 28.75,
+  classification: 'poor',
+  scanned_at: '2026-12-07T05:00:03.338605',
+  namespace: null,
+  scope: 'cluster',
+  workload_kind: null,
+  workload_name: null,
+  coverage: 0.35,
+  valid: false,
+  sources: { 'kube-bench': 'ok', kyverno: 'error', trivy: 'ok' },
+  source_counts: { 'kube-bench': 16 },
+  total_findings: 16,
+  total_passed: 7,
+  total_failed: 3,
+  critical_violations: 0,
+  high_violations: 3,
+  domains: [
+    {
+      domain: 'cluster_security',
+      status: 'ok',
+      score: 28.75,
+      weight: 0.35,
+      total_checks: 16,
+      passed: 7,
+      failed: 3,
+      warned: 6,
+      critical_count: 0,
+      high_count: 3,
+      medium_count: 0,
+      low_count: 0,
+    },
+    noData('workload_security', 0.35),
+    noData('supply_chain', 0.2),
+    noData('platform_config', 0.1),
+  ],
+};
+const HISTORY_SCANS_2_TO_4 = {
+  history: [
+    { scan_id: 2, overall_score: 17.9, classification: 'poor', scanned_at: '2026-12-07T04:00:13.733013', total_findings: 4846, total_failed: 4489, coverage: 1.0, valid: true },
+    { scan_id: 3, overall_score: 18.46, classification: 'poor', scanned_at: '2026-12-07T04:30:03.945017', total_findings: 4804, total_failed: 4472, coverage: 1.0, valid: true },
+    { scan_id: 4, overall_score: 28.75, classification: 'poor', scanned_at: '2026-12-07T05:00:03.338605', total_findings: 4329, total_failed: 4316, coverage: 0.35, valid: false },
+  ],
+  count: 3,
+};
+
+test('invalid scan is shown as invalid, not as a cluster score', async ({ page }) => {
+  test.setTimeout(120_000);
+  const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  await page.route(/\/api\/proxy\/compliance-engine\/scores$/, route => route.fulfill(json(INVALID_SCAN_4)));
+  await page.route(/\/api\/proxy\/compliance-engine\/scores\/history/, route =>
+    route.fulfill(json(HISTORY_SCANS_2_TO_4)),
+  );
+
+  await page.goto('/');
+  const enter = page.getByRole('button', { name: 'Enter' });
+  await expect(enter).toBeVisible({ timeout: 60_000 });
+  await enter.click();
+  await expect(page.getByText('Retail Store Platform Catalog')).toBeVisible({ timeout: 30_000 });
+
+  await page.goto('/compliance');
+  // Thẻ cluster: không hiện 29/100 Poor, mà "Invalid scan" + nguồn thiếu
+  const invalid = page.getByTestId('score-invalid');
+  await expect(invalid).toBeVisible({ timeout: 60_000 });
+  await expect(invalid).toContainText('coverage 35%');
+  await expect(page.getByText(/Missing data: kyverno \(error\)/)).toBeVisible();
+  await expect(page.getByText('—', { exact: true }).first()).toBeVisible();
+  // Domain Breakdown: miền lỗi là "no data", không phải thanh 0
+  await expect(page.getByTestId('domain-no-data')).toContainText('Workload Security (error)');
+  await expect(page.getByTestId('domain-no-data')).toContainText('Supply Chain (error)');
+  // Trend: scan 4 không được vẽ như một điểm
+  await expect(page.getByTestId('trend-invalid-scans')).toContainText('#4');
+  await shot(page, '07-invalid-scan');
+});

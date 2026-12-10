@@ -1,13 +1,15 @@
 # ============================================================
 # ECR — lớp NỀN: giữ lại giữa các buổi lab (chi phí theo GB lưu trữ).
 # 5 service Retail Store + compliance-engine (audit #9) + backstage (image build ở CI,
-# EC2 chỉ pull — buổi Backstage 2026-12-04).
+# EC2 chỉ pull — buổi Backstage 2026-12-04) + workload-b-excellent (image đối chứng
+# "excellent" của thực nghiệm chấm điểm, build trong CI để không còn CVE Critical/High
+# có bản sửa — buổi "điểm số đáng tin" 2026-12-10, xem .github/workflows/ci-workload-b.yml).
 # force_delete = false: `terraform destroy` không xoá được repo còn image,
 # tránh mất image khi dọn nhầm (lỗi bổ sung: ECR bị xoá mỗi lần destroy).
 # ============================================================
 
 locals {
-  repositories = ["ui", "catalog", "cart", "orders", "checkout", "compliance-engine", "backstage"]
+  repositories = ["ui", "catalog", "cart", "orders", "checkout", "compliance-engine", "backstage", "workload-b-excellent"]
 }
 
 resource "aws_ecr_repository" "services" {

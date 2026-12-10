@@ -90,6 +90,52 @@ jobs:
       - name: "kyverno test: 8 policies x workload A/B/C"
         run: kyverno test idp-gitops/platform/kyverno/tests --detailed-results
 
+  # Report-only: số CVE có bản sửa theo mức của image workload A/B/C, cùng bộ lọc
+  # với trivy-operator (CRITICAL,HIGH,MEDIUM, ignoreUnfixed). Đây là đầu vào của
+  # check theo image (phương án P2 chấm Supply Chain): cho biết trước lab image
+  # của B còn sạch không, và ghi lại độ trôi CVE theo thời gian. Không chặn CI.
+  experiment-images:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        workload: [workload-a-poor, workload-b-excellent, workload-c-fair]
+    steps:
+      - uses: actions/checkout@v4.2.2
+      # Workload có image/Dockerfile (B) được build ở đây rồi quét image local: image
+      # ECR mà manifest tham chiếu cần credential AWS, còn validate thì không có.
+      # Kết quả là bản build mới nhất, không phải đúng digest đang ghim trong GitOps
+      # (ci-workload-b.yml mới là gate khi push ECR).
+      - name: Image of ${{ matrix.workload }}
+        id: img
+        env:
+          WORKLOAD: ${{ matrix.workload }}
+        run: |
+          dir="idp-gitops/experiments/$WORKLOAD"
+          if [ -f "$dir/image/Dockerfile" ]; then
+            image="local/$WORKLOAD:ci"
+            docker build --pull --no-cache -t "$image" "$dir/image"
+          else
+            image=$(awk '$1 == "image:" { print $2; exit }' "$dir/deployment.yaml")
+          fi
+          test -n "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Trivy (CRITICAL,HIGH,MEDIUM with fix; report only)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.img.outputs.image }}
+          format: json
+          output: trivy.json
+          severity: CRITICAL,HIGH,MEDIUM
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          exit-code: "0"
+      - name: Summary (image checks P2)
+        env:
+          IMAGE: ${{ steps.img.outputs.image }}
+          WORKLOAD: ${{ matrix.workload }}
+        run: bash scripts/trivy-p2-summary.sh trivy.json "$WORKLOAD" "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+
   pytest:
     runs-on: ubuntu-24.04
     defaults:

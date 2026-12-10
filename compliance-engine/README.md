@@ -1,11 +1,74 @@
 # Compliance Engine
 
-Python/FastAPI backend cho Continuous Compliance Scorecard Framework.
-Sẽ được triển khai trong Milestone 3.
+Python 3.12 / FastAPI backend cho Continuous Compliance Scorecard. Luồng xử lý: collector → normalizer → scorer → recommender.
 
-## Modules (planned)
-- `collector/` — Thu thập data từ Kyverno, Trivy Operator, kube-bench
-- `normalizer/` — Transform về Unified Compliance Finding schema
-- `scorer/` — Weighted scoring engine (4 domains)
-- `recommender/` — Rule-based + AI-assisted recommendations
-- `api/` — FastAPI REST API
+## Modules
+- `collector/`: đọc PolicyReport/ClusterPolicyReport (Kyverno), VulnerabilityReport (Trivy Operator) và kết quả kube-bench. Trạng thái mỗi nguồn là `ok`, `empty` hoặc `error` (audit 5.2).
+- `normalizer/`: chuyển dữ liệu về Unified Compliance Finding và gộp cùng một check trên Deployment/ReplicaSet/Pod.
+- `scorer/`: chấm điểm theo phạm vi (cluster, namespace, workload, infrastructure) và 4 miền.
+- `recommender/`: khuyến nghị theo rule và bằng AI (Gemini).
+- `api/`: REST API `/api/v1` (scans, scores, findings, recommendations, ai).
+
+Chạy test: `python -m pytest tests/ -q` (Python ≥ 3.12).
+
+## Cách chấm điểm
+
+### Finding: check và vulnerability
+Mỗi finding có `finding_type`:
+
+| `finding_type` | Là gì | Chấm điểm và đếm |
+|---|---|---|
+| `check` | Kết quả PASS/FAIL của một kiểm tra: Kyverno rule, CIS test của kube-bench, **check theo image** của Trivy | Có |
+| `vulnerability` | Một CVE cụ thể Trivy tìm thấy trong image: bằng chứng cho check theo image | Không. Vẫn lưu, hiện trong bảng findings và có recommendation |
+
+**Check theo image (Trivy).** Mỗi VulnerabilityReport (một container của một workload) sinh ba check, mỗi check có severity bằng mức đang kiểm:
+- "image không có CVE CRITICAL có bản sửa"
+- "image không có CVE HIGH có bản sửa"
+- "image không có CVE MEDIUM có bản sửa"
+
+Check PASS khi có 0 CVE ở mức đó có `fixedVersion`. Report có 0 CVE vẫn sinh đủ ba check PASS, nên đó là bằng chứng image sạch, khác với trường hợp không có report. CVE mức LOW hoặc UNKNOWN (`info`) không được chấm. Ba mức này khớp bộ lọc `trivy.severity` của trivy-operator.
+
+### Miền và trọng số
+| Miền | Trọng số | Nguồn |
+|---|---|---|
+| Cluster Security | 35% | kube-bench (section 1–3) |
+| Workload Security | 35% | Kyverno (run-as-non-root, privilege escalation, drop capabilities, read-only rootfs) |
+| Supply Chain | 20% | Kyverno `disallow-latest-tag` + check theo image của Trivy |
+| Platform Config | 10% | Kyverno (resource limits, probes, labels) |
+
+### Công thức
+Với mỗi miền ở trạng thái `ok`, tính trên các **check** của miền:
+
+```
+base    = passed / total × 100
+penalty = 15 × (số check FAIL mức Critical) + 5 × (số check FAIL mức High), tối đa 50
+score   = clamp(base − penalty, 0, 100)
+overall = Σ trọng số × score / Σ trọng số, chỉ trên các miền ok
+```
+
+- Một miền chỉ được chấm khi mọi nguồn bắt buộc của phạm vi có dữ liệu. Ngược lại miền có trạng thái `missing` hoặc `error` và `score = null` (audit 5.2).
+- `coverage` = tổng trọng số các miền `ok` / tổng trọng số các miền áp dụng. `valid` = (`coverage` = 1).
+- Phạm vi workload không có miền Cluster Security, nên overall = (0.35·WS + 0.2·SC + 0.1·PC) / 0.65.
+- Bộ đếm (`total_findings`, `total_failed`, `critical_violations`, `high_violations`, `source_counts`) chỉ đếm check.
+- Phân loại: Excellent ≥ 90, Good ≥ 75, Fair ≥ 60, Poor < 60.
+
+### Vì sao chấm theo image (phương án P2, chốt 2026-12-10)
+- **Công thức cũ không hợp với Trivy:** Trivy chỉ báo lỗ hổng, không báo kiểm tra đạt. Khi mỗi CVE là một FAIL, `base` gần 0 với mọi image có vài chục CVE, bất kể mức nghiêm trọng. Lab 2026-12-07 cho Supply Chain = 0 ở mọi phạm vi.
+- **Check theo image** biến danh sách CVE thành tiêu chí đạt/không đạt (kiểu quality gate "không có CVE Critical có bản sửa"). Supply Chain được chấm bằng đúng công thức và hằng số dùng cho Kyverno, không thêm hằng số mới.
+- **Hạn chế:** không phân biệt image có 1 hay 14 CVE Critical. Mức LOW/UNKNOWN không được chấm.
+
+Điểm A/B/C trên dữ liệu thật (lab 2026-12-07, `tests/test_scorer/test_real_abc.py`):
+
+| Workload | Image | SC | Điểm |
+|---|---|---|---|
+| A `workload-a-poor` | `nginx:latest` (26 CVE, đều `info`) | 75 | 31.15 Poor |
+| C `workload-c-fair` | `nginx-unprivileged:1.24.0` (9 Critical, 59 High, 29 Medium) | 20 | 40.64 Poor |
+| B, image cũ | `nginx-unprivileged:1.27.0` (14 Critical, 57 High, 44 Medium) | 20 | 75.38 Good |
+| B, image hiện hành | tự build: `nginx:1.30.9-alpine-slim` chính thức (ghim digest) + `apk upgrade`, push ECR `retail-store/workload-b-excellent` (giả định 0 CVE C/H/M có bản sửa; kiểm ở lab) | 100 | 100 Excellent |
+| B, image hiện hành còn CVE Medium | như trên | 80 | 93.85 Excellent |
+
+Ngưỡng đã chốt: A < 60, B ≥ 90, A < C < B.
+
+**Vì sao B tự build image (chốt 2026-12-10, phương án 1a).** B cần SC ≥ 67.5 để đạt 90, tức image không còn CVE High nào có bản sửa. Image upstream không đảm bảo điều này: `nginx:1.30.9-alpine-slim` chính thức còn busybox CVE-2026-140044 (High, sửa ở r32), nên B chỉ đạt 86.15 (Good). CI `ci-workload-b.yml` build `image/Dockerfile` (image chính thức + `apk upgrade`), **chặn push khi Trivy còn thấy CVE CRITICAL/HIGH có bản sửa**, rồi ghi `tag@digest` vào manifest. Với Kyverno 9/9 PASS, gate này bảo đảm B ∈ {93.85, 100} tại thời điểm build. CVE mới công bố sau lúc build vẫn có thể làm check High FAIL trên cluster; chạy lại workflow (workflow_dispatch) ngay trước lab.
+
+Với Workload Security 45 và Platform Config 66.67, C chỉ đạt Fair khi SC ≥ 82.9, điều không thể với image có CVE Critical. Vì vậy C được kỳ vọng nằm giữa A và B, không nhất thiết Fair.

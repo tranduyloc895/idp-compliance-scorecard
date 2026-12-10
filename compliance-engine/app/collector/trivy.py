@@ -26,13 +26,21 @@ TRIVY_VERSION = "v1alpha1"
 VULN_REPORT_PLURAL = "vulnerabilityreports"
 CONFIG_AUDIT_PLURAL = "configauditreports"
 
+# Check theo image (phương án P2, 2026-12-10): mỗi VulnerabilityReport (một
+# container của một workload) sinh một check PASS/FAIL cho mỗi mức "không có
+# CVE <mức> có bản sửa". Ba mức khớp bộ lọc `trivy.severity` của trivy-operator
+# (idp-gitops/platform/trivy-operator/values.yaml); LOW/UNKNOWN không bị chấm.
+IMAGE_CHECK_LEVELS: tuple[str, ...] = ("critical", "high", "medium")
+
 
 class TrivyCollector(BaseCollector):
     """
     Collector cho Trivy VulnerabilityReport CRDs.
 
-    Đọc VulnerabilityReport, group by severity, tạo 1 RawFinding
-    cho mỗi severity level có ít nhất 1 vuln (để scoring dùng severity weight).
+    Mỗi VulnerabilityReport sinh:
+      - 1 RawFinding cho mỗi CVE (finding_type = vulnerability, chi tiết), và
+      - 1 RawFinding check cho mỗi mức trong IMAGE_CHECK_LEVELS (finding_type =
+        check, được chấm điểm). Report 0 CVE vẫn sinh đủ check PASS.
     """
 
     def __init__(self, k8s_client: ApiClient) -> None:
@@ -56,6 +64,7 @@ class TrivyCollector(BaseCollector):
 
         for report in reports:
             out.findings.extend(self._extract_vulnerabilities(report))
+            out.findings.extend(self._image_checks(report))
             ns, kind, name, _ = self._resource_of(report)
             if ns:
                 out.covered.add((ns, kind, name))
@@ -97,6 +106,45 @@ class TrivyCollector(BaseCollector):
             labels.get("trivy-operator.container.name", ""),
         )
 
+    @staticmethod
+    def _image_ref(report: dict) -> str:
+        artifact = report.get("report", {}).get("artifact", {})
+        return f"{artifact.get('repository', 'unknown')}:{artifact.get('tag', 'unknown')}"
+
+    def _image_checks(self, report: dict) -> list[RawFinding]:
+        """
+        Check theo image: với mỗi mức, đếm CVE có bản sửa (`fixedVersion` khác
+        rỗng). 0 → PASS, ≥ 1 → FAIL. Không phụ thuộc `ignoreUnfixed` của
+        trivy-operator: CVE chưa có bản sửa không làm check FAIL.
+        """
+        resource_namespace, resource_kind, resource_name, container_name = self._resource_of(report)
+        vulns = report.get("report", {}).get("vulnerabilities") or []
+        checks = []
+        for level in IMAGE_CHECK_LEVELS:
+            fixable = sorted(
+                {
+                    v.get("vulnerabilityID", "CVE-UNKNOWN")
+                    for v in vulns
+                    if str(v.get("severity", "")).lower() == level and v.get("fixedVersion")
+                }
+            )
+            checks.append(
+                RawFinding(
+                    source="trivy",
+                    raw_data={
+                        "check_level": level,
+                        "fixable_count": len(fixable),
+                        "vulnerability_ids": fixable,
+                        "resource_name": resource_name,
+                        "resource_kind": resource_kind,
+                        "resource_namespace": resource_namespace,
+                        "container_name": container_name,
+                        "image": self._image_ref(report),
+                    },
+                )
+            )
+        return checks
+
     def _extract_vulnerabilities(self, report: dict) -> list[RawFinding]:
         """
         Parse VulnerabilityReport → list[RawFinding].
@@ -109,8 +157,7 @@ class TrivyCollector(BaseCollector):
         # Resource info từ labels (Trivy Operator gán labels chuẩn)
         resource_namespace, resource_kind, resource_name, container_name = self._resource_of(report)
 
-        artifact = report_data.get("artifact", {})
-        image_ref = f"{artifact.get('repository', 'unknown')}:{artifact.get('tag', 'unknown')}"
+        image_ref = self._image_ref(report)
 
         for vuln in report_data.get("vulnerabilities", []):
             severity = vuln.get("severity", "UNKNOWN").lower()

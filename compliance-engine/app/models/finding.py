@@ -47,6 +47,22 @@ class FindingStatus(str, Enum):
     SKIP = "skip"
 
 
+class FindingType(str, Enum):
+    """
+    Loại finding (phương án P2 chấm Supply Chain, 2026-12-10).
+
+    check:         kết quả một kiểm tra PASS/FAIL — Kyverno rule, CIS test,
+                   hoặc check theo image của Trivy ("không có CVE <mức> có bản
+                   sửa"). Chỉ check được chấm điểm và được đếm.
+    vulnerability: một CVE cụ thể Trivy tìm thấy. Là bằng chứng chi tiết cho
+                   check theo image: được lưu, hiển thị, có recommendation,
+                   nhưng không vào điểm và bộ đếm.
+    """
+
+    CHECK = "check"
+    VULNERABILITY = "vulnerability"
+
+
 # ---------------------------------------------------------------------------
 # Nested value objects
 # ---------------------------------------------------------------------------
@@ -71,7 +87,8 @@ class UnifiedComplianceFinding(BaseModel):
 
     finding_id format:
       - Kyverno:    KYV-<policy-name>-<resource>  e.g. KYV-require-run-as-non-root-web-api
-      - Trivy:      TRV-<CVE-ID>-<resource>       e.g. TRV-CVE-2024-1234-nginx-deployment
+      - Trivy:      TRV-<CVE-ID>-<hash>           (vulnerability)
+                    TRV-IMG-<LEVEL>-<hash>        (check theo image, LEVEL = CRITICAL|HIGH|MEDIUM)
       - kube-bench: CIS-<section>.<test-id>        e.g. CIS-1.2.3
     """
 
@@ -89,6 +106,8 @@ class UnifiedComplianceFinding(BaseModel):
     # finding cluster-scoped (kube-bench, ClusterPolicyReport). Audit 5.3.
     workload_kind: Optional[str] = None
     workload_name: Optional[str] = None
+
+    finding_type: FindingType = FindingType.CHECK
 
     # Optional raw metadata (không persist, chỉ dùng cho recommender context)
     raw_metadata: Optional[dict[str, Any]] = Field(default=None, exclude=True)
@@ -127,6 +146,7 @@ class FindingRecord(Base):
     category = Column(String(50), nullable=False, index=True)
     severity = Column(String(20), nullable=False, index=True)
     status = Column(String(20), nullable=False)
+    finding_type = Column(String(20), nullable=False, default="check", server_default="check", index=True)
 
     # Resource info
     resource_kind = Column(String(100), nullable=False)
@@ -161,4 +181,5 @@ class FindingRecord(Base):
             collected_at=self.collected_at,
             workload_kind=self.workload_kind,
             workload_name=self.workload_name,
+            finding_type=FindingType(self.finding_type or "check"),
         )

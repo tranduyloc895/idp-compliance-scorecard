@@ -184,7 +184,11 @@ export function FindingsTable({ findings, loading, onSelect, selectedId }: Props
             <TableBody>
               {filtered.map(f => {
                 const sev = SEVERITY_CONFIG[f.severity] ?? SEVERITY_CONFIG.info;
-                const st = STATUS_CONFIG[f.status] ?? { label: f.status, color: '#94a3b8' };
+                // CVE chi tiết không được chấm: không hiện như một FAIL
+                const st =
+                  f.finding_type === 'vulnerability'
+                    ? { label: 'CVE', color: '#64748b' }
+                    : STATUS_CONFIG[f.status] ?? { label: f.status, color: '#94a3b8' };
                 return (
                   <TableRow
                     key={f.id}
@@ -205,9 +209,17 @@ export function FindingsTable({ findings, loading, onSelect, selectedId }: Props
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="caption" style={{ color: st.color, fontWeight: 600 }}>
-                        {st.label}
-                      </Typography>
+                      <Tooltip
+                        title={
+                          f.finding_type === 'vulnerability'
+                            ? 'CVE detail of the image check — not scored, not counted'
+                            : ''
+                        }
+                      >
+                        <Typography variant="caption" style={{ color: st.color, fontWeight: 600 }}>
+                          {st.label}
+                        </Typography>
+                      </Tooltip>
                     </TableCell>
                     <TableCell>
                       <Tooltip title={f.description} placement="top-start">

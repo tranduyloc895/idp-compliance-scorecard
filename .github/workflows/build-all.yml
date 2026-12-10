@@ -1,4 +1,4 @@
-# Build + push cả 6 image và ghi tag vào GitOps. Chạy thủ công lần đầu (trước aws-up)
+# Build + push cả 6 image (+ image workload B của thực nghiệm) và ghi tag vào GitOps. Chạy thủ công lần đầu (trước aws-up)
 # hoặc khi cần làm mới toàn bộ image. aws-up không build image (quyết định #6).
 name: build-all
 
@@ -27,6 +27,13 @@ jobs:
       service: ${{ matrix.service }}
       context: ${{ matrix.context }}
       trivy_gate: ${{ matrix.gate }}
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}
+
+  # Image đối chứng B (gate CRITICAL+HIGH, ghi tag@digest): workflow riêng.
+  workload-b:
+    uses: ./.github/workflows/ci-workload-b.yml
     secrets:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}

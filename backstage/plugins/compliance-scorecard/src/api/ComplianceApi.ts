@@ -73,6 +73,12 @@ export interface Finding {
   category: string;
   severity: 'critical' | 'high' | 'medium' | 'low' | 'info';
   status: 'pass' | 'fail' | 'warn' | 'skip';
+  /**
+   * check: kết quả PASS/FAIL được chấm điểm và đếm (Kyverno rule, CIS test, check
+   * theo image của Trivy). vulnerability: CVE chi tiết của check theo image, không
+   * vào điểm và bộ đếm (phương án P2 chấm Supply Chain).
+   */
+  finding_type: 'check' | 'vulnerability';
   resource: FindingResource;
   /** Workload sở hữu resource (ReplicaSet/Pod → Deployment); null cho finding cluster-scoped */
   workload: { kind: string; name: string } | null;
@@ -193,6 +199,7 @@ export interface FindingsQuery {
   namespace?: string;
   workload?: string;
   scan_id?: number;
+  finding_type?: Finding['finding_type'];
   limit?: number;
   offset?: number;
 }
