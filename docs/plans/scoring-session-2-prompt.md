@@ -11,7 +11,7 @@ Tiếp tục buổi "điểm số đáng tin" của dự án IDP Compliance Scor
 2. `docs/plans/scoring-session-prompt.md`: đọc toàn bộ phần dưới dòng `---` (DoD 1–6, trình tự, quy tắc).
 3. Branch `feat/sc-image-checks` (đã push, **chưa mở PR, chưa merge**):
    - Chạy `git log --oneline main..origin/feat/sc-image-checks`.
-   - Trên branch, đọc ba context log mới:
+   - Đọc ba context log mới (có trên cả `main` và branch; code mà chúng mô tả chỉ có trên branch):
      - `context/2026-12-10_sc-image-checks-p2.md`
      - `context/2026-12-10_collector-retry-429.md`
      - `context/2026-12-10_dashboard-invalid-scan.md`
