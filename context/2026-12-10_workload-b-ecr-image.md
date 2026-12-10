@@ -61,6 +61,11 @@ Buổi "điểm số đáng tin", phần 2 (`docs/plans/scoring-session-2-prompt
 - `terraform plan` (đọc, không đổi tài nguyên, WSL, 2026-12-10 03:45 UTC):
   - `03-ecr`: 2 to add (`aws_ecr_repository.services["workload-b-excellent"]` + lifecycle policy), 0 change, 0 destroy.
   - `04-oidc`: no changes. Đúng dự kiến, vì remote state của 03-ecr chưa có repo mới; plan lại sau khi apply 03-ecr.
+- **`terraform apply 03-ecr`** (người dùng đồng ý, 2026-12-10 03:54 UTC, WSL, `lib.sh` `tf_apply_or_plan`):
+  - Kết quả: `Apply complete! Resources: 2 added, 0 changed, 0 destroyed.`
+  - `aws ecr describe-repositories`: `retail-store/workload-b-excellent`, MUTABLE, scan on push.
+- Plan `04-oidc` sau đó: `aws_iam_role_policy.ecr_push` update in-place, chỉ thêm ARN `repository/retail-store/workload-b-excellent` vào statement `ECRPushPullRetailStore` (0 add, 1 change, 0 destroy). **Chưa apply**, chờ người dùng xác nhận.
+- PR #20 mở từ `feat/sc-image-checks`.
 
 ## Ghi chú / Vấn đề còn lại
 - **Trình tự bắt buộc:**
