@@ -132,6 +132,10 @@ jobs:
           for level in ("CRITICAL", "HIGH", "MEDIUM"):
               n = len({v["VulnerabilityID"] for v in vulns if v.get("Severity") == level and v.get("FixedVersion")})
               print(f"| no fixable {level} | {n} | {'PASS' if n == 0 else 'FAIL'} |")
+          print("\n| CVE | Severity | Package | Installed | Fixed |\n|---|---|---|---|---|")
+          order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}
+          for v in sorted((v for v in vulns if v.get("FixedVersion")), key=lambda v: (order.get(v.get("Severity"), 9), v["VulnerabilityID"]))[:30]:
+              print(f"| {v['VulnerabilityID']} | {v.get('Severity')} | {v.get('PkgName')} | {v.get('InstalledVersion')} | {v.get('FixedVersion')} |")
           other = sorted({v.get("Severity") for v in vulns} - {"CRITICAL", "HIGH", "MEDIUM"})
           print(f"\nMức khác trong kết quả: {other or 'không có'}\n")
           PY
