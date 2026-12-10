@@ -64,7 +64,10 @@ Buổi "điểm số đáng tin", phần 2 (`docs/plans/scoring-session-2-prompt
 - **`terraform apply 03-ecr`** (người dùng đồng ý, 2026-12-10 03:54 UTC, WSL, `lib.sh` `tf_apply_or_plan`):
   - Kết quả: `Apply complete! Resources: 2 added, 0 changed, 0 destroyed.`
   - `aws ecr describe-repositories`: `retail-store/workload-b-excellent`, MUTABLE, scan on push.
-- Plan `04-oidc` sau đó: `aws_iam_role_policy.ecr_push` update in-place, chỉ thêm ARN `repository/retail-store/workload-b-excellent` vào statement `ECRPushPullRetailStore` (0 add, 1 change, 0 destroy). **Chưa apply**, chờ người dùng xác nhận.
+- Plan `04-oidc` sau đó: `aws_iam_role_policy.ecr_push` update in-place, chỉ thêm ARN `repository/retail-store/workload-b-excellent` vào statement `ECRPushPullRetailStore` (0 add, 1 change, 0 destroy). 
+- **`terraform apply 04-oidc`** (người dùng đồng ý, 2026-12-10 04:00 UTC):
+  - Kết quả: `Apply complete! Resources: 0 added, 1 changed, 0 destroyed.`
+  - `aws iam get-role-policy` xác nhận statement push/pull có đủ 8 repo, gồm `retail-store/workload-b-excellent`.
 - PR #20 mở từ `feat/sc-image-checks`.
 
 ## Ghi chú / Vấn đề còn lại
