@@ -16,6 +16,7 @@ from typing import Optional
 from app.models.finding import (
     ComplianceCategory,
     FindingStatus,
+    FindingType,
     K8sResource,
     RawFinding,
     Severity,
@@ -208,6 +209,8 @@ class NormalizerMapper:
 
     def _normalize_trivy(self, raw: RawFinding) -> UnifiedComplianceFinding:
         data = raw.raw_data
+        if "check_level" in data:
+            return self._normalize_trivy_image_check(raw)
 
         vuln_id = data.get("vulnerability_id", "CVE-UNKNOWN")
         severity = get_trivy_severity(data.get("severity", "unknown"))
@@ -261,6 +264,50 @@ class NormalizerMapper:
             collected_at=datetime.utcnow(),
             workload_kind=workload[0] if workload else None,
             workload_name=workload[1] if workload else None,
+            finding_type=FindingType.VULNERABILITY,
+            raw_metadata=data,
+        )
+
+    def _normalize_trivy_image_check(self, raw: RawFinding) -> UnifiedComplianceFinding:
+        """
+        Check theo image (P2): "image không có CVE <mức> có bản sửa".
+
+        Severity của check = mức đang kiểm, nên penalty của scorer áp dụng như
+        với Kyverno: FAIL check Critical trừ 15, FAIL check High trừ 5.
+        """
+        data = raw.raw_data
+        level = str(data.get("check_level", "")).lower()
+        count = int(data.get("fixable_count", 0))
+        resource_kind = data.get("resource_kind", "ReplicaSet")
+        resource_name = data.get("resource_name", "unknown")
+        resource_namespace = data.get("resource_namespace")
+        container = data.get("container_name", "")
+        image = data.get("image", "")
+
+        workload = workload_of(resource_kind, resource_name, resource_namespace)
+        subject = f"{workload[0]}/{workload[1]}" if workload else f"{resource_kind}/{resource_name}"
+        finding_id = self._make_finding_id("TRV-IMG", level.upper(), resource_namespace, f"{subject}/{container}")
+
+        if count:
+            ids = data.get("vulnerability_ids") or []
+            shown = ", ".join(ids[:10]) + (f" (+{len(ids) - 10} more)" if len(ids) > 10 else "")
+            description = f"{count} fixable {level.upper()} CVE(s) in image {image} (container {container}): {shown}"
+        else:
+            description = f"No fixable {level.upper()} CVE in image {image} (container {container})"
+
+        return UnifiedComplianceFinding(
+            finding_id=finding_id,
+            source="trivy",
+            category=ComplianceCategory.SUPPLY_CHAIN,
+            severity=get_trivy_severity(level),
+            status=FindingStatus.FAIL if count else FindingStatus.PASS,
+            resource=K8sResource(kind=resource_kind, name=resource_name, namespace=resource_namespace),
+            title=f"Image has no fixable {level.upper()} vulnerabilities",
+            description=description,
+            collected_at=datetime.utcnow(),
+            workload_kind=workload[0] if workload else None,
+            workload_name=workload[1] if workload else None,
+            finding_type=FindingType.CHECK,
             raw_metadata=data,
         )
 

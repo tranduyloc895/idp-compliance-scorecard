@@ -178,7 +178,7 @@ async def _run_scan_background(
     from app.collector.aggregator import ComplianceAggregator
     from app.normalizer.mapper import NormalizerMapper, merge_duplicates
     from app.scorer.scopes import build_scores
-    from app.models.finding import FindingRecord
+    from app.models.finding import FindingRecord, FindingType
     from app.models.score import ScoreRecord, ScoreScope
 
     factory = get_session_factory()
@@ -223,6 +223,7 @@ async def _run_scan_background(
                     category=uf.category.value,
                     severity=uf.severity.value,
                     status=uf.status.value,
+                    finding_type=uf.finding_type.value,
                     resource_kind=uf.resource.kind,
                     resource_name=uf.resource.name,
                     resource_namespace=uf.resource.namespace,
@@ -242,7 +243,8 @@ async def _run_scan_background(
             #    biết dữ liệu có đủ để dùng điểm hay không (audit 5.2).
             scan.status = ScanStatus.COMPLETED
             scan.completed_at = datetime.utcnow()
-            scan.total_findings = len(unified_findings)
+            # Số check (PASS/FAIL); CVE là chi tiết, không đếm (P2)
+            scan.total_findings = sum(1 for f in unified_findings if f.finding_type == FindingType.CHECK)
             scan.valid = scan_scores.valid
             scan.source_status = {k: v.summary() for k, v in collected.sources.items()}
             if not scan_scores.valid:

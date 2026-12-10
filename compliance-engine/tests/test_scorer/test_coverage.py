@@ -12,6 +12,7 @@ import pytest
 from app.models.finding import (
     ComplianceCategory,
     FindingStatus,
+    FindingType,
     K8sResource,
     Severity,
     UnifiedComplianceFinding,
@@ -25,8 +26,17 @@ PC = ComplianceCategory.PLATFORM_CONFIG
 CS = ComplianceCategory.CLUSTER_SECURITY
 
 
-def f(source, category, status, fid, severity=Severity.MEDIUM, ns="compliance-test"):
+def f(
+    source,
+    category,
+    status,
+    fid,
+    severity=Severity.MEDIUM,
+    ns="compliance-test",
+    finding_type=FindingType.CHECK,
+):
     return UnifiedComplianceFinding(
+        finding_type=finding_type,
         finding_id=fid,
         source=source,
         category=category,
@@ -43,6 +53,14 @@ def kyv_all_pass():
         f("kyverno", WS, FindingStatus.PASS, "K1"),
         f("kyverno", SC, FindingStatus.PASS, "K2"),
         f("kyverno", PC, FindingStatus.PASS, "K3"),
+    ]
+
+
+def trivy_clean():
+    """3 check theo image của một report Trivy 0 CVE (P2): đều PASS."""
+    return [
+        f("trivy", SC, FindingStatus.PASS, f"TRV-IMG-{lvl}", severity=sev)
+        for lvl, sev in (("CRITICAL", Severity.CRITICAL), ("HIGH", Severity.HIGH), ("MEDIUM", Severity.MEDIUM))
     ]
 
 
@@ -78,9 +96,9 @@ def test_source_error_marks_domain_error(scorer):
 
 
 def test_trivy_report_without_vulns_is_clean(scorer):
-    """Trivy chỉ báo lỗ hổng: có report (ok) mà 0 CVE thì supply chain sạch thật."""
+    """Report Trivy 0 CVE → 3 check theo image PASS → supply chain sạch thật (100)."""
     r = scorer.calculate(
-        kyv_all_pass(),
+        kyv_all_pass() + trivy_clean(),
         scan_id=1,
         scope=ScoreScope.WORKLOAD,
         sources={"kyverno": SourceState.OK, "trivy": SourceState.OK},
@@ -91,6 +109,38 @@ def test_trivy_report_without_vulns_is_clean(scorer):
     assert r.coverage == 1.0
     assert r.valid is True
     assert r.overall_score == 100.0
+
+
+def test_trivy_ok_without_image_checks_is_missing(scorer):
+    """Trivy báo OK nhưng không có check nào cho phạm vi → missing, không phải 100."""
+    r = scorer.calculate(
+        kyv_all_pass(),
+        scan_id=1,
+        scope=ScoreScope.WORKLOAD,
+        sources={"kyverno": SourceState.OK, "trivy": SourceState.OK},
+    )
+    assert r.get_domain(SC).status == DomainStatus.MISSING
+    assert r.get_domain(SC).score is None
+    assert r.valid is False
+
+
+def test_vulnerabilities_are_not_scored_or_counted(scorer):
+    """CVE là chi tiết của check theo image: không vào điểm, không vào bộ đếm (P2)."""
+    cves = [
+        f("trivy", SC, FindingStatus.FAIL, f"TRV-CVE-{i}", Severity.CRITICAL, finding_type=FindingType.VULNERABILITY)
+        for i in range(50)
+    ]
+    r = scorer.calculate(
+        kyv_all_pass() + trivy_clean() + cves,
+        scan_id=1,
+        scope=ScoreScope.WORKLOAD,
+        sources={"kyverno": SourceState.OK, "trivy": SourceState.OK},
+    )
+    assert r.get_domain(SC).score == 100.0
+    assert r.get_domain(SC).total_checks == 4
+    assert r.total_findings == 6
+    assert r.critical_violations == 0
+    assert r.source_counts == {"kyverno": 3, "trivy": 3}
 
 
 def test_trivy_missing_marks_supply_chain_missing(scorer):
@@ -127,7 +177,7 @@ def test_kyverno_without_results_for_domain_is_missing(scorer):
 
 def test_cluster_scope_requires_kube_bench(scorer):
     r = scorer.calculate(
-        kyv_all_pass(),
+        kyv_all_pass() + trivy_clean(),
         scan_id=1,
         scope=ScoreScope.CLUSTER,
         sources={"kyverno": SourceState.OK, "trivy": SourceState.OK, "kube-bench": SourceState.MISSING},

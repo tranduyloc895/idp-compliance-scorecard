@@ -32,6 +32,9 @@ async def list_findings(
     source: Optional[str] = Query(None, description="Filter by source: kyverno,trivy,kube-bench"),
     scan_id: Optional[int] = Query(None, description="Filter by specific scan ID"),
     workload: Optional[str] = Query(None, description="Filter by workload name (Deployment/StatefulSet...)"),
+    finding_type: Optional[str] = Query(
+        None, description="Filter by type: check (scored) or vulnerability (CVE detail of an image check)"
+    ),
     # Pagination
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -43,7 +46,7 @@ async def list_findings(
     """
     # Build cache key từ query params
     cache_key = hashlib.md5(
-        f"{severity}:{category}:{status}:{namespace}:{source}:{scan_id}:{workload}:{limit}:{offset}".encode()
+        f"{severity}:{category}:{status}:{namespace}:{source}:{scan_id}:{workload}:{finding_type}:{limit}:{offset}".encode()
     ).hexdigest()
 
     cached = await cache.get_findings(cache_key)
@@ -66,10 +69,13 @@ async def list_findings(
         conditions.append(FindingRecord.scan_id == scan_id)
     if workload:
         conditions.append(FindingRecord.workload_name == workload)
+    if finding_type:
+        conditions.append(FindingRecord.finding_type == finding_type.lower())
 
     query = (
         select(FindingRecord)
         .order_by(
+            FindingRecord.finding_type.asc(),  # check trước vulnerability: limit không cắt mất check
             FindingRecord.severity.asc(),  # CRITICAL first (alphabetically c < h < l < m)
             FindingRecord.collected_at.desc(),
         )
@@ -100,6 +106,7 @@ async def list_findings(
                 "category": f.category,
                 "severity": f.severity,
                 "status": f.status,
+                "finding_type": f.finding_type,
                 "resource_kind": f.resource_kind,
                 "resource_name": f.resource_name,
                 "resource_namespace": f.resource_namespace,
@@ -138,6 +145,7 @@ async def get_finding(finding_db_id: int, db: DBSession) -> dict:
         "category": finding.category,
         "severity": finding.severity,
         "status": finding.status,
+        "finding_type": finding.finding_type,
         "resource": {
             "kind": finding.resource_kind,
             "name": finding.resource_name,

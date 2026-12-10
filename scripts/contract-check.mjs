@@ -80,6 +80,12 @@ check(isNum(f.id), 'finding.id (DB id) is number');
 check(isStr(f.finding_id), 'finding.finding_id is string');
 check(f.resource && isStr(f.resource.kind) && isStr(f.resource.name), 'finding.resource object');
 check(['kyverno', 'trivy', 'kube-bench'].includes(f.source), 'finding.source enum');
+// P2: findings.json lấy finding_type=check; CVE chi tiết nằm ở findings-vulnerability.json
+check(findings.items.every(i => i.finding_type === 'check'), 'finding.finding_type = check (finding_type=check)');
+check(findings.items.some(i => i.source === 'trivy'), 'trivy image checks present among checks');
+const vulns = adapters.toFindingsResponse(load('findings-vulnerability.json'));
+check(vulns.total > 0 && vulns.items.every(i => i.finding_type === 'vulnerability' && i.source === 'trivy'),
+  'findings-vulnerability.json -> finding_type = vulnerability, source trivy');
 check(findings.items.every(i => i.workload === null || (isStr(i.workload.kind) && isStr(i.workload.name))), 'finding.workload object|null');
 check(findings.items.some(i => i.workload !== null), 'some findings attributed to a workload');
 

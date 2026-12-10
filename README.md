@@ -28,6 +28,7 @@ idp-platform/
 
 - 👉 [**docs/SETUP.md**](docs/SETUP.md): hướng dẫn chi tiết từng bước setup toàn bộ dự án.
 - [docs/PROJECT_CONTEXT_AND_SETUP_AUDIT.md](docs/PROJECT_CONTEXT_AND_SETUP_AUDIT.md): context dự án và các điểm SETUP.md chưa khớp với code. Nên đọc trước khi làm theo SETUP.md.
+- [compliance-engine/README.md](compliance-engine/README.md#cách-chấm-điểm): cách chấm điểm (4 miền, check và vulnerability, check theo image cho Supply Chain, ngưỡng A/B/C).
 - [docs/GRAPHIFY.md](docs/GRAPHIFY.md): dùng knowledge graph (graphify) để nắm context dự án và lên plan với AI.
 
 ## Tech Stack

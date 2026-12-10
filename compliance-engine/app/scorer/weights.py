@@ -52,7 +52,7 @@ _PC = ComplianceCategory.PLATFORM_CONFIG
 _WORKLOAD_SOURCES: dict[ComplianceCategory, frozenset[str]] = {
     _CS: frozenset(),
     _WS: frozenset({"kyverno"}),
-    _SC: frozenset({"kyverno", "trivy"}),  # disallow-latest-tag + CVE
+    _SC: frozenset({"kyverno", "trivy"}),  # disallow-latest-tag + check theo image
     _PC: frozenset({"kyverno"}),
 }
 
@@ -68,7 +68,7 @@ REQUIRED_SOURCES: dict[ScoreScope, dict[ComplianceCategory, frozenset[str]]] = {
     },
 }
 
-# Nguồn chỉ báo vi phạm (không báo pass): có report mà 0 finding = sạch.
-# Nguồn còn lại (kyverno, kube-bench) báo cả pass/fail: 0 kết quả cho một
-# domain nghĩa là check của domain đó không chạy → missing.
-FAILURE_ONLY_SOURCES: frozenset[str] = frozenset({"trivy"})
+# Trước 2026-12-10, Trivy là "nguồn chỉ báo vi phạm" (FAILURE_ONLY_SOURCES): mỗi
+# CVE là một FAIL, không có PASS, nên base = passed/total gần 0 với mọi image có
+# vài chục CVE. Phương án P2 thay bằng check theo image (collector/trivy.py):
+# mọi nguồn giờ báo cả PASS lẫn FAIL, và CVE chỉ là chi tiết (finding_type).

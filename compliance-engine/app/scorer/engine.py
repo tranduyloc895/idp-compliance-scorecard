@@ -3,13 +3,14 @@ ComplianceScorer — Weighted scoring engine.
 
 Algorithm:
   1. Group findings by ComplianceCategory
+  0. Chỉ chấm và đếm finding_type = check. CVE (vulnerability) là chi tiết của
+     check theo image của Trivy, không vào điểm (phương án P2, 2026-12-10).
   2. Per domain — trạng thái dữ liệu trước (audit 5.2):
      - error:          một nguồn bắt buộc lỗi khi thu thập
      - missing:        một nguồn bắt buộc không có dữ liệu cho phạm vi này
      - not_applicable: domain không có nguồn bắt buộc và không có finding
      - ok:             tính điểm
-         base_score = (passed / total) * 100   (total = 0 chỉ xảy ra khi nguồn
-                                                 bắt buộc là Trivy và report sạch)
+         base_score = (passed / total) * 100
          penalty    = Σ penalty[severity] cho mỗi FAIL CRITICAL/HIGH (cap)
          score      = clamp(base_score - penalty, 0, 100)
   3. overall_score = Σ(weight_i × score_i) / Σ weight_i trên các domain ok
@@ -28,6 +29,7 @@ from typing import Optional
 from app.models.finding import (
     ComplianceCategory,
     FindingStatus,
+    FindingType,
     Severity,
     UnifiedComplianceFinding,
 )
@@ -35,7 +37,6 @@ from app.models.score import DomainScore, DomainStatus, ScoreResult, ScoreScope,
 from app.scorer.classifier import classify_score
 from app.scorer.weights import (
     DOMAIN_WEIGHTS,
-    FAILURE_ONLY_SOURCES,
     MAX_DOMAIN_PENALTY,
     REQUIRED_SOURCES,
     SEVERITY_PENALTIES,
@@ -73,6 +74,8 @@ class ComplianceScorer:
             sources: Trạng thái các nguồn bắt buộc cho phạm vi này. None → suy
                 từ findings: nguồn chỉ được coi là có dữ liệu khi có finding.
         """
+        # P2: chỉ check được chấm/đếm; CVE là bằng chứng chi tiết của check theo image
+        findings = [f for f in findings if f.finding_type == FindingType.CHECK]
         required = REQUIRED_SOURCES[scope]
         required_names = sorted(set().union(*required.values()))
         if sources is None:
@@ -176,8 +179,9 @@ class ComplianceScorer:
             return DomainStatus.MISSING
         present = {f.source for f in findings}
         for s in required:
-            # Nguồn báo cả pass/fail mà không có kết quả nào cho domain → check không chạy
-            if s not in FAILURE_ONLY_SOURCES and s not in present:
+            # Mọi nguồn đều báo cả PASS lẫn FAIL (Trivy qua check theo image, kể cả
+            # report 0 CVE): không có kết quả nào cho domain → check không chạy.
+            if s not in present:
                 return DomainStatus.MISSING
         return DomainStatus.OK
 
@@ -192,9 +196,8 @@ class ComplianceScorer:
         """
         Tính score cho 1 compliance domain.
 
-        Công thức (khi status = ok):
-          base = (passed / total) * 100    [total = 0 → 100: chỉ khi nguồn bắt buộc
-                                            chỉ báo vi phạm (Trivy) và report sạch]
+        Công thức (khi status = ok), trên các check của domain:
+          base = (passed / total) * 100
           penalty = Σ penalty[sev] for each FAIL with CRITICAL/HIGH
           score = clamp(base - penalty, 0, 100)
         """

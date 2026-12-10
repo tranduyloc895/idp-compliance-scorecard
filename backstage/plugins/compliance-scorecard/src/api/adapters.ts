@@ -38,6 +38,8 @@ export interface RawFinding {
   category: string;
   severity: Finding['severity'];
   status: Finding['status'];
+  /** Engine trước P2 không có trường này: mọi finding là check */
+  finding_type?: Finding['finding_type'] | null;
   resource_kind: string;
   resource_name: string;
   resource_namespace: string | null;
@@ -115,6 +117,7 @@ export function toFinding(raw: RawFinding): Finding {
     category: raw.category,
     severity: raw.severity,
     status: raw.status,
+    finding_type: raw.finding_type ?? 'check',
     resource: {
       kind: raw.resource_kind,
       name: raw.resource_name,
