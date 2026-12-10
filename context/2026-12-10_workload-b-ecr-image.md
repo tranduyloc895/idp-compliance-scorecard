@@ -54,6 +54,13 @@ Buổi "điểm số đáng tin", phần 2 (`docs/plans/scoring-session-2-prompt
 - `python -m pytest tests/ -q`: 126 passed.
 - `validate-local.sh` (WSL): yaml, placeholders, sh, terraform (cả `03-ecr`, `04-oidc`), pytest PASS.
   - tsc FAIL chỉ vì repo không có `backstage/node_modules`; lần này không sửa Backstage.
+- CI `validate` run 48466660635 (commit `584db84`): xanh toàn bộ.
+  - Job `experiment-images (workload-b-excellent)` build `image/Dockerfile` rồi quét.
+  - `apk upgrade` nâng busybox r31 → r32 và zlib 1.3.2-r1 → 1.4-r0.
+  - Trivy (DB 2026-12-10): **0 Critical / 0 High / 0 Medium** có bản sửa, không có mức nào khác. Theo P2, B = 100 nếu Kyverno giữ 9/9 PASS.
+- `terraform plan` (đọc, không đổi tài nguyên, WSL, 2026-12-10 03:45 UTC):
+  - `03-ecr`: 2 to add (`aws_ecr_repository.services["workload-b-excellent"]` + lifecycle policy), 0 change, 0 destroy.
+  - `04-oidc`: no changes. Đúng dự kiến, vì remote state của 03-ecr chưa có repo mới; plan lại sau khi apply 03-ecr.
 
 ## Ghi chú / Vấn đề còn lại
 - **Trình tự bắt buộc:**
