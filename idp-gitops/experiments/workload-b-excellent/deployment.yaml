@@ -66,7 +66,7 @@ spec:
       containers:
         - name: app
           # ✅ Pinned tag + digest, do CI ghi (scripts/ci-set-image.sh)
-          image: ECR_REGISTRY_NOT_SET/retail-store/workload-b-excellent:not-built
+          image: 736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/workload-b-excellent:c8b4ebf-1@sha256:32b2101cc966ec8cdac5e6be1e5c917b35ed3ec088e0f54bc30799c758a4da7d
           securityContext:                        # ✅ Container security context
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
