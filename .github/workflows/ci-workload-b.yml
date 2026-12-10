@@ -1,0 +1,150 @@
+# CI — workload B: image đối chứng "excellent" của thực nghiệm chấm điểm (phương án P2).
+#
+# build (nginx chính thức ghim digest + apk upgrade) → Trivy CHẶN nếu còn CVE
+# CRITICAL/HIGH có bản sửa → push ECR retail-store/workload-b-excellent → ghi
+# <registry>/...:<tag>@<digest> vào idp-gitops/experiments/workload-b-excellent/deployment.yaml.
+#
+# Vì sao tự build (người dùng chốt 2026-12-10, phương án 1a): B cần Supply Chain
+# ≥ 67.5 để đạt ngưỡng B ≥ 90, tức image không còn CVE High nào có bản sửa. Image
+# upstream không đảm bảo điều này (nginx:1.30.9-alpine-slim còn busybox High).
+# Gate ở đây khác _build-push.yml (chỉ chặn CRITICAL) nên workflow tách riêng.
+#
+# Chạy lại bằng workflow_dispatch ngay trước lab để lấy bản vá Alpine mới nhất:
+# mỗi lần build cho digest khác (apk upgrade), tag = <sha7>-<run_number>.
+# Cần repo ECR (03-ecr) và quyền push của role CI (04-oidc đọc ARN qua remote state).
+name: "CI — workload-b"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "idp-gitops/experiments/workload-b-excellent/image/**"
+      - ".github/workflows/ci-workload-b.yml"
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      AWS_ROLE_ARN:
+        required: true
+      GITOPS_TOKEN:
+        required: false
+
+permissions:
+  id-token: write
+  contents: write
+
+env:
+  AWS_REGION: us-east-1
+  SERVICE: workload-b-excellent
+  CONTEXT: idp-gitops/experiments/workload-b-excellent/image
+
+jobs:
+  build:
+    name: "workload-b: build → Trivy gate (CRITICAL,HIGH) → push"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      registry: ${{ steps.login-ecr.outputs.registry }}
+      tag: ${{ steps.meta.outputs.tag }}
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4.0.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2.0.1
+
+      - name: Image metadata
+        id: meta
+        run: |
+          TAG="$(git rev-parse --short=7 HEAD)-${GITHUB_RUN_NUMBER}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image=${{ steps.login-ecr.outputs.registry }}/retail-store/${SERVICE}:${TAG}" >> "$GITHUB_OUTPUT"
+
+      # --pull --no-cache: apk upgrade phải lấy gói mới nhất, không dùng layer cache.
+      - name: Build image
+        run: docker build --pull --no-cache -t "${{ steps.meta.outputs.image }}" "$CONTEXT"
+
+      - name: Trivy (CRITICAL,HIGH,MEDIUM with fix; JSON for summary)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.meta.outputs.image }}
+          format: json
+          output: trivy.json
+          severity: CRITICAL,HIGH,MEDIUM
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          exit-code: "0"
+
+      - name: Summary (image checks P2)
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: bash scripts/trivy-p2-summary.sh trivy.json "$SERVICE" "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: "Trivy gate (no fixable CRITICAL/HIGH)"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.meta.outputs.image }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          exit-code: "1"
+          skip-setup-trivy: true
+
+      - name: Push image
+        id: push
+        run: |
+          docker push "${{ steps.meta.outputs.image }}"
+          ref="$(docker inspect --format '{{index .RepoDigests 0}}' "${{ steps.meta.outputs.image }}")"
+          digest="${ref#*@}"
+          [[ "$digest" == sha256:* ]] || { echo "no digest: $ref"; exit 1; }
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "pushed ${{ steps.meta.outputs.image }}@${digest}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  gitops:
+    name: "workload-b: update GitOps"
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          token: ${{ secrets.GITOPS_TOKEN || github.token }}
+          fetch-depth: 0
+
+      # ci-set-image.sh yêu cầu có yq (dùng cho các service khác); B được ghi bằng sed.
+      - name: Install yq
+        run: |
+          sudo wget -qO /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64"
+          sudo chmod +x /usr/local/bin/yq
+
+      - name: Write image tag@digest
+        env:
+          REGISTRY: ${{ needs.build.outputs.registry }}
+          TAG: ${{ needs.build.outputs.tag }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: bash scripts/ci-set-image.sh "$SERVICE" "$REGISTRY" "$TAG" "$DIGEST"
+
+      - name: Commit and push (retry on race)
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name  "github-actions[bot]"
+          git add idp-gitops
+          if git diff --staged --quiet; then
+            echo "No GitOps change"; exit 0
+          fi
+          git commit -m "ci(${SERVICE}): image ${TAG} [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            sleep $((i * 3))
+          done
+          echo "push failed after retries"; exit 1

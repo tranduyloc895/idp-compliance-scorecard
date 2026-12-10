@@ -64,8 +64,11 @@ overall = Σ trọng số × score / Σ trọng số, chỉ trên các miền ok
 | A `workload-a-poor` | `nginx:latest` (26 CVE, đều `info`) | 75 | 31.15 Poor |
 | C `workload-c-fair` | `nginx-unprivileged:1.24.0` (9 Critical, 59 High, 29 Medium) | 20 | 40.64 Poor |
 | B, image cũ | `nginx-unprivileged:1.27.0` (14 Critical, 57 High, 44 Medium) | 20 | 75.38 Good |
-| B, image hiện hành | `nginx:1.30.9-alpine-slim` chính thức, ghim digest (giả định 0 CVE C/H/M có bản sửa; kiểm bằng job `experiment-images` và ở lab) | 100 | 100 Excellent |
+| B, image hiện hành | tự build: `nginx:1.30.9-alpine-slim` chính thức (ghim digest) + `apk upgrade`, push ECR `retail-store/workload-b-excellent` (giả định 0 CVE C/H/M có bản sửa; kiểm ở lab) | 100 | 100 Excellent |
+| B, image hiện hành còn CVE Medium | như trên | 80 | 93.85 Excellent |
 
 Ngưỡng đã chốt: A < 60, B ≥ 90, A < C < B.
+
+**Vì sao B tự build image (chốt 2026-12-10, phương án 1a).** B cần SC ≥ 67.5 để đạt 90, tức image không còn CVE High nào có bản sửa. Image upstream không đảm bảo điều này: `nginx:1.30.9-alpine-slim` chính thức còn busybox CVE-2026-140044 (High, sửa ở r32), nên B chỉ đạt 86.15 (Good). CI `ci-workload-b.yml` build `image/Dockerfile` (image chính thức + `apk upgrade`), **chặn push khi Trivy còn thấy CVE CRITICAL/HIGH có bản sửa**, rồi ghi `tag@digest` vào manifest. Với Kyverno 9/9 PASS, gate này bảo đảm B ∈ {93.85, 100} tại thời điểm build. CVE mới công bố sau lúc build vẫn có thể làm check High FAIL trên cluster; chạy lại workflow (workflow_dispatch) ngay trước lab.
 
 Với Workload Security 45 và Platform Config 66.67, C chỉ đạt Fair khi SC ≥ 82.9, điều không thể với image có CVE Critical. Vì vậy C được kỳ vọng nằm giữa A và B, không nhất thiết Fair.

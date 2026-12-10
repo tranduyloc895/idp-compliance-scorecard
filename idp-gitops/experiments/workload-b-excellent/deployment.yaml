@@ -25,6 +25,14 @@
 # còn thấy 4 Critical + 7 High + 10 Medium có bản sửa. Image chính thức chạy
 # root/cổng 80 theo mặc định; configmap.yaml cấu hình nginx nghe 8080, PID và
 # thư mục tạm trong /tmp để chạy UID 101 với readOnlyRootFilesystem.
+#
+# 2026-12-10 (phương án 1a, người dùng chốt): image chính thức vẫn còn busybox
+# CVE-2026-140044 (High, có bản sửa) nên B chỉ đạt 86.15 (Good), dưới ngưỡng 90.
+# B giờ dùng image TỰ BUILD: image/Dockerfile = nginx:1.30.9-alpine-slim (ghim
+# digest) + `apk upgrade`. CI ci-workload-b.yml chặn nếu còn CVE CRITICAL/HIGH có
+# bản sửa, push ECR retail-store/workload-b-excellent và ghi tag@digest vào dòng
+# image: bên dưới. ECR_REGISTRY_NOT_SET/not-built = CI chưa build; aws-up.sh
+# preflight sẽ dừng.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -57,8 +65,8 @@ spec:
       automountServiceAccountToken: false         # ✅ Disable auto-mount
       containers:
         - name: app
-          # ✅ Pinned version + digest (manifest list, linux/amd64 có trong đó)
-          image: nginx:1.30.9-alpine-slim@sha256:42e4bf30f03dc544d9e7d5e3c09bb8eb7dea1e72f6892c9f828474c8d8e2ec84
+          # ✅ Pinned tag + digest, do CI ghi (scripts/ci-set-image.sh)
+          image: ECR_REGISTRY_NOT_SET/retail-store/workload-b-excellent:not-built
           securityContext:                        # ✅ Container security context
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

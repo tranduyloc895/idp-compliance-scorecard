@@ -48,6 +48,16 @@ preflight() {
   done
   tag="$(awk '/newTag:/ {print $2}' "$ROOT/idp-gitops/compliance/compliance-engine/kustomization.yaml")"
   check_image compliance-engine "$tag" || ok=0
+  # Workload B (thực nghiệm): image tự build, CI ci-workload-b.yml ghi <registry>/...:<tag>@<digest>.
+  local b_img b_ref
+  b_img="$(awk '$1 == "image:" {print $2; exit}' "$ROOT/idp-gitops/experiments/workload-b-excellent/deployment.yaml")"
+  b_ref="${b_img%@*}"
+  if [ "${b_ref%%/*}" != "$expect" ]; then
+    warn "workload-b-excellent image='$b_img' chưa trỏ tới ECR '$expect'. Chạy workflow ci-workload-b."
+    ok=0
+  else
+    check_image workload-b-excellent "${b_ref##*:}" || ok=0
+  fi
 
   if [ "$WITH_BACKSTAGE" = "1" ]; then
     backstage_preflight || ok=0

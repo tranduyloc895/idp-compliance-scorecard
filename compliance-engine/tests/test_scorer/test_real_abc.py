@@ -6,7 +6,7 @@ cắt ở 200/279 finding). Finding Trivy được dựng lại thành Vulnerabi
 chạy qua collector → normalizer → scorer thật, không tính tay.
 
 Ngưỡng đã chốt (2026-12-10): A < 60 (Poor), B ≥ 90 (Excellent), A < C < B.
-B "excellent" dùng image hiện hành; image cũ 1.27.0 có 14 CVE Critical có bản
+B "excellent" dùng image hiện hành, tự build trong CI (gate CRITICAL/HIGH); image cũ 1.27.0 có 14 CVE Critical có bản
 sửa nên không thể là Excellent dưới bất kỳ công thức trung thực nào.
 """
 
@@ -167,11 +167,14 @@ async def test_workload_b_old_image_is_not_excellent(tmp_path):
 
 async def test_workload_b_current_image_clean(tmp_path):
     """
-    B với image hiện hành, giả định report 0 CVE C/H/M có bản sửa (kiểm ở lab).
+    B với image tự build (image/Dockerfile: nginx:1.30.9-alpine-slim + apk upgrade),
+    giả định report 0 CVE C/H/M có bản sửa (kiểm ở lab).
 
-    Kyverno của B giữ nguyên dữ liệu thật (9/9 PASS).
+    CI ci-workload-b.yml chặn push khi còn CVE CRITICAL/HIGH có bản sửa, nên trên
+    cluster chỉ còn hai khả năng: 0 Medium → 100 (test này), hoặc có Medium → 93.85
+    (test kế tiếp). Cả hai đều ≥ 90. Kyverno của B giữ nguyên dữ liệu thật (9/9 PASS).
     """
-    report = _report("b-excellent", cves=[], image="nginx:1.30.9-alpine-slim")
+    report = _report("b-excellent", cves=[], image="retail-store/workload-b-excellent:ci")
     r, unified = await _score("b-excellent", report, tmp_path)
     assert _checks(unified) == {"critical": "pass", "high": "pass", "medium": "pass"}
     assert r.get_domain(SC).score == 100.0

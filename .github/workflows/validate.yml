@@ -102,10 +102,22 @@ jobs:
         workload: [workload-a-poor, workload-b-excellent, workload-c-fair]
     steps:
       - uses: actions/checkout@v4.2.2
+      # Workload có image/Dockerfile (B) được build ở đây rồi quét image local: image
+      # ECR mà manifest tham chiếu cần credential AWS, còn validate thì không có.
+      # Kết quả là bản build mới nhất, không phải đúng digest đang ghim trong GitOps
+      # (ci-workload-b.yml mới là gate khi push ECR).
       - name: Image of ${{ matrix.workload }}
         id: img
+        env:
+          WORKLOAD: ${{ matrix.workload }}
         run: |
-          image=$(awk '$1 == "image:" { print $2; exit }' "idp-gitops/experiments/${{ matrix.workload }}/deployment.yaml")
+          dir="idp-gitops/experiments/$WORKLOAD"
+          if [ -f "$dir/image/Dockerfile" ]; then
+            image="local/$WORKLOAD:ci"
+            docker build --pull --no-cache -t "$image" "$dir/image"
+          else
+            image=$(awk '$1 == "image:" { print $2; exit }' "$dir/deployment.yaml")
+          fi
           test -n "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
       - name: Trivy (CRITICAL,HIGH,MEDIUM with fix; report only)
@@ -122,23 +134,7 @@ jobs:
         env:
           IMAGE: ${{ steps.img.outputs.image }}
           WORKLOAD: ${{ matrix.workload }}
-        run: |
-          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, os
-          data = json.load(open("trivy.json"))
-          vulns = [v for r in data.get("Results") or [] for v in r.get("Vulnerabilities") or []]
-          print(f"### {os.environ['WORKLOAD']}\n\n`{os.environ['IMAGE']}`\n")
-          print("| Check (P2) | CVE có bản sửa | Kết quả |\n|---|---|---|")
-          for level in ("CRITICAL", "HIGH", "MEDIUM"):
-              n = len({v["VulnerabilityID"] for v in vulns if v.get("Severity") == level and v.get("FixedVersion")})
-              print(f"| no fixable {level} | {n} | {'PASS' if n == 0 else 'FAIL'} |")
-          print("\n| CVE | Severity | Package | Installed | Fixed |\n|---|---|---|---|---|")
-          order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}
-          for v in sorted((v for v in vulns if v.get("FixedVersion")), key=lambda v: (order.get(v.get("Severity"), 9), v["VulnerabilityID"]))[:30]:
-              print(f"| {v['VulnerabilityID']} | {v.get('Severity')} | {v.get('PkgName')} | {v.get('InstalledVersion')} | {v.get('FixedVersion')} |")
-          other = sorted({v.get("Severity") for v in vulns} - {"CRITICAL", "HIGH", "MEDIUM"})
-          print(f"\nMức khác trong kết quả: {other or 'không có'}\n")
-          PY
+        run: bash scripts/trivy-p2-summary.sh trivy.json "$WORKLOAD" "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
 
   pytest:
     runs-on: ubuntu-24.04
