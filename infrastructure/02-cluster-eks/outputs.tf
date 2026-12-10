@@ -34,6 +34,11 @@ output "cluster_autoscaler_iam_role_arn" {
   value       = module.cluster_autoscaler_irsa.iam_role_arn
 }
 
+output "trivy_operator_iam_role_arn" {
+  description = "ARN of the IRSA role for Trivy Operator (ECR read-only; SA trivy-system:trivy-operator do Terraform tạo)"
+  value       = module.trivy_operator_irsa.iam_role_arn
+}
+
 output "region" {
   description = "AWS region của cluster"
   value       = var.aws_region

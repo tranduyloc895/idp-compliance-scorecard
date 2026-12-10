@@ -31,7 +31,7 @@
 # B giờ dùng image TỰ BUILD: image/Dockerfile = nginx:1.30.9-alpine-slim (ghim
 # digest) + `apk upgrade`. CI ci-workload-b.yml chặn nếu còn CVE CRITICAL/HIGH có
 # bản sửa, push ECR retail-store/workload-b-excellent và ghi tag@digest vào dòng
-# image: bên dưới. ECR_REGISTRY_NOT_SET/not-built = CI chưa build; aws-up.sh
+# image: bên dưới (MANAGED BY CI: dòng đó có ECR registry của account). ECR_REGISTRY_NOT_SET/not-built = CI chưa build; aws-up.sh
 # preflight sẽ dừng.
 apiVersion: apps/v1
 kind: Deployment

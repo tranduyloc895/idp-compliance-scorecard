@@ -13,6 +13,17 @@ operator:
   # Scan interval — sync with Compliance Engine SCAN_INTERVAL_SECONDS
   vulnerabilityScannerScanOnlyCurrentRevisions: true
 
+# ServiceAccount do Terraform tạo (infrastructure/02-cluster-eks/irsa-trivy-operator.tf),
+# có annotation IRSA role ECR read-only. Không có nó, scan job nhận 401 với mọi image
+# ECR private và workload đó không có VulnerabilityReport (lab 2026-12-10).
+serviceAccount:
+  create: false
+  name: trivy-operator
+
+trivyOperator:
+  # Scan job chạy bằng SA trên; cần token để Trivy lấy credentials AWS (web identity).
+  scanJobAutomountServiceAccountToken: true
+
 serviceMonitor:
   enabled: false                               # Disable — using Backstage for monitoring
 
