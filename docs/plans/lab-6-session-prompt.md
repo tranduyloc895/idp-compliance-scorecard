@@ -1,0 +1,177 @@
+# Prompt buổi 6 — AI recommender, GitHub OAuth, Golden Path và vòng khắc phục đầy đủ (lập 2026-12-10)
+
+Dán nguyên văn phần dưới dòng `---` vào đoạn chat mới (Claude Code, thư mục `C:\workspace\it\project\idp-compliance-scorecard`).
+
+Buổi này gom nhiều việc để **chỉ dựng lab EKS một lần**:
+- Phần code làm trước, không tốn tiền AWS, và chia được thành các luồng song song.
+- Lab cuối buổi kiểm mọi thứ cùng lúc.
+
+Chi phí lab ước tính khoảng 0,40 USD/giờ, tức 1,5–2 USD cho 3–4 giờ.
+
+## Việc người dùng chuẩn bị trước buổi (Claude không làm được những bước này)
+Claude không được nhập API key, token hay secret vào bất kỳ đâu. Bạn tự chạy các bước sau và chỉ báo "đã xong":
+
+1. **Gemini API key** (cho nhánh AI):
+   - Ghi `GEMINI_API_KEY=<key>` vào `scripts/secrets.env`. File này bị git ignore; dùng file thay cho biến trên dòng lệnh để key không nằm trong shell history.
+   - Trong WSL chạy `bash scripts/ssm-put-secrets.sh`. Tham số đã có được giữ nguyên, chỉ thêm tham số mới.
+   - Kết quả: SSM có `/idp/compliance/gemini-api-key`, và `k8s-secrets.sh` tự đưa key vào Secret của engine. Hiện SSM chỉ có 6 tham số, chưa có key này.
+2. **GitHub OAuth App** (cho #25):
+   - GitHub → Settings → Developer settings → OAuth Apps.
+   - Homepage `http://<backstage-eip>:7007`, callback `http://<backstage-eip>:7007/api/auth/github/handler/frame`.
+   - Elastic IP giữ nguyên giữa các lần `aws-up` nếu không huỷ module 05. Nếu IP đổi, sửa lại callback.
+   - Client id và secret đưa vào SSM bằng cách Claude sẽ thêm vào `ssm-put-secrets.sh` ở luồng B.
+3. **GitHub token cho scaffolder** (cho #27): fine-grained PAT, chỉ cấp cho repo này, quyền Contents và Pull requests là Read and write. Lưu vào SSM như mục 2.
+
+Thiếu mục nào thì luồng tương ứng chỉ làm phần code và test local; phần kiểm trên cluster ghi "chưa kiểm".
+
+---
+
+Bắt đầu buổi 6 của dự án IDP Compliance Scorecard: nhánh AI (audit 5.4), GitHub OAuth (#25), Golden Path (#27), các quyết định còn treo, và một lab EKS kiểm tất cả. Quy tắc trong `CLAUDE.md` và các prompt trước trong `docs/plans/` vẫn giữ hiệu lực.
+
+## Nắm context trước khi làm gì (bắt buộc, theo thứ tự)
+1. `CLAUDE.md`.
+2. Phần "2026-12-10" cuối file `context/2026-11-15_testable-rebuild-progress.md`: nhật ký lệnh, bảng DoD buổi trước, bảng trạng thái #22–#27.
+3. `context/2026-12-10_trivy-ecr-irsa.md`: mục "Ghi chú / Vấn đề còn lại".
+4. `docs/PROJECT_CONTEXT_AND_SETUP_AUDIT.md`: mục 4C (#22–#27), 5.4, 7. Chỉ đọc, **không sửa file audit**.
+5. Code liên quan, qua `graphify query` trước khi grep:
+   - Engine: `compliance-engine/app/recommender/{rules.py,ai_recommender.py,prompts.py,templates/}`, `app/api/routes/{recommendations*,ai_analysis.py,health.py}`, `app/models/{recommendation.py,ai_summary.py,finding.py}`.
+   - Backstage: `backstage/app-config*.yaml`, `backstage/packages/backend/src/index.ts`, `backstage/catalog/`, `backstage/templates/new-microservice/`.
+6. Chạy `git status`, `gh pr list --state all --limit 5`, `gh run list --limit 5`.
+7. Hỏi tôi đã làm xong mục nào trong phần "Việc người dùng chuẩn bị".
+
+Sau khi đọc: tóm tắt trong 5–8 dòng, rồi **hỏi tôi các quyết định ở mục Q** trước khi sửa code liên quan. Chưa chạy lệnh AWS nào tạo hay đổi tài nguyên trước khi tôi xác nhận.
+
+## Quyết định cần hỏi đầu buổi (Q)
+- **Q1. CVE mức `UNKNOWN`.**
+  - Hiện P2 chỉ đếm Critical/High/Medium có bản sửa. A (`nginx:latest`) có 13 CVE `UNKNOWN` (CVE mới chưa được chấm mức), nên SC của A = 75.
+  - Phương án:
+    - (a) Giữ nguyên.
+    - (b) Coi `UNKNOWN` có bản sửa như Medium, thêm check thứ 4.
+    - (c) Chỉ hiển thị cảnh báo trên dashboard.
+  - Công thức là quyết định của tôi: trình bày điểm A/B/C trên fixture theo từng phương án rồi để tôi chọn.
+- **Q2. Account id trong các file đã commit.**
+  - Có 29 file evidence/context cũ (repo public). `deployment.yaml` của B có account id là do CI quản lý, file này được phép.
+  - Phương án:
+    - (a) Che trong HEAD bằng một commit; lịch sử vẫn còn.
+    - (b) Viết lại lịch sử bằng `git filter-repo` rồi force-push. Ảnh hưởng mọi clone/fork, cần tôi tự xác nhận riêng.
+    - (c) Để nguyên.
+  - Account id không phải secret, nhưng dự án đã đặt quy tắc không commit nó.
+- **Q3. Golden Path và ECR cho service mới.**
+  - Repo ECR do Terraform `03-ecr` quản lý. Phương án:
+    - (a) Template tạo PR thêm tên repo vào `03-ecr` (cần `terraform apply` lớp nền mỗi service).
+    - (b) Cho role CI quyền `ecr:CreateRepository` giới hạn prefix `golden/*`, để workflow tự tạo repo (đổi `04-oidc` một lần).
+  - Phương án (b) đủ cho demo khoá luận.
+- **Q4. Ngôn ngữ của skeleton Golden Path:** một ngôn ngữ trước (audit mục 7). Khuyến nghị Go (giống `catalog`, image nhỏ, build nhanh) hoặc Python (giống engine).
+- **Q5. trivy-operator `Standalone` → `ClientServer`?**
+  - Smoke chờ VulnerabilityReport khoảng 21 phút mỗi lab; có lỗi lock cache và OOM (Troubleshooting SETUP).
+  - ClientServer cần thêm server Trivy trong cluster, giảm thời gian chờ nhưng thêm một thành phần.
+- **Q6. Đăng nhập guest khi đã có OAuth:** giữ guest cho lab và e2e, hay chỉ bật GitHub trên EC2?
+
+## Luồng code (làm trước lab; không tốn tiền AWS)
+Bốn luồng gần như độc lập về file. Đề xuất chạy A, B, C song song, mỗi luồng ở session riêng có worktree và branch riêng. Luồng D nhỏ, làm ngay trong session chính. **Hỏi tôi trước khi tách session.** Mỗi luồng ra một PR; hỏi trước khi merge; xoá branch sau merge.
+
+### Luồng A — Nhánh AI (audit 5.4), branch `feat/ai-recommender`
+DoD:
+1. **≥ 20 rule** (hiện 15), mỗi rule có template riêng đúng control, không dùng chung `security-context-full.yaml` cho anonymous-auth/kubelet/service account. Phủ các policy Kyverno, 3 check Trivy (P2) và các check kube-bench hay FAIL trong evidence. Mỗi rule có test.
+2. **Template render theo workload thật:** tên resource, container, image, namespace lấy từ finding (`raw_metadata`). Có test render cho A/B/C từ fixture `real_abc_20261207`.
+3. **Lưu `RecommendationRecord`** cho mỗi lần gọi rule hoặc AI: `latency_ms`, `model`, **token vào/ra**, ước tính chi phí, `scan_id`, `finding_id`, nguồn (rule hay ai). Thêm endpoint hoặc truy vấn xuất CSV phục vụ thực nghiệm.
+4. **Cache AI summary theo `scan_id`** (không dùng key `latest`); scan mới thì key mới.
+5. **Health không gọi generation thật:** chỉ kiểm cấu hình hoặc list model; không lẫn traffic probe với traffic thực nghiệm.
+6. **Rubric đánh giá:** file `docs/experiments/ai-rubric.md` gồm tiêu chí accuracy, applicability, specificity (thang 1–5) và bộ khoảng 20 finding mẫu lấy từ evidence thật. Script chạy offline gọi Gemini bằng key trong biến môi trường (tôi tự đặt) và xuất bảng kết quả.
+7. CIS reference: thống nhất cách đánh số giữa prompt và rule; ghi nguồn và phiên bản CIS dùng.
+8. Contract API: nếu đổi route, sửa cả plugin và chạy `yarn contract:build` + `scripts/contract-check.mjs`.
+
+### Luồng B — GitHub OAuth (#25), branch `feat/backstage-github-auth`
+DoD:
+1. Provider `github` trong `app-config.production.yaml`, client id/secret lấy từ env. Userdata EC2 đọc SSM `/idp/backstage/github-client-id`, `/idp/backstage/github-client-secret`. Thêm 2 tham số tuỳ chọn vào `ssm-put-secrets.sh`.
+2. Sign-in resolver (`usernameMatchingUserEntityName` hoặc theo email), User entity của tôi trong `backstage/catalog/`, thuộc Group `platform-team`.
+3. Guest theo quyết định Q6. E2E local vẫn xanh.
+4. Nhớ bài học EC2: HTTP trên IP không phải secure context. **Cookie/popup OAuth phải được kiểm bằng browser thật trên EC2**, e2e không bắt được.
+
+### Luồng C — Golden Path (#27), branch `feat/golden-path`
+DoD:
+1. Skeleton chạy được cho ngôn ngữ chọn ở Q4: source có `/health`, Dockerfile non-root, `readOnlyRootFilesystem` được, `catalog-info.yaml`, workflow CI (build, Trivy, push ECR theo Q3, ghi tag vào GitOps).
+2. Template sinh **PR vào GitOps**: `idp-gitops/apps/<name>/values.yaml` (dùng chart `charts/microservice`) và Argo CD Application `idp-gitops/argocd/<name>-application.yml`. Manifest render ra phải pass 8 policy Kyverno (chạy `kyverno test` trong CI như A/B/C).
+3. Thay đổi ECR/OIDC theo Q3: plan trước, hỏi trước khi apply lớp nền.
+4. Test local: `yarn tsc`, chạy template bằng dry-run của scaffolder nếu có; render chart bằng `helm template` + `kubeconform`.
+
+### Luồng D — Dọn dẹp nhỏ (session chính)
+- Làm theo Q1 (nếu đổi công thức: sửa scorer, `test_real_abc.py`, `compliance-engine/README.md`, `smoke.sh`) và Q2.
+- Theo Q5 nếu chọn ClientServer.
+- `scripts/aws-up.sh`: `TF_VAR_instance_type=t3.medium` cho Backstage đang phải truyền tay mỗi lần; đưa thành mặc định có ghi chú, hoặc ghi rõ trong SETUP.
+- Commit bot `[skip ci]` làm `validate` không chạy trên file do CI ghi (đã gặp ở B). Thêm bước `check-placeholders.sh` ngay trong job ghi GitOps của các workflow CI.
+
+## Lab EKS (một lần, sau khi các PR cần kiểm đã merge)
+Trình tự như các buổi trước:
+1. `aws sts get-caller-identity` → tôi xác nhận.
+2. `aws-up.sh --dry-run --with-backstage` → hỏi.
+3. Ghi nhật ký lệnh và commit.
+4. `aws-up.sh --yes --with-backstage`. Chạy nền, khoảng 37 phút tới Backstage, smoke thêm khoảng 20 phút.
+
+Kiểm trên cluster:
+- **Hồi quy:**
+  - `smoke.sh` PASS (ngưỡng A < 60, B ≥ 90, thứ hạng A < C < B, 3 scan `valid`).
+  - 0 lỗi 401 trong log trivy-operator; có VulnerabilityReport cho 5 service và engine.
+  - Điểm namespace `retail-store` và điểm toàn cluster (bấm Scan Now): lần đầu có CVE thật của 5 service. Ghi lại để so với các lab trước.
+- **AI (luồng A):**
+  - `GET /health` báo AI sẵn sàng mà không tốn token.
+  - AI summary của scan mới; recommendation AI cho 3 finding FAIL của A (Kyverno, Trivy check, kube-bench).
+  - Mỗi lần gọi có `RecommendationRecord` với latency/token.
+  - Chạy rubric trên bộ mẫu và lưu kết quả vào evidence.
+- **Vòng khắc phục đầy đủ (lõi khoá luận, audit mục 7 bước 6), trên workload A:**
+  1. Finding FAIL.
+  2. Recommendation (rule và AI).
+  3. Áp bản sửa qua commit GitOps (hỏi tôi trước khi push lên `main`).
+  4. Argo CD sync.
+  5. Scan lại; finding chuyển PASS và điểm A tăng.
+  - Ghi scan ID, timestamp, digest và điểm trước/sau. Lab 3 đã làm vòng này cho rule; lần này thêm AI.
+- **OAuth (luồng B):** đăng nhập GitHub bằng browser thật trên `http://<backstage-eip>:7007`; trang `/compliance` vẫn đọc được dữ liệu qua proxy; chụp ảnh.
+- **Golden Path (luồng C):**
+  1. Chạy template trên EC2, tạo service demo `golden-demo`.
+  2. PR vào GitOps; tôi duyệt merge.
+  3. CI build/Trivy/push ECR.
+  4. Argo CD deploy; pod Ready.
+  5. Engine scan thấy workload mới và có điểm.
+  - **Sau lab:** xoá service demo khỏi GitOps (PR) và repo ECR demo, nếu tôi đồng ý.
+- **Retry 429:** nếu gặp, ghi log `retry` của collector.
+
+Kết thúc:
+1. Lưu evidence, che account id, Elastic IP và IP public bằng `<account-id>` và `<backstage-eip>`.
+2. Hỏi tôi, rồi `aws-down.sh --dry-run` → `aws-down.sh --yes`.
+3. Kiểm CLI độc lập: EKS, EC2, NAT, EIP, ELB, VPC, EBS, role `ecommerce-*`. Lớp nền còn: ECR, bucket state, OIDC, SSM.
+
+## Tài liệu
+- `docs/SETUP.md`:
+  - Mục Backstage: OAuth, các tham số SSM mới, Golden Path.
+  - Troubleshooting: chỉ lỗi gặp thật.
+  - Thời gian lab 6.
+- `backstage/README.md` nếu đổi auth hoặc template.
+- `compliance-engine/README.md` nếu đổi rule, API hoặc công thức.
+- Bảng trạng thái #22–#27 và 5.4 trong `context/2026-11-15_testable-rebuild-progress.md`, kèm nhật ký lệnh.
+- Context log cho từng luồng: `context/YYYY-MM-DD_<tên>.md`.
+- `graphify update .` sau khi sửa code.
+- `.md` và evidence commit thẳng `main`. Code đi qua PR.
+
+## Quy tắc (nhắc lại những điều hay bị quên)
+- Hỏi trước khi: merge, push code lên `main`, tạo hay huỷ tài nguyên AWS, đổi lớp nền, tách session.
+- Không nhập hay in secret. Không commit account id, Elastic IP, IP public.
+- Công thức chấm điểm là quyết định của tôi.
+- Điểm đẹp trên fixture chưa phải là xong: phải có số trên cluster thật và kiểm `valid`, `coverage`, `sources`.
+- Thay đổi dashboard phải mở bằng browser thật trên EC2.
+- Context dễ đầy (buổi trước bị ngắt một lần): đọc log lớn bằng `grep`/`tail`, lưu output dài vào scratchpad, ghi nhật ký lệnh ngay sau mỗi bước AWS.
+
+## Báo lại cuối buổi
+- Bảng DoD theo từng luồng (A, B, C, D) và lab: đạt, một phần, chưa làm, kèm bằng chứng.
+- Điểm A/B/C, `retail-store` và toàn cluster; điểm trước/sau của vòng khắc phục.
+- Số liệu AI: số rule, latency trung bình/p95, token và chi phí mỗi recommendation, điểm rubric.
+- Thời gian dựng/huỷ, chi phí ước tính, tài nguyên còn lại.
+- Rủi ro còn lại và quyết định cần tôi chốt.
+
+## Bài học môi trường (giữ từ các buổi trước)
+- Python của repo: `compliance-engine/.venv/Scripts/python.exe`.
+- AWS/terraform/kubectl chỉ có trong WSL. Gọi script từ Git Bash: `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-22.04 -- bash /mnt/c/.../script.sh`; trong script: `export PATH="$HOME/tools/bin:$PATH" AWS_PROFILE=idp`.
+- Script chờ dùng `set -uo pipefail`, **không** `-e`, vì `kubectl get` trả lỗi khi chưa có resource sẽ làm script thoát im lặng.
+- Line ending lẫn CRLF/LF: sửa file bằng Python ở dạng bytes.
+- Log job CI: `gh api --allow-escape-sequences repos/tranduyloc895/idp-compliance-scorecard/actions/jobs/<id>/logs | sed 's/\x1b\[[0-9;]*m//g'`.
+- Áp thay đổi Terraform tạo object Kubernetes mà Argo CD hay Helm đã tạo trên cluster đang chạy: import namespace, merge để Argo CD prune object của chart, rồi mới apply (xem Troubleshooting SETUP, dòng PR #21).
+- Backstage EC2 dùng `TF_VAR_instance_type=t3.medium`.
