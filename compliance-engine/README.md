@@ -64,11 +64,11 @@ overall = Σ trọng số × score / Σ trọng số, chỉ trên các miền ok
   - Không phân biệt image có 1 hay 14 CVE Critical. Mức LOW/UNKNOWN (khi không có `score > 0`) không được chấm.
   - **CVSS fallback có thể lệch mức độ của vendor:** khi `trivy-operator` làm mất `Severity` gốc và collector phải suy từ `score` (CVSS v3), điểm CVSS có thể khác mức mà vendor/Trivy gán (ví dụ trên `nginx:latest`: `CVE-2026-84243` được vendor/Trivy xếp `Medium`, nhưng CVSS v3 của Red Hat là `7.0` nên theo thang CVSS thành `High`).
 
-Điểm A/B/C trên dữ liệu thật (`tests/test_scorer/test_real_abc.py`):
+Điểm A/B/C tính bằng `tests/test_scorer/test_real_abc.py`. Số đo trên cluster gần nhất (lab 2026-12-10, trước khi có fallback): **A 31.15, B 100, C 40.64**. Điểm A 17.31 là **dự kiến**: `score` lấy từ Trivy chạy trong CI ngày 2026-12-15, chưa kiểm trường này trong VulnerabilityReport trên cluster. Cập nhật sau lab 6.
 
 | Workload | Image | SC | Điểm |
 |---|---|---|---|
-| A `workload-a-poor` (CRD có `score` CVSS, lab 2026-12-10) | `nginx:latest` (7 CVE / 13 finding `UNKNOWN` có `score` 4.8–7.8 → High & Medium FAIL) | 30 | **17.31 Poor** |
+| A `workload-a-poor`, có fallback CVSS (**dự kiến**, chưa kiểm trên cluster) | `nginx:latest` (7 CVE / 13 finding `UNKNOWN` ở lab 2026-12-10, ghép `score` 4.8–7.8 từ Trivy CI → High & Medium FAIL) | 30 | **17.31 Poor** |
 | A `workload-a-poor` (snapshot API 2026-12-07 không lưu `score`) | `nginx:latest` (26 CVE `info`, thiếu `score` nên giữ `UNKNOWN`) | 75 | 31.15 Poor |
 | C `workload-c-fair` | `nginx-unprivileged:1.24.0` (9 Critical, 59 High, 29 Medium) | 20 | **40.64 Poor** |
 | B, image cũ | `nginx-unprivileged:1.27.0` (14 Critical, 57 High, 44 Medium) | 20 | 75.38 Good |

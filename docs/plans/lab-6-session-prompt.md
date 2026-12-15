@@ -2,6 +2,8 @@
 
 > **Thu hẹp 2026-12-15:** luồng B (OAuth #25) và C (Golden Path #27) chuyển sang buổi 7; cả buổi làm trong một session, không tách session/worktree.
 
+> **Phần 1 xong 2026-12-15** (luồng D, Q1, Q2, Q5). Làm tiếp bằng `docs/plans/lab-6-session-2-prompt.md`.
+
 Buổi này gom phần code AI + dọn dẹp và **chỉ dựng lab EKS một lần**:
 - Phần code làm trước, không tốn tiền AWS.
 - Lab cuối buổi kiểm mọi thứ cùng lúc.

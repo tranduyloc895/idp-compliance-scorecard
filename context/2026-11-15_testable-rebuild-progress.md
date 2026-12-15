@@ -528,3 +528,12 @@ Bảng DoD buổi "điểm số đáng tin" (2026-12-10, phần 1 + 2):
   - Che AWS account id trong HEAD ở 27 file (187 chỗ thay), giữ nguyên 3 file GitOps cần chạy: commit [`b7a7f68`](https://github.com/tranduyloc895/idp-compliance-scorecard/commit/b7a7f68) trên `main`. Chi tiết: `context/2026-12-15_session6-scope-account-id.md`.
   - Mở **PR [#22](https://github.com/tranduyloc895/idp-compliance-scorecard/pull/22)** (`chore/session6-cleanup` — luồng D: mặc định `t3.medium` trong `scripts/aws-up.sh`, cập nhật `docs/SETUP.md`, thêm `check-placeholders.sh` trước bot commit `[skip ci]`); CI `validate` xanh 34/34, đang chờ người dùng duyệt merge.
 - **Tài nguyên AWS:** **không chạy lệnh AWS nào** trong phần này.
+
+### Kết thúc phần 1 buổi 6 (2026-12-15)
+
+- **PR #22** squash-merge thành `9e71d7a`; 8 workflow build/push và `validate` xanh. Image mới trong ECR: 6 service/engine tag `9e71d7a`, B tag `9e71d7a-2`, kèm image Backstage.
+- **Q1 chốt phương án (c)**, **PR #23** squash-merge thành `18ecf1d`: suy mức CVE từ CVSS v3 khi trivy-operator ghi `UNKNOWN`. pytest 152 passed, CI 34/34.
+- Điểm A 17.31 là **dự kiến**, chưa kiểm trên cluster; số đo gần nhất vẫn là A 31.15 / B 100 / C 40.64 (lab 2026-12-10). README của engine đã ghi rõ.
+- **Kiểm AWS (chỉ đọc):** không còn EKS, EC2, NAT, EIP, ELB, VPC riêng, EBS, ENI, role `ecommerce-*`. Lớp nền còn 8 repo ECR, bucket state, 1 OIDC provider, 6 tham số SSM. 6 KMS key của các lab trước đang `PendingDeletion`.
+- **Đo recommender trên finding FAIL thật:** 13 loại FAIL; 7 policy Kyverno khớp đúng rule; 3 check Trivy và `CIS-3.2.1` khớp sai nội dung; `CIS-3.2.2` và `CIS-3.2.6` chưa có rule.
+- **Chưa làm:** luồng A (AI 5.4), rubric, lab EKS. Prompt tiếp theo: `docs/plans/lab-6-session-2-prompt.md`.
