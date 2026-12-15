@@ -131,6 +131,9 @@ jobs:
           DIGEST: ${{ needs.build.outputs.digest }}
         run: bash scripts/ci-set-image.sh "$SERVICE" "$REGISTRY" "$TAG" "$DIGEST"
 
+      - name: Check placeholders (bot commit uses [skip ci], validate will not run)
+        run: bash scripts/check-placeholders.sh
+
       - name: Commit and push (retry on race)
         env:
           TAG: ${{ needs.build.outputs.tag }}
