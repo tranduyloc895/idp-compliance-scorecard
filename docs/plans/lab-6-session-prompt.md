@@ -17,10 +17,10 @@ Claude không được nhập API key, token hay secret vào bất kỳ đâu. B
    - Kết quả: SSM có `/idp/compliance/gemini-api-key`, và `k8s-secrets.sh` tự đưa key vào Secret của engine. Hiện SSM chỉ có 6 tham số, chưa có key này.
 2. **GitHub OAuth App** (cho #25):
    - GitHub → Settings → Developer settings → OAuth Apps.
-   - Homepage `http://<backstage-eip>:7007`, callback `http://<backstage-eip>:7007/api/auth/github/handler/frame`.
-   - Elastic IP giữ nguyên giữa các lần `aws-up` nếu không huỷ module 05. Nếu IP đổi, sửa lại callback.
-   - Client id và secret đưa vào SSM bằng cách Claude sẽ thêm vào `ssm-put-secrets.sh` ở luồng B.
-3. **GitHub token cho scaffolder** (cho #27): fine-grained PAT, chỉ cấp cho repo này, quyền Contents và Pull requests là Read and write. Lưu vào SSM như mục 2.
+   - Tạo app với homepage `http://localhost:7007` và callback tạm `http://localhost:7007/api/auth/github/handler/frame`.
+   - `aws-down.sh` huỷ cả module 05, nên **Elastic IP đổi sau mỗi lab**. Bạn sửa homepage và callback trong lab, sau khi `aws-up` in ra IP mới.
+   - Giữ client id và secret trong `scripts/secrets.env`, tên `GITHUB_OAUTH_CLIENT_ID` và `GITHUB_OAUTH_CLIENT_SECRET`. `ssm-put-secrets.sh` chưa đọc hai tên này; luồng B thêm vào, sau đó bạn chạy lại script.
+3. **GitHub token cho scaffolder** (cho #27): fine-grained PAT, chỉ cấp cho repo này, quyền Contents và Pull requests là Read and write. Giữ trong `scripts/secrets.env`, tên `GITHUB_SCAFFOLDER_TOKEN`; luồng C thêm tên này vào `ssm-put-secrets.sh`, sau đó bạn chạy lại script.
 
 Thiếu mục nào thì luồng tương ứng chỉ làm phần code và test local; phần kiểm trên cluster ghi "chưa kiểm".
 
@@ -125,7 +125,7 @@ Kiểm trên cluster:
   4. Argo CD sync.
   5. Scan lại; finding chuyển PASS và điểm A tăng.
   - Ghi scan ID, timestamp, digest và điểm trước/sau. Lab 3 đã làm vòng này cho rule; lần này thêm AI.
-- **OAuth (luồng B):** đăng nhập GitHub bằng browser thật trên `http://<backstage-eip>:7007`; trang `/compliance` vẫn đọc được dữ liệu qua proxy; chụp ảnh.
+- **OAuth (luồng B):** báo tôi Elastic IP mới và chờ tôi sửa homepage, callback của OAuth App; sau đó đăng nhập GitHub bằng browser thật trên `http://<backstage-eip>:7007`; trang `/compliance` vẫn đọc được dữ liệu qua proxy; chụp ảnh.
 - **Golden Path (luồng C):**
   1. Chạy template trên EC2, tạo service demo `golden-demo`.
   2. PR vào GitOps; tôi duyệt merge.
