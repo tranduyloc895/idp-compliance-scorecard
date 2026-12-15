@@ -34,9 +34,9 @@ Bắt đầu buổi 6 của dự án IDP Compliance Scorecard: nhánh AI (audit 
 Sau khi đọc: tóm tắt trong 5–8 dòng, rồi **hỏi tôi các quyết định ở mục Q** trước khi sửa code liên quan. Chưa chạy lệnh AWS nào tạo hay đổi tài nguyên trước khi tôi xác nhận.
 
 ## Quyết định đã chốt (2026-12-15)
-- **Q1. CVE mức `UNKNOWN`:** giữ công thức hiện tại, chưa chọn (b).
+- **Q1. CVE mức `UNKNOWN`:** giữ công thức P2 hiện tại; chọn phương án **(c)** — suy severity theo `score` (CVSS v3) trong `TrivyCollector` khi `severity == "UNKNOWN"` và `score > 0` (`context/2026-12-15_trivy-cvss-severity-fallback.md`).
   - Dữ kiện: cùng 7 CVE của `nginx:latest` (13 finding, vì một số CVE glibc xuất hiện ở 2 gói), Trivy 0.70.0 trong CI chấm 2 High + 5 Medium, còn trivy-operator (Trivy 0.76.1) trả `UNKNOWN` hết nên 3 check P2 của A PASS và SC của A = 75.
-  - Điều tra (2026-12-15, `context/2026-12-15_trivy-unknown-severity.md`): lệch phiên bản Trivy (`0.70.0` vs `0.76.1`) **không phải nguyên nhân** (cả hai cùng cho 2 High + 5 Medium trên cùng DB); nguyên nhân là lỗi chuyển đổi trong `trivy-operator` (`pkg/vulnerabilityreport/io.go#L154`) khi `SeveritySource` rỗng. Chờ người dùng chốt phương án sửa.
+  - Điều tra (2026-12-15, `context/2026-12-15_trivy-unknown-severity.md`): lệch phiên bản Trivy (`0.70.0` vs `0.76.1`) **không phải nguyên nhân** (cả hai cùng cho 2 High + 5 Medium trên cùng DB); nguyên nhân là lỗi chuyển đổi trong `trivy-operator` (`pkg/vulnerabilityreport/io.go#L154`, upstream `#3022`, `#3147`) khi `SeveritySource` rỗng. Collector fallback sang `score` (CVSS v3), ghi `severity_source` (`trivy` / `cvss_fallback`), và cảnh báo nếu CVE `UNKNOWN` có bản sửa nhưng thiếu `score`. Điểm dự kiến: A = **17.31** Poor (`SC = 30`), B = **100** Excellent, C = **40.64** Poor.
 - **Q2. Account id trong các file đã commit:** chọn (a) — che trong HEAD bằng một commit, trừ 3 file GitOps cần account id (`idp-gitops/experiments/workload-b-excellent/deployment.yaml`, `idp-gitops/apps/image-registry.yaml`, `idp-gitops/compliance/compliance-engine/kustomization.yaml`). Không viết lại lịch sử.
 - **Q3, Q4, Q6:** chuyển sang buổi 7.
 - **Q5. trivy-operator `Standalone` → `ClientServer`?** Giữ `Standalone`.
@@ -73,7 +73,9 @@ Kiểm trên cluster:
   - `smoke.sh` PASS (ngưỡng A < 60, B ≥ 90, thứ hạng A < C < B, 3 scan `valid`).
   - 0 lỗi 401 trong log trivy-operator; có VulnerabilityReport cho 5 service và engine.
   - Điểm namespace `retail-store` và điểm toàn cluster (bấm Scan Now): lần đầu có CVE thật của 5 service. Ghi lại để so với các lab trước.
-- **Q1:** so mức severity trong VulnerabilityReport của A với Trivy CI theo cách sửa đã chốt.
+- **Q1 (CVSS fallback):**
+  - Xem trực tiếp `VulnerabilityReport` của A trên cluster thật (`kubectl get vulnerabilityreports -n compliance-test -o json`) có trường `score` (> 0) trên các mục `severity: UNKNOWN` không.
+  - Kiểm `severity_source: cvss_fallback` trên finding/check của A, kiểm log engine không có cảnh báo `fixable UNKNOWN ... have no positive CVSS score` bất thường, và đối chiếu điểm A có ra như dự kiến (~**17.31** Poor, `SC = 30`, High & Medium check FAIL) so với Trivy CI không.
 - **AI (luồng A):**
   - `GET /health` báo AI sẵn sàng mà không tốn token.
   - AI summary của scan mới; recommendation AI cho 3 finding FAIL của A (Kyverno, Trivy check, kube-bench).

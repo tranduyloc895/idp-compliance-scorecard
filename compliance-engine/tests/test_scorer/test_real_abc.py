@@ -126,7 +126,10 @@ def _checks(unified) -> dict[str, str]:
 
 
 async def test_workload_a_real(tmp_path):
-    """nginx:latest: 26 CVE đều 'info' → 3 check PASS; :latest FAIL → SC 75."""
+    """
+    Snapshot API 2026-12-07 không lưu trường `score` (CVSS): 26 CVE `UNKNOWN`
+    thiếu `score` nên giữ nguyên `info` (3 check Trivy PASS; `:latest` FAIL → SC 75).
+    """
     r, unified = await _score("a-poor", _report("a-poor"), tmp_path)
     assert _checks(unified) == {"critical": "pass", "high": "pass", "medium": "pass"}
     assert sum(f.finding_type == FindingType.VULNERABILITY for f in unified) == 26
@@ -136,6 +139,58 @@ async def test_workload_a_real(tmp_path):
     assert r.overall_score == 31.15
     assert r.classification.value == "poor"
     assert r.total_findings == 12  # 9 Kyverno + 3 check; CVE không được đếm
+
+
+# 7 CVE (13 finding) của `nginx:latest` ở lab 2026-12-10 + V3Score thật mà
+# `trivy-operator` ghi vào `VulnerabilityReport` (`io.go#L167`), trong khi
+# `severity` bị `io.go#L154` ghi đè thành `UNKNOWN` do `SeveritySource` rỗng.
+_A_20261210_UNKNOWN_WITH_CVSS: list[dict] = [
+    {"vulnerabilityID": "CVE-2026-124851", "resource": "libzstd1", "installedVersion": "1.5.7+dfsg-1", "fixedVersion": "1.5.7+dfsg-1+deb13u1", "severity": "UNKNOWN", "score": 7.5},
+    {"vulnerabilityID": "CVE-2026-136270", "resource": "libc-bin", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 7.8},
+    {"vulnerabilityID": "CVE-2026-136270", "resource": "libc6", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 7.8},
+    {"vulnerabilityID": "CVE-2026-84243", "resource": "libc-bin", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 7.0},
+    {"vulnerabilityID": "CVE-2026-84243", "resource": "libc6", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 7.0},
+    {"vulnerabilityID": "CVE-2026-115819", "resource": "libc-bin", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 4.8},
+    {"vulnerabilityID": "CVE-2026-115819", "resource": "libc6", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 4.8},
+    {"vulnerabilityID": "CVE-2026-121757", "resource": "libc-bin", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 5.9},
+    {"vulnerabilityID": "CVE-2026-121757", "resource": "libc6", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 5.9},
+    {"vulnerabilityID": "CVE-2026-121758", "resource": "libc-bin", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 5.9},
+    {"vulnerabilityID": "CVE-2026-121758", "resource": "libc6", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 5.9},
+    {"vulnerabilityID": "CVE-2026-124024", "resource": "libc-bin", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 5.9},
+    {"vulnerabilityID": "CVE-2026-124024", "resource": "libc6", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 5.9},
+]
+
+
+async def test_abc_scores_with_cvss_fallback(tmp_path):
+    """
+    Q1(c): khi VulnerabilityReport có `score` (CVSS v3) trên các CVE `UNKNOWN`,
+    collector suy lại High/Medium cho A → A = 17.31 (SC 30), B = 100, C = 40.64.
+    """
+    a_rep = _report("a-poor", cves=[], image="library/nginx:latest")
+    a_rep["report"]["vulnerabilities"] = [dict(v) for v in _A_20261210_UNKNOWN_WITH_CVSS]
+
+    c_rep = _report("c-fair")
+    for v in c_rep["report"]["vulnerabilities"]:
+        if v["severity"] == "UNKNOWN":
+            v["score"] = 6.5
+
+    b_rep = _report("b-excellent", cves=[], image="retail-store/workload-b-excellent:ci")
+
+    a, a_unified = await _score("a-poor", a_rep, tmp_path)
+    b, _ = await _score("b-excellent", b_rep, tmp_path)
+    c, _ = await _score("c-fair", c_rep, tmp_path)
+
+    assert _checks(a_unified) == {"critical": "pass", "high": "fail", "medium": "fail"}
+    for f in a_unified:
+        if f.source == "trivy" and f.finding_type == FindingType.VULNERABILITY:
+            assert f.raw_metadata is not None
+            assert f.raw_metadata["severity_source"] == "cvss_fallback"
+
+    assert (a.get_domain(SC).score, a.overall_score, a.classification.value) == (30.0, 17.31, "poor")
+    assert (b.get_domain(SC).score, b.overall_score, b.classification.value) == (100.0, 100.0, "excellent")
+    assert (c.get_domain(SC).score, c.overall_score, c.classification.value) == (20.0, 40.64, "poor")
+    assert a.overall_score < 60 and b.overall_score >= 90
+    assert a.overall_score < c.overall_score < b.overall_score
 
 
 async def test_workload_c_real(tmp_path):

@@ -28,6 +28,11 @@ Mỗi finding có `finding_type`:
 
 Check PASS khi có 0 CVE ở mức đó có `fixedVersion`. Report có 0 CVE vẫn sinh đủ ba check PASS, nên đó là bằng chứng image sạch, khác với trường hợp không có report. CVE mức LOW hoặc UNKNOWN (`info`) không được chấm. Ba mức này khớp bộ lọc `trivy.severity` của trivy-operator.
 
+**Fallback CVSS v3 khi `trivy-operator` ghi đè `UNKNOWN` (chốt 2026-12-15, Q1c).** Trên các image Debian/Ubuntu có CVE chưa được distro gán mức, Trivy CLI tự suy `Severity` từ vendor khác nhưng để trống `SeveritySource`; `trivy-operator` (`pkg/vulnerabilityreport/io.go#L154`, upstream `#3022`, `#3147`) lại tra `VendorSeverity[SeveritySource]` nên ghi `severity: UNKNOWN` vào CRD, dù vẫn điền trường `score` (CVSS v3, `io.go#L167`). `TrivyCollector` dùng hàm chung `resolve_trivy_severity` cho cả `_image_checks()` và `_extract_vulnerabilities()`:
+- Chỉ suy mức theo thang CVSS v3 (`≥ 9.0` Critical, `≥ 7.0` High, `≥ 4.0` Medium, `> 0` Low) khi `severity` là `UNKNOWN` và `score > 0`; **không bao giờ ghi đè** mức độ Trivy đã có sẵn.
+- Ghi `severity_source` (`trivy` hoặc `cvss_fallback`) vào `raw_data` để phân biệt nguồn gốc mức độ.
+- Nếu CVE `UNKNOWN` có bản sửa nhưng thiếu `score` (rỗng hoặc `≤ 0`), giữ nguyên `UNKNOWN`, đếm (`unscored_fixable_unknown_count`) và ghi log `WARNING`, không âm thầm bỏ qua.
+
 ### Miền và trọng số
 | Miền | Trọng số | Nguồn |
 |---|---|---|
@@ -55,16 +60,19 @@ overall = Σ trọng số × score / Σ trọng số, chỉ trên các miền ok
 ### Vì sao chấm theo image (phương án P2, chốt 2026-12-10)
 - **Công thức cũ không hợp với Trivy:** Trivy chỉ báo lỗ hổng, không báo kiểm tra đạt. Khi mỗi CVE là một FAIL, `base` gần 0 với mọi image có vài chục CVE, bất kể mức nghiêm trọng. Lab 2026-12-07 cho Supply Chain = 0 ở mọi phạm vi.
 - **Check theo image** biến danh sách CVE thành tiêu chí đạt/không đạt (kiểu quality gate "không có CVE Critical có bản sửa"). Supply Chain được chấm bằng đúng công thức và hằng số dùng cho Kyverno, không thêm hằng số mới.
-- **Hạn chế:** không phân biệt image có 1 hay 14 CVE Critical. Mức LOW/UNKNOWN không được chấm.
+- **Hạn chế:**
+  - Không phân biệt image có 1 hay 14 CVE Critical. Mức LOW/UNKNOWN (khi không có `score > 0`) không được chấm.
+  - **CVSS fallback có thể lệch mức độ của vendor:** khi `trivy-operator` làm mất `Severity` gốc và collector phải suy từ `score` (CVSS v3), điểm CVSS có thể khác mức mà vendor/Trivy gán (ví dụ trên `nginx:latest`: `CVE-2026-84243` được vendor/Trivy xếp `Medium`, nhưng CVSS v3 của Red Hat là `7.0` nên theo thang CVSS thành `High`).
 
-Điểm A/B/C trên dữ liệu thật (lab 2026-12-07, `tests/test_scorer/test_real_abc.py`):
+Điểm A/B/C trên dữ liệu thật (`tests/test_scorer/test_real_abc.py`):
 
 | Workload | Image | SC | Điểm |
 |---|---|---|---|
-| A `workload-a-poor` | `nginx:latest` (26 CVE, đều `info`) | 75 | 31.15 Poor |
-| C `workload-c-fair` | `nginx-unprivileged:1.24.0` (9 Critical, 59 High, 29 Medium) | 20 | 40.64 Poor |
+| A `workload-a-poor` (CRD có `score` CVSS, lab 2026-12-10) | `nginx:latest` (7 CVE / 13 finding `UNKNOWN` có `score` 4.8–7.8 → High & Medium FAIL) | 30 | **17.31 Poor** |
+| A `workload-a-poor` (snapshot API 2026-12-07 không lưu `score`) | `nginx:latest` (26 CVE `info`, thiếu `score` nên giữ `UNKNOWN`) | 75 | 31.15 Poor |
+| C `workload-c-fair` | `nginx-unprivileged:1.24.0` (9 Critical, 59 High, 29 Medium) | 20 | **40.64 Poor** |
 | B, image cũ | `nginx-unprivileged:1.27.0` (14 Critical, 57 High, 44 Medium) | 20 | 75.38 Good |
-| B, image hiện hành | tự build: `nginx:1.30.9-alpine-slim` chính thức (ghim digest) + `apk upgrade`, push ECR `retail-store/workload-b-excellent` (giả định 0 CVE C/H/M có bản sửa; kiểm ở lab) | 100 | 100 Excellent |
+| B, image hiện hành | tự build: `nginx:1.30.9-alpine-slim` chính thức (ghim digest) + `apk upgrade`, push ECR `retail-store/workload-b-excellent` (0 CVE C/H/M có bản sửa) | 100 | **100 Excellent** |
 | B, image hiện hành còn CVE Medium | như trên | 80 | 93.85 Excellent |
 
 Ngưỡng đã chốt: A < 60, B ≥ 90, A < C < B.
