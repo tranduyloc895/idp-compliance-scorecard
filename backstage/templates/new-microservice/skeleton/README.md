@@ -51,5 +51,5 @@ After the CI runs successfully for the first time:
 ## Links
 
 - [Backstage Catalog](http://backstage) — service details, CI runs, ArgoCD status
-- [ECR Repository](https://us-east-1.console.aws.amazon.com/ecr/repositories/private/736508008585/${{ values.ecrRepo }})
+- [ECR Repository](https://us-east-1.console.aws.amazon.com/ecr/repositories/private/<account-id>/${{ values.ecrRepo }})
 - [GitHub Actions](https://github.com/tranduyloc895/${{ values.serviceName }}/actions)

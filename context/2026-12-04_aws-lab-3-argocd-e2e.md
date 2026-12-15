@@ -27,7 +27,7 @@ Phạm vi người dùng chốt đầu buổi:
   - `kyverno-test.yaml`: kỳ vọng của A cho policy này chuyển sang `pass` (27/27).
 
 ### Giai đoạn B — EKS
-1. `sts`: account 736508008585 `user/idp`, người dùng xác nhận. `aws-up --dry-run`: exit 0, 01 plan 19 add, bỏ qua 02 (PR #10 hoạt động).
+1. `sts`: account <account-id> `user/idp`, người dùng xác nhận. `aws-up --dry-run`: exit 0, 01 plan 19 add, bỏ qua 02 (PR #10 hoạt động).
 2. `aws-up --yes`: 04:49:58 → 05:39:45, exit 0, tính cả smoke.
 
    | Bước | Mốc |

@@ -8,7 +8,7 @@
 Giai đoạn B và C của `docs/plans/aws-session-2-prompt.md`. Phạm vi không gồm Backstage. Giai đoạn A (audit 5.2/5.3) ở `context/2026-12-02_score-semantics-5-2-5-3.md`.
 
 ### Trình tự
-1. `aws sts get-caller-identity`: account 736508008585, `user/idp`; người dùng xác nhận.
+1. `aws sts get-caller-identity`: account <account-id>, `user/idp`; người dùng xác nhận.
 2. `aws-up.sh --dry-run`: preflight pass (6 image, engine `e3d6445`), 01 plan 19 add. Exit 1 ở plan 02 do bug dry-run (state rỗng), đã sửa ở PR #10.
 3. `aws-up.sh --yes` (02:03 UTC):
 

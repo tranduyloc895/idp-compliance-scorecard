@@ -7,7 +7,7 @@ argocd	argocd-server-855489d446-mkwpg	quay.io/argoproj/argocd@sha256:16df57da6f2
 compliance-test	workload-a-poor-857d7669b6-v9gdw	docker.io/library/nginx@sha256:6a3df739b6312289e87d70947d900669c1b3087474ece5814b9c01bbf2e6dde3 
 compliance-test	workload-b-excellent-78f98574d9-kklhf	docker.io/nginxinc/nginx-unprivileged@sha256:e0b90e4ae842abc9b3eecba9344b0f7c11276346e548659a500ecea18771687c 
 compliance-test	workload-c-fair-67b58946f7-b95vc	docker.io/nginxinc/nginx-unprivileged@sha256:f9dc6a4b27715a9cf0cecf0780c8b84df9a6eb31f18a67ba0d63e4f99cc5c8e9 
-compliance	compliance-engine-7ffff6875d-t8jb2	736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/compliance-engine@sha256:db50338bd753c7e2becf0c7acf66356e19cc3ed7f17adf822b8bcf1541660cf1 
+compliance	compliance-engine-7ffff6875d-t8jb2	<account-id>.dkr.ecr.us-east-1.amazonaws.com/retail-store/compliance-engine@sha256:db50338bd753c7e2becf0c7acf66356e19cc3ed7f17adf822b8bcf1541660cf1 
 compliance	compliance-postgres-57b8b77b4c-8zb2n	docker.io/library/postgres@sha256:5660c2cbfea50c7a9127d17dc4e48543eedd3d7a41a595a2dfa572471e37e64c 
 compliance	compliance-redis-77cd58bb99-j745p	docker.io/library/redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe 
 compliance	compliance-scan-29936310-zdmls	docker.io/curlimages/curl@sha256:08e466006f0860e54fc299378de998935333e0e130a15f6f98482e9f8dab3058 
@@ -41,13 +41,13 @@ monitoring	loki-gateway-794c4fdccc-hbp28	docker.io/nginxinc/nginx-unprivileged@s
 monitoring	prometheus-kps-kube-prometheus-stack-prometheus-0	quay.io/prometheus-operator/prometheus-config-reloader@sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304 quay.io/prometheus/prometheus@sha256:9764044e09eb2c9e1abdb12d0f0188d4efb7384b0262d3c080f0fc59045c89ba 
 monitoring	promtail-4xffg	docker.io/grafana/promtail@sha256:65bfae480b572854180c78f7dc567a4ad2ba548b0c410e696baa1e0fa6381299 
 monitoring	promtail-6n7x6	docker.io/grafana/promtail@sha256:65bfae480b572854180c78f7dc567a4ad2ba548b0c410e696baa1e0fa6381299 
-retail-store	cart-6f6489864d-5f8p7	736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/cart@sha256:681e80d66ab2baf6922e5b1064fc3697b673555ebc1ae0df968d27c36c86ba7d 
+retail-store	cart-6f6489864d-5f8p7	<account-id>.dkr.ecr.us-east-1.amazonaws.com/retail-store/cart@sha256:681e80d66ab2baf6922e5b1064fc3697b673555ebc1ae0df968d27c36c86ba7d 
 retail-store	cart-dynamodb-695c89775f-b4pd6	docker.io/amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86 
-retail-store	catalog-7bd7b66446-5fwzc	736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/catalog@sha256:ba97453dffec749f4224d13b65d4eab2ba301f6b735b6cbb19aa0bb5b88b2904 
+retail-store	catalog-7bd7b66446-5fwzc	<account-id>.dkr.ecr.us-east-1.amazonaws.com/retail-store/catalog@sha256:ba97453dffec749f4224d13b65d4eab2ba301f6b735b6cbb19aa0bb5b88b2904 
 retail-store	catalog-mysql-5477fbbc5f-4kvdg	docker.io/library/mariadb@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088 
-retail-store	checkout-58d8fdc877-zzdvh	736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/checkout@sha256:d8fbb00da400530d09deca95bb7dab70914794d48e85aa355e1d71fbd013664e 
+retail-store	checkout-58d8fdc877-zzdvh	<account-id>.dkr.ecr.us-east-1.amazonaws.com/retail-store/checkout@sha256:d8fbb00da400530d09deca95bb7dab70914794d48e85aa355e1d71fbd013664e 
 retail-store	checkout-redis-655f4db7c4-ld8tn	docker.io/library/redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738 
-retail-store	orders-59dbfbddcb-srwxm	736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/orders@sha256:0e79dd7de7b162ca5417c4c5f48d53a800fcf0e4a061a0d921190bccb6ad3c7b 
+retail-store	orders-59dbfbddcb-srwxm	<account-id>.dkr.ecr.us-east-1.amazonaws.com/retail-store/orders@sha256:0e79dd7de7b162ca5417c4c5f48d53a800fcf0e4a061a0d921190bccb6ad3c7b 
 retail-store	orders-postgres-d6f56d47d-v5bhj	docker.io/library/postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a 
-retail-store	ui-5d8c67c4bb-z7bbf	736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/ui@sha256:f31e127074a2c152689015703ff2a0d6ffa3157d13ee97ffd2dfd87f837b4c7c 
+retail-store	ui-5d8c67c4bb-z7bbf	<account-id>.dkr.ecr.us-east-1.amazonaws.com/retail-store/ui@sha256:f31e127074a2c152689015703ff2a0d6ffa3157d13ee97ffd2dfd87f837b4c7c 
 trivy-system	trivy-operator-6dbb45bb8b-cf8zd	mirror.gcr.io/aquasec/trivy-operator@sha256:05191a514247ae644dd5cc71306a94f44faff0a6a3fa817235911b911ecebcb9 

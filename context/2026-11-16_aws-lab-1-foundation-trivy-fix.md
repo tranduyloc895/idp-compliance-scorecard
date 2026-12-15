@@ -5,7 +5,7 @@
 **Loại:** fix
 
 ## Mô tả
-- Lớp nền đã tạo trên account 736508008585 (us-east-1) bằng `aws-foundation-up.sh --yes` (WSL, `AWS_PROFILE=idp`), 174s: 00-bootstrap 5 add, 03-ecr 12 add, 04-oidc 3 add, SSM 5 SecureString. Output trong `context/2026-11-15_testable-rebuild-progress.md`.
+- Lớp nền đã tạo trên account <account-id> (us-east-1) bằng `aws-foundation-up.sh --yes` (WSL, `AWS_PROFILE=idp`), 174s: 00-bootstrap 5 add, 03-ecr 12 add, 04-oidc 3 add, SSM 5 SecureString. Output trong `context/2026-11-15_testable-rebuild-progress.md`.
 - CI trên `main` sau khi merge PR #1: 6 workflow build fail ở *Set up job* vì `aquasecurity/trivy-action@0.28.0` không resolve được (tag không có tiền tố `v` đã bị xoá; tag được tạo lại ngày 2026-03-20). Đây không phải lỗi thiếu `AWS_ROLE_ARN` như dự đoán. Sửa: pin theo SHA `ed142fd0673e97e23eac54620cfb913e5ce36c25` (v0.36.0, commit verified, nằm trên master). Đã đối chiếu các input đang dùng (`image-ref`, `format`, `severity`, `exit-code`, `ignore-unfixed`, `vuln-type`, `output`, `skip-setup-trivy`) có trong `action.yaml` v0.36.0. Mọi `uses:` khác trong `.github/workflows` đều resolve được (kiểm bằng `gh api .../git/ref/tags/<ver>`).
 - `terraform-validate.sh` fail ở 03-ecr/04-oidc sau khi apply thật (`.terraform/` đã init backend S3 nên `init -backend=false` vẫn đòi credential). Sửa: `TF_DATA_DIR` riêng trong `/tmp/tf-validate/<module>`.
 - Commit `wsl-tools.sh` (e886670) push sau khi PR #1 merge nên không vào main → cherry-pick sang `fix/aws-lab-1`. Tên profile AWS đổi từ `idp-lab` thành `idp` trong prompt và progress file.

@@ -57,7 +57,7 @@
 
 ### Giai đoạn 3
 - [x] `aws-foundation-up.sh`, `aws-up.sh`, `aws-down.sh`, `smoke.sh` (có `--dry-run`) — bash -n + dry-run không credential (máy); chưa chạy với AWS
-- [x] Tool trong WSL (2026-11-16, `scripts/wsl-tools.sh`): terraform 1.11.4, tflint 0.53.0, kubectl v1.35.0 (sha256 OK), aws-cli 2.22.0 ở `~/tools/bin`; PATH thêm vào `~/.bashrc`. AWS profile `idp` (us-east-1) do người dùng cấu hình trong WSL; STS 2026-11-16: account 736508008585, `arn:aws:iam::736508008585:user/idp`.
+- [x] Tool trong WSL (2026-11-16, `scripts/wsl-tools.sh`): terraform 1.11.4, tflint 0.53.0, kubectl v1.35.0 (sha256 OK), aws-cli 2.22.0 ở `~/tools/bin`; PATH thêm vào `~/.bashrc`. AWS profile `idp` (us-east-1) do người dùng cấu hình trong WSL; STS 2026-11-16: account <account-id>, `arn:aws:iam::<account-id>:user/idp`.
 - [x] Lớp nền trên AWS (2026-11-16, `aws-foundation-up.sh`, 174s) — kiểm bằng `aws iam get-role`, `ecr describe-repositories`, `s3 ls`, `ssm get-parameters-by-path`
 - [~] Chạy thật trên EKS (2026-11-16, lần 1): hạ tầng dựng/huỷ OK (up ~21 phút tới secret, down 32 phút); Argo CD chưa all Healthy, chưa chạy smoke — xem `context/2026-11-16_aws-lab-1-eks-first-run.md`
 - [ ] Smoke pass trên EKS (chờ xác nhận: push branch → CI; merge main; dùng credential AWS)
@@ -117,9 +117,9 @@ Ghi chú: commit `wsl-tools.sh` (e886670) không vào được PR #1 (push sau k
 | 2026-11-16 02:50 | `aws-foundation-up.sh --yes` (người dùng chọn chạy full) | S3 state bucket, 6 ECR repo, GitHub OIDC provider + IAM role CI, 5 SSM SecureString | < $0.01/tháng (S3) + ECR $0.10/GB-tháng khi có image; OIDC/IAM/SSM $0 | **exit 0, 174s**: 00-bootstrap 5 add, 03-ecr 12 add, 04-oidc 3 add; SSM put 5 (generated) |
 
 ## Output lớp nền (2026-11-16, không chứa secret)
-- State bucket: `idp-tfstate-736508008585-us-east-1` (state 03-ecr, 04-oidc trong bucket; state 00-bootstrap **chỉ ở local** `infrastructure/00-bootstrap/terraform.tfstate`, git ignore — mất file thì script tự import lại)
-- ECR registry: `736508008585.dkr.ecr.us-east-1.amazonaws.com` — 6 repo `retail-store/{ui,cart,catalog,orders,checkout,compliance-engine}`, MUTABLE
-- CI role ARN: `arn:aws:iam::736508008585:role/github-actions-idp-compliance-scorecard`; trust: OIDC `token.actions.githubusercontent.com`, aud `sts.amazonaws.com`, sub `repo:tranduyloc895/idp-compliance-scorecard:*` (mọi branch/PR của repo)
+- State bucket: `idp-tfstate-<account-id>-us-east-1` (state 03-ecr, 04-oidc trong bucket; state 00-bootstrap **chỉ ở local** `infrastructure/00-bootstrap/terraform.tfstate`, git ignore — mất file thì script tự import lại)
+- ECR registry: `<account-id>.dkr.ecr.us-east-1.amazonaws.com` — 6 repo `retail-store/{ui,cart,catalog,orders,checkout,compliance-engine}`, MUTABLE
+- CI role ARN: `arn:aws:iam::<account-id>:role/github-actions-idp-compliance-scorecard`; trust: OIDC `token.actions.githubusercontent.com`, aud `sts.amazonaws.com`, sub `repo:tranduyloc895/idp-compliance-scorecard:*` (mọi branch/PR của repo)
 - SSM `/idp/...`: 5 SecureString tự sinh (postgres-password, catalog-db-password, catalog-db-root-password, orders-db-password, grafana-admin-password); chưa có gemini-api-key, telegram-bot-token
 
 ## Bước tiếp theo (cập nhật 2026-11-16)
@@ -160,7 +160,7 @@ Ghi chú: commit `wsl-tools.sh` (e886670) không vào được PR #1 (push sau k
 - PR #3 merge `f474fb2` (validate xanh trước khi merge). Tự kích hoạt 6 `CI — *`.
 - Build → Trivy → push: **6/6 pass** (Retail Store report-only, compliance-engine pass gate).
 - Update GitOps: chỉ ui push được; 5 job còn lại bị `remote: Permission to ... denied to github-actions[bot]` (403) ở **cả lần push đầu**, kể cả compliance-engine (03:41:52, trước khi ui push lúc 03:42:07, push fast-forward). Quyền token giống hệt nhau (Contents: write). Không xác định được nguyên nhân từ log; `gh run rerun --failed` lần lượt từng job → cả 5 push thành công (retry/rebase hoạt động). Coi là lỗi tạm thời phía GitHub; theo dõi nếu lặp lại (giải pháp dự phòng: `GITOPS_TOKEN` là PAT fine-grained, hoặc gộp commit tag vào một job).
-- main hiện tại: `5fa651c`. `image-registry.yaml` = `736508008585.dkr.ecr.us-east-1.amazonaws.com`; tag cả 6 service = `f474fb2`.
+- main hiện tại: `5fa651c`. `image-registry.yaml` = `<account-id>.dkr.ecr.us-east-1.amazonaws.com`; tag cả 6 service = `f474fb2`.
 - ECR (tag `f474fb2`): ui 168 MB, cart 235 MB, catalog 67 MB, orders 409 MB, checkout 162 MB, compliance-engine 98 MB (+ `f71fced` 98 MB) ≈ 1.2 GB ≈ $0.12/tháng.
 
 ## Bước tiếp theo (cập nhật 2026-11-16 03:52)
@@ -200,7 +200,7 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 ## Nhật ký lệnh AWS (buổi 2026-12-02)
 | Thời điểm (UTC) | Lệnh | Tạo gì | Chi phí ước tính | Kết quả |
 |---|---|---|---|---|
-| 2026-12-02 ~01:57 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account 736508008585, `arn:aws:iam::736508008585:user/idp` — người dùng xác nhận |
+| 2026-12-02 ~01:57 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account <account-id>, `arn:aws:iam::<account-id>:user/idp` — người dùng xác nhận |
 | 2026-12-02 01:58 | `aws-up.sh --dry-run` | không | 0 | exit 1: preflight pass (6 image, engine `e3d6445`); 01-network plan 19 add/0/0; 02-cluster-eks plan lỗi `Unsupported attribute vpc_id` — **bug dry-run**: state 01 rỗng (sau aws-down) vẫn tồn tại trong S3, `state_exists` chỉ kiểm object → cố plan 02. Không ảnh hưởng chạy thật (01 apply trước). Sửa ở giai đoạn C. Evidence `docs/evidence/aws/20261202T015843Z-up/` |
 | **2026-12-02 02:03** | **`aws-up.sh --yes`** (người dùng đồng ý; chạy nền trong WSL) | VPC + NAT/EIP, EKS 1.35 + 2× t3.large, KMS, CloudWatch Logs, Argo CD + root app; sau sync: internal CLB + ~111 GB EBS | **≈ $0.35/giờ** tới khi `aws-down.sh` | exit 1 lúc 03:05 (timeout chờ Argo CD): network 19 add (~3m), EKS 46 add (~17m), secret 5, 22 app — 21 Synced/Healthy, `platform-kyverno` OutOfSync/Healthy. Evidence `20261202T020328Z-up/` |
 | 2026-12-02 02:36–03:19 | PR #8 (`d3be6dc`), PR #9 (`1a84592`) — người dùng đồng ý merge | không (GitOps) | 0 | `root` hết OutOfSync (finalizer); Kyverno CRD có label thật nhưng app vẫn OutOfSync |
@@ -243,7 +243,7 @@ Buổi sau bắt đầu bằng prompt `docs/plans/aws-session-2-prompt.md` (mụ
 ## Nhật ký lệnh AWS (buổi 2026-12-04)
 | Thời điểm (UTC) | Lệnh | Tạo gì | Chi phí ước tính | Kết quả |
 |---|---|---|---|---|
-| 2026-12-04 04:45 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account 736508008585, `arn:aws:iam::736508008585:user/idp`. Người dùng xác nhận |
+| 2026-12-04 04:45 | `aws sts get-caller-identity` (WSL, AWS_PROFILE=idp) | không | 0 | account <account-id>, `arn:aws:iam::<account-id>:user/idp`. Người dùng xác nhận |
 | 2026-12-04 04:46 | `aws-up.sh --dry-run` (main `ea94044`) | không | 0 | **exit 0**. Preflight pass (47s; 5 service `f474fb2`, engine `e3d6445` có trong ECR). 01-network plan 19 add/0/0. Bỏ qua 02 kèm cảnh báo (state 01 rỗng), đúng như PR #10. Evidence `docs/evidence/aws/20261204T044632Z-up/` |
 | **2026-12-04 ~04:55** | **`aws-up.sh --yes`** (người dùng đồng ý; chạy nền trong WSL; main `40b6819`, có PR #11) | VPC + NAT/EIP, EKS 1.35 + 2× t3.large, KMS, CloudWatch Logs, Argo CD + root app; sau sync: internal CLB + ~111 GB EBS | **≈ $0.35/giờ** tới khi `aws-down.sh` | **exit 0 lúc 05:39:45** (04:49:58 → 05:39:45, 49,8 phút gồm cả smoke).<br>Các bước: preflight 27s; network 19 add (579s); EKS 46 add (tới 1566s); secret 5 (tới 1619s); **22/22 app Synced/Healthy lúc 05:24:35** (tới 2075s, Kyverno Synced từ 05:21:36); SSM URL internal CLB; report đủ sau 858s tính từ đầu smoke (trivy xếp hàng); `smoke.sh` **PASS 15/15**.<br>Evidence `20261204T045000Z-up/` |
 | 2026-12-04 05:39 | (trong aws-up) `smoke.sh`: **scan 2 = scan "trước"** | kube-bench job | 0 | scan 2 `valid=true`, 05:39:02. A=8.72 / C=34.49 / B=69.23, hạ tầng 28.75. A có Kyverno 9, Trivy 1 (lab 2: 3 CVE; `nginx:latest` đã đổi digest → SC 28.33). |

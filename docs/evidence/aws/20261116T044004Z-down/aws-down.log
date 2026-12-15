@@ -1,5 +1,5 @@
 no aws-up process
-[04:40:04] account=736508008585 region=us-east-1 state_bucket=idp-tfstate-736508008585-us-east-1
+[04:40:04] account=<account-id> region=us-east-1 state_bucket=idp-tfstate-<account-id>-us-east-1
 [04:40:04] evidence: /mnt/c/workspace/it/project/idp-compliance-scorecard/docs/evidence/aws/20261116T044004Z-down
 [04:40:04] === aws-down (dry-run=0) ===
 [04:40:14] vpc_id=vpc-021161aa6d1618d82
@@ -143,20 +143,20 @@ module.cluster_autoscaler_irsa.data.aws_iam_policy_document.cluster_autoscaler[0
 module.cluster_autoscaler_irsa.data.aws_iam_policy_document.cluster_autoscaler[0]: Read complete after 0s [id=2797119702]
 module.eks.aws_iam_role.this[0]: Refreshing state... [id=ecommerce-cluster-cluster-20261116040415210800000004]
 module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role.this[0]: Refreshing state... [id=main_nodes-eks-node-group-20261116040415211800000005]
-module.eks.module.eks_managed_node_group["main_nodes"].data.aws_caller_identity.current: Read complete after 0s [id=736508008585]
+module.eks.module.eks_managed_node_group["main_nodes"].data.aws_caller_identity.current: Read complete after 0s [id=<account-id>]
 module.ebs_csi_irsa.data.aws_iam_policy_document.ebs_csi[0]: Reading...
 module.ebs_csi_irsa.data.aws_iam_policy_document.ebs_csi[0]: Read complete after 0s [id=4189668531]
-module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0]: Refreshing state... [id=arn:aws:iam::736508008585:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002]
-module.ebs_csi_irsa.data.aws_caller_identity.current: Read complete after 0s [id=736508008585]
+module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0]: Refreshing state... [id=arn:aws:iam::<account-id>:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002]
+module.ebs_csi_irsa.data.aws_caller_identity.current: Read complete after 0s [id=<account-id>]
 module.eks.data.aws_iam_policy_document.custom[0]: Reading...
 module.eks.data.aws_iam_policy_document.custom[0]: Read complete after 0s [id=513122117]
-module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0]: Refreshing state... [id=arn:aws:iam::736508008585:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006]
-data.aws_caller_identity.current: Read complete after 1s [id=736508008585]
-module.eks.aws_iam_policy.custom[0]: Refreshing state... [id=arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-20261116040415210200000001]
-module.cluster_autoscaler_irsa.data.aws_caller_identity.current: Read complete after 1s [id=736508008585]
-module.eks.data.aws_caller_identity.current[0]: Read complete after 1s [id=736508008585]
+module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0]: Refreshing state... [id=arn:aws:iam::<account-id>:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006]
+data.aws_caller_identity.current: Read complete after 1s [id=<account-id>]
+module.eks.aws_iam_policy.custom[0]: Refreshing state... [id=arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-20261116040415210200000001]
+module.cluster_autoscaler_irsa.data.aws_caller_identity.current: Read complete after 1s [id=<account-id>]
+module.eks.data.aws_caller_identity.current[0]: Read complete after 1s [id=<account-id>]
 module.eks.data.aws_iam_session_context.current[0]: Reading...
-module.eks.data.aws_iam_session_context.current[0]: Read complete after 0s [id=arn:aws:iam::736508008585:user/idp]
+module.eks.data.aws_iam_session_context.current[0]: Read complete after 0s [id=arn:aws:iam::<account-id>:user/idp]
 aws_kms_alias.eks: Refreshing state... [id=alias/ecommerce-cluster-eks-secrets]
 module.eks.module.kms.data.aws_partition.current[0]: Reading...
 module.eks.module.kms.data.aws_caller_identity.current[0]: Reading...
@@ -167,7 +167,7 @@ module.eks.aws_iam_role_policy_attachment.custom[0]: Refreshing state... [id=eco
 module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"]: Refreshing state... [id=main_nodes-eks-node-group-20261116040415211800000005-20261116040418665000000008]
 module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role_policy_attachment.this["AmazonEKS_CNI_Policy"]: Refreshing state... [id=main_nodes-eks-node-group-20261116040415211800000005-2026111604041874690000000c]
 module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Refreshing state... [id=main_nodes-eks-node-group-20261116040415211800000005-20261116040418688800000009]
-module.eks.module.kms.data.aws_caller_identity.current[0]: Read complete after 0s [id=736508008585]
+module.eks.module.kms.data.aws_caller_identity.current[0]: Read complete after 0s [id=<account-id>]
 module.eks.module.kms.data.aws_iam_policy_document.this[0]: Reading...
 module.eks.module.kms.data.aws_iam_policy_document.this[0]: Read complete after 0s [id=2503043926]
 module.eks.module.kms.aws_kms_key.this[0]: Refreshing state... [id=210f3c1c-39b3-41d8-a750-5c8fb531d276]
@@ -175,7 +175,7 @@ data.terraform_remote_state.network: Read complete after 5s
 module.eks.aws_security_group.node[0]: Refreshing state... [id=sg-0e93e57dc2ec4f7f1]
 module.eks.aws_security_group.cluster[0]: Refreshing state... [id=sg-077cabc9092f591e0]
 module.eks.module.kms.aws_kms_alias.this["cluster"]: Refreshing state... [id=alias/eks/ecommerce-cluster]
-module.eks.aws_iam_policy.cluster_encryption[0]: Refreshing state... [id=arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e]
+module.eks.aws_iam_policy.cluster_encryption[0]: Refreshing state... [id=arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e]
 module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Refreshing state... [id=ecommerce-cluster-cluster-20261116040415210800000004-2026111604045198370000000f]
 module.eks.aws_security_group_rule.cluster["ingress_nodes_443"]: Refreshing state... [id=sgrule-1111666134]
 module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Refreshing state... [id=sgrule-4191808355]
@@ -189,16 +189,16 @@ module.eks.aws_security_group_rule.node["egress_all"]: Refreshing state... [id=s
 module.eks.aws_security_group_rule.node["ingress_cluster_443"]: Refreshing state... [id=sgrule-2058012360]
 module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"]: Refreshing state... [id=sgrule-4085642085]
 module.eks.aws_eks_cluster.this[0]: Refreshing state... [id=ecommerce-cluster]
-module.eks.aws_eks_access_entry.this["cluster_creator"]: Refreshing state... [id=ecommerce-cluster:arn:aws:iam::736508008585:user/idp]
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Refreshing state... [id=ecommerce-cluster:arn:aws:iam::<account-id>:user/idp]
 module.eks.data.tls_certificate.this[0]: Reading...
 module.eks.time_sleep.this[0]: Refreshing state... [id=2026-11-16T04:15:44Z]
 module.eks.module.eks_managed_node_group["main_nodes"].module.user_data.null_resource.validate_cluster_service_cidr: Refreshing state... [id=2171524856263970653]
 module.eks.module.eks_managed_node_group["main_nodes"].aws_eks_node_group.this[0]: Refreshing state... [id=ecommerce-cluster:main_nodes-20261116041547545300000012]
-module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Refreshing state... [id=ecommerce-cluster#arn:aws:iam::736508008585:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Refreshing state... [id=ecommerce-cluster#arn:aws:iam::<account-id>:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
 data.aws_eks_cluster_auth.cluster: Reading...
 data.aws_eks_cluster_auth.cluster: Read complete after 0s [id=ecommerce-cluster]
 module.eks.data.tls_certificate.this[0]: Read complete after 2s [id=b1b539daa206035ae3c3e28288b0681fa1b462f3]
-module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Refreshing state... [id=arn:aws:iam::736508008585:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB]
+module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Refreshing state... [id=arn:aws:iam::<account-id>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB]
 module.ebs_csi_irsa.data.aws_iam_policy_document.this[0]: Reading...
 module.cluster_autoscaler_irsa.data.aws_iam_policy_document.this[0]: Reading...
 module.ebs_csi_irsa.data.aws_iam_policy_document.this[0]: Read complete after 0s [id=2032299344]
@@ -222,17 +222,17 @@ Terraform will perform the following actions:
 
   # aws_kms_alias.eks will be destroyed
   - resource "aws_kms_alias" "eks" {
-      - arn            = "arn:aws:kms:us-east-1:736508008585:alias/ecommerce-cluster-eks-secrets" -> null
+      - arn            = "arn:aws:kms:us-east-1:<account-id>:alias/ecommerce-cluster-eks-secrets" -> null
       - id             = "alias/ecommerce-cluster-eks-secrets" -> null
       - name           = "alias/ecommerce-cluster-eks-secrets" -> null
-      - target_key_arn = "arn:aws:kms:us-east-1:736508008585:key/612c045e-46ae-4996-b681-f53fe0a4ec8f" -> null
+      - target_key_arn = "arn:aws:kms:us-east-1:<account-id>:key/612c045e-46ae-4996-b681-f53fe0a4ec8f" -> null
       - target_key_id  = "612c045e-46ae-4996-b681-f53fe0a4ec8f" -> null
         # (1 unchanged attribute hidden)
     }
 
   # aws_kms_key.eks will be destroyed
   - resource "aws_kms_key" "eks" {
-      - arn                                = "arn:aws:kms:us-east-1:736508008585:key/612c045e-46ae-4996-b681-f53fe0a4ec8f" -> null
+      - arn                                = "arn:aws:kms:us-east-1:<account-id>:key/612c045e-46ae-4996-b681-f53fe0a4ec8f" -> null
       - bypass_policy_lockout_safety_check = false -> null
       - customer_master_key_spec           = "SYMMETRIC_DEFAULT" -> null
       - deletion_window_in_days            = 7 -> null
@@ -251,7 +251,7 @@ Terraform will perform the following actions:
                       - Action    = "kms:*"
                       - Effect    = "Allow"
                       - Principal = {
-                          - AWS = "arn:aws:iam::736508008585:root"
+                          - AWS = "arn:aws:iam::<account-id>:root"
                         }
                       - Resource  = "*"
                       - Sid       = "Enable IAM User Permissions"
@@ -468,7 +468,7 @@ Terraform will perform the following actions:
 
       - metadata {
           - annotations      = {
-              - "eks.amazonaws.com/role-arn" = "arn:aws:iam::736508008585:role/ecommerce-cluster-cluster-autoscaler"
+              - "eks.amazonaws.com/role-arn" = "arn:aws:iam::<account-id>:role/ecommerce-cluster-cluster-autoscaler"
             } -> null
           - generation       = 0 -> null
           - labels           = {
@@ -484,10 +484,10 @@ Terraform will perform the following actions:
 
   # module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0] will be destroyed
   - resource "aws_iam_policy" "cluster_autoscaler" {
-      - arn              = "arn:aws:iam::736508008585:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002" -> null
+      - arn              = "arn:aws:iam::<account-id>:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002" -> null
       - attachment_count = 1 -> null
       - description      = "Cluster autoscaler policy to allow examination and modification of EC2 Auto Scaling Groups" -> null
-      - id               = "arn:aws:iam::736508008585:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002" -> null
+      - id               = "arn:aws:iam::<account-id>:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002" -> null
       - name             = "AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002" -> null
       - name_prefix      = "AmazonEKS_Cluster_Autoscaler_Policy-" -> null
       - path             = "/" -> null
@@ -539,7 +539,7 @@ Terraform will perform the following actions:
 
   # module.cluster_autoscaler_irsa.aws_iam_role.this[0] will be destroyed
   - resource "aws_iam_role" "this" {
-      - arn                   = "arn:aws:iam::736508008585:role/ecommerce-cluster-cluster-autoscaler" -> null
+      - arn                   = "arn:aws:iam::<account-id>:role/ecommerce-cluster-cluster-autoscaler" -> null
       - assume_role_policy    = jsonencode(
             {
               - Statement = [
@@ -553,7 +553,7 @@ Terraform will perform the following actions:
                         }
                       - Effect    = "Allow"
                       - Principal = {
-                          - Federated = "arn:aws:iam::736508008585:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB"
+                          - Federated = "arn:aws:iam::<account-id>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB"
                         }
                     },
                 ]
@@ -564,7 +564,7 @@ Terraform will perform the following actions:
       - force_detach_policies = true -> null
       - id                    = "ecommerce-cluster-cluster-autoscaler" -> null
       - managed_policy_arns   = [
-          - "arn:aws:iam::736508008585:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002",
+          - "arn:aws:iam::<account-id>:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002",
         ] -> null
       - max_session_duration  = 3600 -> null
       - name                  = "ecommerce-cluster-cluster-autoscaler" -> null
@@ -583,16 +583,16 @@ Terraform will perform the following actions:
   # module.cluster_autoscaler_irsa.aws_iam_role_policy_attachment.cluster_autoscaler[0] will be destroyed
   - resource "aws_iam_role_policy_attachment" "cluster_autoscaler" {
       - id         = "ecommerce-cluster-cluster-autoscaler-20261116041521667700000011" -> null
-      - policy_arn = "arn:aws:iam::736508008585:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002" -> null
+      - policy_arn = "arn:aws:iam::<account-id>:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002" -> null
       - role       = "ecommerce-cluster-cluster-autoscaler" -> null
     }
 
   # module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0] will be destroyed
   - resource "aws_iam_policy" "ebs_csi" {
-      - arn              = "arn:aws:iam::736508008585:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006" -> null
+      - arn              = "arn:aws:iam::<account-id>:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006" -> null
       - attachment_count = 1 -> null
       - description      = "Provides permissions to manage EBS volumes via the container storage interface driver" -> null
-      - id               = "arn:aws:iam::736508008585:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006" -> null
+      - id               = "arn:aws:iam::<account-id>:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006" -> null
       - name             = "AmazonEKS_EBS_CSI_Policy-20261116040415211800000006" -> null
       - name_prefix      = "AmazonEKS_EBS_CSI_Policy-" -> null
       - path             = "/" -> null
@@ -768,7 +768,7 @@ Terraform will perform the following actions:
 
   # module.ebs_csi_irsa.aws_iam_role.this[0] will be destroyed
   - resource "aws_iam_role" "this" {
-      - arn                   = "arn:aws:iam::736508008585:role/ecommerce-cluster-ebs-csi-driver" -> null
+      - arn                   = "arn:aws:iam::<account-id>:role/ecommerce-cluster-ebs-csi-driver" -> null
       - assume_role_policy    = jsonencode(
             {
               - Statement = [
@@ -782,7 +782,7 @@ Terraform will perform the following actions:
                         }
                       - Effect    = "Allow"
                       - Principal = {
-                          - Federated = "arn:aws:iam::736508008585:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB"
+                          - Federated = "arn:aws:iam::<account-id>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB"
                         }
                     },
                 ]
@@ -793,7 +793,7 @@ Terraform will perform the following actions:
       - force_detach_policies = true -> null
       - id                    = "ecommerce-cluster-ebs-csi-driver" -> null
       - managed_policy_arns   = [
-          - "arn:aws:iam::736508008585:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006",
+          - "arn:aws:iam::<account-id>:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006",
         ] -> null
       - max_session_duration  = 3600 -> null
       - name                  = "ecommerce-cluster-ebs-csi-driver" -> null
@@ -812,13 +812,13 @@ Terraform will perform the following actions:
   # module.ebs_csi_irsa.aws_iam_role_policy_attachment.ebs_csi[0] will be destroyed
   - resource "aws_iam_role_policy_attachment" "ebs_csi" {
       - id         = "ecommerce-cluster-ebs-csi-driver-20261116041521486300000010" -> null
-      - policy_arn = "arn:aws:iam::736508008585:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006" -> null
+      - policy_arn = "arn:aws:iam::<account-id>:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006" -> null
       - role       = "ecommerce-cluster-ebs-csi-driver" -> null
     }
 
   # module.eks.aws_cloudwatch_log_group.this[0] will be destroyed
   - resource "aws_cloudwatch_log_group" "this" {
-      - arn               = "arn:aws:logs:us-east-1:736508008585:log-group:/aws/eks/ecommerce-cluster/cluster" -> null
+      - arn               = "arn:aws:logs:us-east-1:<account-id>:log-group:/aws/eks/ecommerce-cluster/cluster" -> null
       - id                = "/aws/eks/ecommerce-cluster/cluster" -> null
       - log_group_class   = "STANDARD" -> null
       - name              = "/aws/eks/ecommerce-cluster/cluster" -> null
@@ -839,13 +839,13 @@ Terraform will perform the following actions:
 
   # module.eks.aws_eks_access_entry.this["cluster_creator"] will be destroyed
   - resource "aws_eks_access_entry" "this" {
-      - access_entry_arn  = "arn:aws:eks:us-east-1:736508008585:access-entry/ecommerce-cluster/user/736508008585/idp/88d0f148-7d8e-d5a2-17ea-e801ff3e6825" -> null
+      - access_entry_arn  = "arn:aws:eks:us-east-1:<account-id>:access-entry/ecommerce-cluster/user/<account-id>/idp/88d0f148-7d8e-d5a2-17ea-e801ff3e6825" -> null
       - cluster_name      = "ecommerce-cluster" -> null
       - created_at        = "2026-11-16T04:15:14Z" -> null
-      - id                = "ecommerce-cluster:arn:aws:iam::736508008585:user/idp" -> null
+      - id                = "ecommerce-cluster:arn:aws:iam::<account-id>:user/idp" -> null
       - kubernetes_groups = [] -> null
       - modified_at       = "2026-11-16T04:15:14Z" -> null
-      - principal_arn     = "arn:aws:iam::736508008585:user/idp" -> null
+      - principal_arn     = "arn:aws:iam::<account-id>:user/idp" -> null
       - tags              = {} -> null
       - tags_all          = {
           - "Environment" = "Dev"
@@ -854,17 +854,17 @@ Terraform will perform the following actions:
           - "Project"     = "idp-compliance-scorecard"
         } -> null
       - type              = "STANDARD" -> null
-      - user_name         = "arn:aws:iam::736508008585:user/idp" -> null
+      - user_name         = "arn:aws:iam::<account-id>:user/idp" -> null
     }
 
   # module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"] will be destroyed
   - resource "aws_eks_access_policy_association" "this" {
       - associated_at = "2026-11-16 04:15:15.967 +0000 UTC" -> null
       - cluster_name  = "ecommerce-cluster" -> null
-      - id            = "ecommerce-cluster#arn:aws:iam::736508008585:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy" -> null
+      - id            = "ecommerce-cluster#arn:aws:iam::<account-id>:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy" -> null
       - modified_at   = "2026-11-16 04:15:15.967 +0000 UTC" -> null
       - policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy" -> null
-      - principal_arn = "arn:aws:iam::736508008585:user/idp" -> null
+      - principal_arn = "arn:aws:iam::<account-id>:user/idp" -> null
 
       - access_scope {
           - namespaces = [] -> null
@@ -876,7 +876,7 @@ Terraform will perform the following actions:
   - resource "aws_eks_addon" "this" {
       - addon_name                  = "aws-ebs-csi-driver" -> null
       - addon_version               = "v1.68.0-eksbuild.1" -> null
-      - arn                         = "arn:aws:eks:us-east-1:736508008585:addon/ecommerce-cluster/aws-ebs-csi-driver/30d0f149-9b6e-fbad-baaa-0630c4525107" -> null
+      - arn                         = "arn:aws:eks:us-east-1:<account-id>:addon/ecommerce-cluster/aws-ebs-csi-driver/30d0f149-9b6e-fbad-baaa-0630c4525107" -> null
       - cluster_name                = "ecommerce-cluster" -> null
       - created_at                  = "2026-11-16T04:17:41Z" -> null
       - id                          = "ecommerce-cluster:aws-ebs-csi-driver" -> null
@@ -884,7 +884,7 @@ Terraform will perform the following actions:
       - preserve                    = true -> null
       - resolve_conflicts_on_create = "OVERWRITE" -> null
       - resolve_conflicts_on_update = "OVERWRITE" -> null
-      - service_account_role_arn    = "arn:aws:iam::736508008585:role/ecommerce-cluster-ebs-csi-driver" -> null
+      - service_account_role_arn    = "arn:aws:iam::<account-id>:role/ecommerce-cluster-ebs-csi-driver" -> null
       - tags                        = {} -> null
       - tags_all                    = {
           - "Environment" = "Dev"
@@ -899,7 +899,7 @@ Terraform will perform the following actions:
 
   # module.eks.aws_eks_cluster.this[0] will be destroyed
   - resource "aws_eks_cluster" "this" {
-      - arn                           = "arn:aws:eks:us-east-1:736508008585:cluster/ecommerce-cluster" -> null
+      - arn                           = "arn:aws:eks:us-east-1:<account-id>:cluster/ecommerce-cluster" -> null
       - bootstrap_self_managed_addons = true -> null
       - certificate_authority         = [
           - {
@@ -925,7 +925,7 @@ Terraform will perform the following actions:
         ] -> null
       - name                          = "ecommerce-cluster" -> null
       - platform_version              = "eks.27" -> null
-      - role_arn                      = "arn:aws:iam::736508008585:role/ecommerce-cluster-cluster-20261116040415210800000004" -> null
+      - role_arn                      = "arn:aws:iam::<account-id>:role/ecommerce-cluster-cluster-20261116040415210800000004" -> null
       - status                        = "ACTIVE" -> null
       - tags                          = {
           - "terraform-aws-modules" = "eks"
@@ -950,7 +950,7 @@ Terraform will perform the following actions:
             ] -> null
 
           - provider {
-              - key_arn = "arn:aws:kms:us-east-1:736508008585:key/210f3c1c-39b3-41d8-a750-5c8fb531d276" -> null
+              - key_arn = "arn:aws:kms:us-east-1:<account-id>:key/210f3c1c-39b3-41d8-a750-5c8fb531d276" -> null
             }
         }
 
@@ -990,11 +990,11 @@ Terraform will perform the following actions:
 
   # module.eks.aws_iam_openid_connect_provider.oidc_provider[0] will be destroyed
   - resource "aws_iam_openid_connect_provider" "oidc_provider" {
-      - arn             = "arn:aws:iam::736508008585:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB" -> null
+      - arn             = "arn:aws:iam::<account-id>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB" -> null
       - client_id_list  = [
           - "sts.amazonaws.com",
         ] -> null
-      - id              = "arn:aws:iam::736508008585:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB" -> null
+      - id              = "arn:aws:iam::<account-id>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB" -> null
       - tags            = {
           - "Name" = "ecommerce-cluster-eks-irsa"
         } -> null
@@ -1013,10 +1013,10 @@ Terraform will perform the following actions:
 
   # module.eks.aws_iam_policy.cluster_encryption[0] will be destroyed
   - resource "aws_iam_policy" "cluster_encryption" {
-      - arn              = "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e" -> null
+      - arn              = "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e" -> null
       - attachment_count = 1 -> null
       - description      = "Cluster encryption policy to allow cluster role to utilize CMK provided" -> null
-      - id               = "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e" -> null
+      - id               = "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e" -> null
       - name             = "ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e" -> null
       - name_prefix      = "ecommerce-cluster-cluster-ClusterEncryption" -> null
       - path             = "/" -> null
@@ -1031,7 +1031,7 @@ Terraform will perform the following actions:
                           - "kms:DescribeKey",
                         ]
                       - Effect   = "Allow"
-                      - Resource = "arn:aws:kms:us-east-1:736508008585:key/210f3c1c-39b3-41d8-a750-5c8fb531d276"
+                      - Resource = "arn:aws:kms:us-east-1:<account-id>:key/210f3c1c-39b3-41d8-a750-5c8fb531d276"
                     },
                 ]
               - Version   = "2012-10-17"
@@ -1049,9 +1049,9 @@ Terraform will perform the following actions:
 
   # module.eks.aws_iam_policy.custom[0] will be destroyed
   - resource "aws_iam_policy" "custom" {
-      - arn              = "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-20261116040415210200000001" -> null
+      - arn              = "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-20261116040415210200000001" -> null
       - attachment_count = 1 -> null
-      - id               = "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-20261116040415210200000001" -> null
+      - id               = "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-20261116040415210200000001" -> null
       - name             = "ecommerce-cluster-cluster-20261116040415210200000001" -> null
       - name_prefix      = "ecommerce-cluster-cluster-" -> null
       - path             = "/" -> null
@@ -1162,7 +1162,7 @@ Terraform will perform the following actions:
 
   # module.eks.aws_iam_role.this[0] will be destroyed
   - resource "aws_iam_role" "this" {
-      - arn                   = "arn:aws:iam::736508008585:role/ecommerce-cluster-cluster-20261116040415210800000004" -> null
+      - arn                   = "arn:aws:iam::<account-id>:role/ecommerce-cluster-cluster-20261116040415210800000004" -> null
       - assume_role_policy    = jsonencode(
             {
               - Statement = [
@@ -1185,8 +1185,8 @@ Terraform will perform the following actions:
       - force_detach_policies = true -> null
       - id                    = "ecommerce-cluster-cluster-20261116040415210800000004" -> null
       - managed_policy_arns   = [
-          - "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-20261116040415210200000001",
-          - "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e",
+          - "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-20261116040415210200000001",
+          - "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e",
           - "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
           - "arn:aws:iam::aws:policy/AmazonEKSVPCResourceController",
         ] -> null
@@ -1208,14 +1208,14 @@ Terraform will perform the following actions:
   # module.eks.aws_iam_role_policy_attachment.cluster_encryption[0] will be destroyed
   - resource "aws_iam_role_policy_attachment" "cluster_encryption" {
       - id         = "ecommerce-cluster-cluster-20261116040415210800000004-2026111604045198370000000f" -> null
-      - policy_arn = "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e" -> null
+      - policy_arn = "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e" -> null
       - role       = "ecommerce-cluster-cluster-20261116040415210800000004" -> null
     }
 
   # module.eks.aws_iam_role_policy_attachment.custom[0] will be destroyed
   - resource "aws_iam_role_policy_attachment" "custom" {
       - id         = "ecommerce-cluster-cluster-20261116040415210800000004-2026111604041870770000000a" -> null
-      - policy_arn = "arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-20261116040415210200000001" -> null
+      - policy_arn = "arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-20261116040415210200000001" -> null
       - role       = "ecommerce-cluster-cluster-20261116040415210800000004" -> null
     }
 
@@ -1235,7 +1235,7 @@ Terraform will perform the following actions:
 
   # module.eks.aws_security_group.cluster[0] will be destroyed
   - resource "aws_security_group" "cluster" {
-      - arn                    = "arn:aws:ec2:us-east-1:736508008585:security-group/sg-077cabc9092f591e0" -> null
+      - arn                    = "arn:aws:ec2:us-east-1:<account-id>:security-group/sg-077cabc9092f591e0" -> null
       - description            = "EKS cluster security group" -> null
       - egress                 = [] -> null
       - id                     = "sg-077cabc9092f591e0" -> null
@@ -1256,7 +1256,7 @@ Terraform will perform the following actions:
         ] -> null
       - name                   = "ecommerce-cluster-cluster-20261116040415212300000007" -> null
       - name_prefix            = "ecommerce-cluster-cluster-" -> null
-      - owner_id               = "736508008585" -> null
+      - owner_id               = "<account-id>" -> null
       - revoke_rules_on_delete = false -> null
       - tags                   = {
           - "Name" = "ecommerce-cluster-cluster"
@@ -1273,7 +1273,7 @@ Terraform will perform the following actions:
 
   # module.eks.aws_security_group.node[0] will be destroyed
   - resource "aws_security_group" "node" {
-      - arn                    = "arn:aws:ec2:us-east-1:736508008585:security-group/sg-0e93e57dc2ec4f7f1" -> null
+      - arn                    = "arn:aws:ec2:us-east-1:<account-id>:security-group/sg-0e93e57dc2ec4f7f1" -> null
       - description            = "EKS node shared security group" -> null
       - egress                 = [
           - {
@@ -1406,7 +1406,7 @@ Terraform will perform the following actions:
         ] -> null
       - name                   = "ecommerce-cluster-node-20261116040415210200000003" -> null
       - name_prefix            = "ecommerce-cluster-node-" -> null
-      - owner_id               = "736508008585" -> null
+      - owner_id               = "<account-id>" -> null
       - revoke_rules_on_delete = false -> null
       - tags                   = {
           - "Name"                                    = "ecommerce-cluster-node"
@@ -1602,7 +1602,7 @@ Terraform will perform the following actions:
   # module.eks.module.eks_managed_node_group["main_nodes"].aws_eks_node_group.this[0] will be destroyed
   - resource "aws_eks_node_group" "this" {
       - ami_type               = "AL2023_x86_64_STANDARD" -> null
-      - arn                    = "arn:aws:eks:us-east-1:736508008585:nodegroup/ecommerce-cluster/main_nodes-20261116041547545300000012/cad0f148-bda7-fcba-462d-737b5783b2ec" -> null
+      - arn                    = "arn:aws:eks:us-east-1:<account-id>:nodegroup/ecommerce-cluster/main_nodes-20261116041547545300000012/cad0f148-bda7-fcba-462d-737b5783b2ec" -> null
       - capacity_type          = "ON_DEMAND" -> null
       - cluster_name           = "ecommerce-cluster" -> null
       - disk_size              = 30 -> null
@@ -1613,7 +1613,7 @@ Terraform will perform the following actions:
       - labels                 = {} -> null
       - node_group_name        = "main_nodes-20261116041547545300000012" -> null
       - node_group_name_prefix = "main_nodes-" -> null
-      - node_role_arn          = "arn:aws:iam::736508008585:role/main_nodes-eks-node-group-20261116040415211800000005" -> null
+      - node_role_arn          = "arn:aws:iam::<account-id>:role/main_nodes-eks-node-group-20261116040415211800000005" -> null
       - release_version        = "1.35.9-20261112" -> null
       - resources              = [
           - {
@@ -1658,7 +1658,7 @@ Terraform will perform the following actions:
 
   # module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role.this[0] will be destroyed
   - resource "aws_iam_role" "this" {
-      - arn                   = "arn:aws:iam::736508008585:role/main_nodes-eks-node-group-20261116040415211800000005" -> null
+      - arn                   = "arn:aws:iam::<account-id>:role/main_nodes-eks-node-group-20261116040415211800000005" -> null
       - assume_role_policy    = jsonencode(
             {
               - Statement = [
@@ -1721,17 +1721,17 @@ Terraform will perform the following actions:
 
   # module.eks.module.kms.aws_kms_alias.this["cluster"] will be destroyed
   - resource "aws_kms_alias" "this" {
-      - arn            = "arn:aws:kms:us-east-1:736508008585:alias/eks/ecommerce-cluster" -> null
+      - arn            = "arn:aws:kms:us-east-1:<account-id>:alias/eks/ecommerce-cluster" -> null
       - id             = "alias/eks/ecommerce-cluster" -> null
       - name           = "alias/eks/ecommerce-cluster" -> null
-      - target_key_arn = "arn:aws:kms:us-east-1:736508008585:key/210f3c1c-39b3-41d8-a750-5c8fb531d276" -> null
+      - target_key_arn = "arn:aws:kms:us-east-1:<account-id>:key/210f3c1c-39b3-41d8-a750-5c8fb531d276" -> null
       - target_key_id  = "210f3c1c-39b3-41d8-a750-5c8fb531d276" -> null
         # (1 unchanged attribute hidden)
     }
 
   # module.eks.module.kms.aws_kms_key.this[0] will be destroyed
   - resource "aws_kms_key" "this" {
-      - arn                                = "arn:aws:kms:us-east-1:736508008585:key/210f3c1c-39b3-41d8-a750-5c8fb531d276" -> null
+      - arn                                = "arn:aws:kms:us-east-1:<account-id>:key/210f3c1c-39b3-41d8-a750-5c8fb531d276" -> null
       - bypass_policy_lockout_safety_check = false -> null
       - customer_master_key_spec           = "SYMMETRIC_DEFAULT" -> null
       - description                        = "ecommerce-cluster cluster encryption key" -> null
@@ -1748,7 +1748,7 @@ Terraform will perform the following actions:
                       - Action    = "kms:*"
                       - Effect    = "Allow"
                       - Principal = {
-                          - AWS = "arn:aws:iam::736508008585:root"
+                          - AWS = "arn:aws:iam::<account-id>:root"
                         }
                       - Resource  = "*"
                       - Sid       = "Default"
@@ -1774,7 +1774,7 @@ Terraform will perform the following actions:
                         ]
                       - Effect    = "Allow"
                       - Principal = {
-                          - AWS = "arn:aws:iam::736508008585:user/idp"
+                          - AWS = "arn:aws:iam::<account-id>:user/idp"
                         }
                       - Resource  = "*"
                       - Sid       = "KeyAdministration"
@@ -1789,7 +1789,7 @@ Terraform will perform the following actions:
                         ]
                       - Effect    = "Allow"
                       - Principal = {
-                          - AWS = "arn:aws:iam::736508008585:role/ecommerce-cluster-cluster-20261116040415210800000004"
+                          - AWS = "arn:aws:iam::<account-id>:role/ecommerce-cluster-cluster-20261116040415210800000004"
                         }
                       - Resource  = "*"
                       - Sid       = "KeyUsage"
@@ -1820,14 +1820,14 @@ Terraform will perform the following actions:
 Plan: 0 to add, 0 to change, 46 to destroy.
 
 Changes to Outputs:
-  - account_id                         = "736508008585" -> null
-  - cluster_autoscaler_iam_role_arn    = "arn:aws:iam::736508008585:role/ecommerce-cluster-cluster-autoscaler" -> null
+  - account_id                         = "<account-id>" -> null
+  - cluster_autoscaler_iam_role_arn    = "arn:aws:iam::<account-id>:role/ecommerce-cluster-cluster-autoscaler" -> null
   - cluster_certificate_authority_data = (sensitive value) -> null
   - cluster_endpoint                   = "https://9177B314289B8E0C0BC3CEF466F44CFB.gr7.us-east-1.eks.amazonaws.com" -> null
   - cluster_name                       = "ecommerce-cluster" -> null
   - cluster_security_group_id          = "sg-077cabc9092f591e0" -> null
-  - ecr_registry                       = "736508008585.dkr.ecr.us-east-1.amazonaws.com" -> null
-  - kms_key_arn                        = "arn:aws:kms:us-east-1:736508008585:key/612c045e-46ae-4996-b681-f53fe0a4ec8f" -> null
+  - ecr_registry                       = "<account-id>.dkr.ecr.us-east-1.amazonaws.com" -> null
+  - kms_key_arn                        = "arn:aws:kms:us-east-1:<account-id>:key/612c045e-46ae-4996-b681-f53fe0a4ec8f" -> null
   - kubeconfig_command                 = "aws eks update-kubeconfig --name ecommerce-cluster --region us-east-1" -> null
   - node_security_group_id             = "sg-0e93e57dc2ec4f7f1" -> null
   - region                             = "us-east-1" -> null
@@ -1839,10 +1839,10 @@ helm_release.argocd_root: Destroying... [id=argocd-root]
 aws_kms_alias.eks: Destruction complete after 2s
 kubernetes_service_account_v1.cluster_autoscaler: Destruction complete after 2s
 module.cluster_autoscaler_irsa.aws_iam_role_policy_attachment.cluster_autoscaler[0]: Destruction complete after 2s
-module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0]: Destroying... [id=arn:aws:iam::736508008585:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002]
+module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0]: Destroying... [id=arn:aws:iam::<account-id>:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002]
 module.cluster_autoscaler_irsa.aws_iam_role.this[0]: Destroying... [id=ecommerce-cluster-cluster-autoscaler]
 module.ebs_csi_irsa.aws_iam_role_policy_attachment.ebs_csi[0]: Destruction complete after 2s
-module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0]: Destroying... [id=arn:aws:iam::736508008585:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006]
+module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0]: Destroying... [id=arn:aws:iam::<account-id>:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006]
 module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0]: Destruction complete after 1s
 module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0]: Destruction complete after 1s
 module.cluster_autoscaler_irsa.aws_iam_role.this[0]: Destruction complete after 2s
@@ -1859,16 +1859,16 @@ module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Destroying... [
 module.eks.aws_iam_role_policy_attachment.custom[0]: Destroying... [id=ecommerce-cluster-cluster-20261116040415210800000004-2026111604041870770000000a]
 module.eks.aws_eks_addon.this["aws-ebs-csi-driver"]: Destroying... [id=ecommerce-cluster:aws-ebs-csi-driver]
 module.eks.module.kms.aws_kms_alias.this["cluster"]: Destroying... [id=alias/eks/ecommerce-cluster]
-module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Destroying... [id=ecommerce-cluster#arn:aws:iam::736508008585:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Destroying... [id=ecommerce-cluster#arn:aws:iam::<account-id>:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
 module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Destruction complete after 0s
-module.eks.aws_iam_policy.cluster_encryption[0]: Destroying... [id=arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e]
+module.eks.aws_iam_policy.cluster_encryption[0]: Destroying... [id=arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e]
 module.eks.aws_iam_role_policy_attachment.custom[0]: Destruction complete after 0s
-module.eks.aws_iam_policy.custom[0]: Destroying... [id=arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-20261116040415210200000001]
+module.eks.aws_iam_policy.custom[0]: Destroying... [id=arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-20261116040415210200000001]
 module.eks.aws_iam_policy.cluster_encryption[0]: Destruction complete after 0s
 module.eks.aws_iam_policy.custom[0]: Destruction complete after 1s
 module.eks.module.kms.aws_kms_alias.this["cluster"]: Destruction complete after 1s
 module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Destruction complete after 2s
-module.eks.aws_eks_access_entry.this["cluster_creator"]: Destroying... [id=ecommerce-cluster:arn:aws:iam::736508008585:user/idp]
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Destroying... [id=ecommerce-cluster:arn:aws:iam::<account-id>:user/idp]
 module.eks.aws_eks_access_entry.this["cluster_creator"]: Destruction complete after 0s
 module.eks.aws_eks_addon.this["aws-ebs-csi-driver"]: Still destroying... [id=ecommerce-cluster:aws-ebs-csi-driver, 10s elapsed]
 module.eks.aws_eks_addon.this["aws-ebs-csi-driver"]: Destruction complete after 10s
@@ -1877,7 +1877,7 @@ module.ebs_csi_irsa.aws_iam_role.this[0]: Destroying... [id=ecommerce-cluster-eb
 module.eks.module.eks_managed_node_group["main_nodes"].aws_eks_node_group.this[0]: Destroying... [id=ecommerce-cluster:main_nodes-20261116041547545300000012]
 module.eks.module.eks_managed_node_group["main_nodes"].module.user_data.null_resource.validate_cluster_service_cidr: Destruction complete after 0s
 module.ebs_csi_irsa.aws_iam_role.this[0]: Destruction complete after 1s
-module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Destroying... [id=arn:aws:iam::736508008585:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB]
+module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Destroying... [id=arn:aws:iam::<account-id>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB]
 module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Destruction complete after 1s
 module.eks.module.eks_managed_node_group["main_nodes"].aws_eks_node_group.this[0]: Still destroying... [id=ecommerce-cluster:main_nodes-20261116041547545300000012, 10s elapsed]
 module.eks.module.eks_managed_node_group["main_nodes"].aws_eks_node_group.this[0]: Still destroying... [id=ecommerce-cluster:main_nodes-20261116041547545300000012, 20s elapsed]
@@ -2035,10 +2035,10 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_default_network_acl.this[0] will be destroyed
   - resource "aws_default_network_acl" "this" {
-      - arn                    = "arn:aws:ec2:us-east-1:736508008585:network-acl/acl-087b3d08cbc03c8e1" -> null
+      - arn                    = "arn:aws:ec2:us-east-1:<account-id>:network-acl/acl-087b3d08cbc03c8e1" -> null
       - default_network_acl_id = "acl-087b3d08cbc03c8e1" -> null
       - id                     = "acl-087b3d08cbc03c8e1" -> null
-      - owner_id               = "736508008585" -> null
+      - owner_id               = "<account-id>" -> null
       - subnet_ids             = [
           - "subnet-01fd0299a24a9c281",
           - "subnet-04db64488eaa901fa",
@@ -2106,10 +2106,10 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_default_route_table.default[0] will be destroyed
   - resource "aws_default_route_table" "default" {
-      - arn                    = "arn:aws:ec2:us-east-1:736508008585:route-table/rtb-066fb7e8e72c8ba83" -> null
+      - arn                    = "arn:aws:ec2:us-east-1:<account-id>:route-table/rtb-066fb7e8e72c8ba83" -> null
       - default_route_table_id = "rtb-066fb7e8e72c8ba83" -> null
       - id                     = "rtb-066fb7e8e72c8ba83" -> null
-      - owner_id               = "736508008585" -> null
+      - owner_id               = "<account-id>" -> null
       - propagating_vgws       = [] -> null
       - route                  = [] -> null
       - tags                   = {
@@ -2132,13 +2132,13 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_default_security_group.this[0] will be destroyed
   - resource "aws_default_security_group" "this" {
-      - arn                    = "arn:aws:ec2:us-east-1:736508008585:security-group/sg-087603b6a307c44ff" -> null
+      - arn                    = "arn:aws:ec2:us-east-1:<account-id>:security-group/sg-087603b6a307c44ff" -> null
       - description            = "default VPC security group" -> null
       - egress                 = [] -> null
       - id                     = "sg-087603b6a307c44ff" -> null
       - ingress                = [] -> null
       - name                   = "default" -> null
-      - owner_id               = "736508008585" -> null
+      - owner_id               = "<account-id>" -> null
       - revoke_rules_on_delete = false -> null
       - tags                   = {
           - "Name" = "ecommerce-vpc-default"
@@ -2157,7 +2157,7 @@ Terraform will perform the following actions:
   # module.vpc.aws_eip.nat[0] will be destroyed
   - resource "aws_eip" "nat" {
       - allocation_id            = "eipalloc-028c7bf0736497937" -> null
-      - arn                      = "arn:aws:ec2:us-east-1:736508008585:elastic-ip/eipalloc-028c7bf0736497937" -> null
+      - arn                      = "arn:aws:ec2:us-east-1:<account-id>:elastic-ip/eipalloc-028c7bf0736497937" -> null
       - association_id           = "eipassoc-0a76053b9350e3d09" -> null
       - domain                   = "vpc" -> null
       - id                       = "eipalloc-028c7bf0736497937" -> null
@@ -2184,9 +2184,9 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_internet_gateway.this[0] will be destroyed
   - resource "aws_internet_gateway" "this" {
-      - arn      = "arn:aws:ec2:us-east-1:736508008585:internet-gateway/igw-0465ab27cf8324c33" -> null
+      - arn      = "arn:aws:ec2:us-east-1:<account-id>:internet-gateway/igw-0465ab27cf8324c33" -> null
       - id       = "igw-0465ab27cf8324c33" -> null
-      - owner_id = "736508008585" -> null
+      - owner_id = "<account-id>" -> null
       - tags     = {
           - "Name" = "ecommerce-vpc"
         } -> null
@@ -2257,9 +2257,9 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_route_table.private[0] will be destroyed
   - resource "aws_route_table" "private" {
-      - arn              = "arn:aws:ec2:us-east-1:736508008585:route-table/rtb-0f44d2cd612eec299" -> null
+      - arn              = "arn:aws:ec2:us-east-1:<account-id>:route-table/rtb-0f44d2cd612eec299" -> null
       - id               = "rtb-0f44d2cd612eec299" -> null
-      - owner_id         = "736508008585" -> null
+      - owner_id         = "<account-id>" -> null
       - propagating_vgws = [] -> null
       - route            = [
           - {
@@ -2283,9 +2283,9 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_route_table.public[0] will be destroyed
   - resource "aws_route_table" "public" {
-      - arn              = "arn:aws:ec2:us-east-1:736508008585:route-table/rtb-0e20925c02822f960" -> null
+      - arn              = "arn:aws:ec2:us-east-1:<account-id>:route-table/rtb-0e20925c02822f960" -> null
       - id               = "rtb-0e20925c02822f960" -> null
-      - owner_id         = "736508008585" -> null
+      - owner_id         = "<account-id>" -> null
       - propagating_vgws = [] -> null
       - route            = [
           - {
@@ -2341,7 +2341,7 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_subnet.private[0] will be destroyed
   - resource "aws_subnet" "private" {
-      - arn                                            = "arn:aws:ec2:us-east-1:736508008585:subnet/subnet-01fd0299a24a9c281" -> null
+      - arn                                            = "arn:aws:ec2:us-east-1:<account-id>:subnet/subnet-01fd0299a24a9c281" -> null
       - assign_ipv6_address_on_creation                = false -> null
       - availability_zone                              = "us-east-1a" -> null
       - availability_zone_id                           = "use1-az1" -> null
@@ -2354,7 +2354,7 @@ Terraform will perform the following actions:
       - ipv6_native                                    = false -> null
       - map_customer_owned_ip_on_launch                = false -> null
       - map_public_ip_on_launch                        = false -> null
-      - owner_id                                       = "736508008585" -> null
+      - owner_id                                       = "<account-id>" -> null
       - private_dns_hostname_type_on_launch            = "ip-name" -> null
       - tags                                           = {
           - "Name"                                    = "ecommerce-vpc-private-us-east-1a"
@@ -2376,7 +2376,7 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_subnet.private[1] will be destroyed
   - resource "aws_subnet" "private" {
-      - arn                                            = "arn:aws:ec2:us-east-1:736508008585:subnet/subnet-0d4437684d9cbd194" -> null
+      - arn                                            = "arn:aws:ec2:us-east-1:<account-id>:subnet/subnet-0d4437684d9cbd194" -> null
       - assign_ipv6_address_on_creation                = false -> null
       - availability_zone                              = "us-east-1b" -> null
       - availability_zone_id                           = "use1-az2" -> null
@@ -2389,7 +2389,7 @@ Terraform will perform the following actions:
       - ipv6_native                                    = false -> null
       - map_customer_owned_ip_on_launch                = false -> null
       - map_public_ip_on_launch                        = false -> null
-      - owner_id                                       = "736508008585" -> null
+      - owner_id                                       = "<account-id>" -> null
       - private_dns_hostname_type_on_launch            = "ip-name" -> null
       - tags                                           = {
           - "Name"                                    = "ecommerce-vpc-private-us-east-1b"
@@ -2411,7 +2411,7 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_subnet.public[0] will be destroyed
   - resource "aws_subnet" "public" {
-      - arn                                            = "arn:aws:ec2:us-east-1:736508008585:subnet/subnet-04db64488eaa901fa" -> null
+      - arn                                            = "arn:aws:ec2:us-east-1:<account-id>:subnet/subnet-04db64488eaa901fa" -> null
       - assign_ipv6_address_on_creation                = false -> null
       - availability_zone                              = "us-east-1a" -> null
       - availability_zone_id                           = "use1-az1" -> null
@@ -2424,7 +2424,7 @@ Terraform will perform the following actions:
       - ipv6_native                                    = false -> null
       - map_customer_owned_ip_on_launch                = false -> null
       - map_public_ip_on_launch                        = false -> null
-      - owner_id                                       = "736508008585" -> null
+      - owner_id                                       = "<account-id>" -> null
       - private_dns_hostname_type_on_launch            = "ip-name" -> null
       - tags                                           = {
           - "Name"                                    = "ecommerce-vpc-public-us-east-1a"
@@ -2446,7 +2446,7 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_subnet.public[1] will be destroyed
   - resource "aws_subnet" "public" {
-      - arn                                            = "arn:aws:ec2:us-east-1:736508008585:subnet/subnet-0d759a96ebb59b0ba" -> null
+      - arn                                            = "arn:aws:ec2:us-east-1:<account-id>:subnet/subnet-0d759a96ebb59b0ba" -> null
       - assign_ipv6_address_on_creation                = false -> null
       - availability_zone                              = "us-east-1b" -> null
       - availability_zone_id                           = "use1-az2" -> null
@@ -2459,7 +2459,7 @@ Terraform will perform the following actions:
       - ipv6_native                                    = false -> null
       - map_customer_owned_ip_on_launch                = false -> null
       - map_public_ip_on_launch                        = false -> null
-      - owner_id                                       = "736508008585" -> null
+      - owner_id                                       = "<account-id>" -> null
       - private_dns_hostname_type_on_launch            = "ip-name" -> null
       - tags                                           = {
           - "Name"                                    = "ecommerce-vpc-public-us-east-1b"
@@ -2481,7 +2481,7 @@ Terraform will perform the following actions:
 
   # module.vpc.aws_vpc.this[0] will be destroyed
   - resource "aws_vpc" "this" {
-      - arn                                  = "arn:aws:ec2:us-east-1:736508008585:vpc/vpc-021161aa6d1618d82" -> null
+      - arn                                  = "arn:aws:ec2:us-east-1:<account-id>:vpc/vpc-021161aa6d1618d82" -> null
       - assign_generated_ipv6_cidr_block     = false -> null
       - cidr_block                           = "10.0.0.0/16" -> null
       - default_network_acl_id               = "acl-087b3d08cbc03c8e1" -> null
@@ -2495,7 +2495,7 @@ Terraform will perform the following actions:
       - instance_tenancy                     = "default" -> null
       - ipv6_netmask_length                  = 0 -> null
       - main_route_table_id                  = "rtb-066fb7e8e72c8ba83" -> null
-      - owner_id                             = "736508008585" -> null
+      - owner_id                             = "<account-id>" -> null
       - tags                                 = {
           - "Name" = "ecommerce-vpc"
         } -> null

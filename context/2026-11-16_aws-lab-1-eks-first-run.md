@@ -5,7 +5,7 @@
 **Loại:** experiment
 
 ## Mô tả
-Lần đầu chạy lớp tạo-huỷ trên AWS (account 736508008585, us-east-1, `AWS_PROFILE=idp`, WSL).
+Lần đầu chạy lớp tạo-huỷ trên AWS (account <account-id>, us-east-1, `AWS_PROFILE=idp`, WSL).
 
 ### Trình tự đã làm trong buổi
 1. Lớp nền `aws-foundation-up.sh` (174s): S3 state, 6 ECR, OIDC + role CI, 5 SSM SecureString.

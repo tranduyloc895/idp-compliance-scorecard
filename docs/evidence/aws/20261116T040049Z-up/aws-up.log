@@ -1,4 +1,4 @@
-[04:00:49] account=736508008585 region=us-east-1 state_bucket=idp-tfstate-736508008585-us-east-1
+[04:00:49] account=<account-id> region=us-east-1 state_bucket=idp-tfstate-<account-id>-us-east-1
 [04:00:49] evidence: /mnt/c/workspace/it/project/idp-compliance-scorecard/docs/evidence/aws/20261116T040049Z-up
 [04:00:49] === aws-up (dry-run=0, backstage=0) ===
 [04:00:55] image ok  retail-store/ui:f474fb2
@@ -582,14 +582,14 @@ module.eks.module.kms.data.aws_caller_identity.current[0]: Reading...
 module.ebs_csi_irsa.data.aws_iam_policy_document.ebs_csi[0]: Read complete after 0s [id=4189668531]
 module.eks.module.kms.data.aws_partition.current[0]: Reading...
 module.eks.module.kms.data.aws_partition.current[0]: Read complete after 0s [id=aws]
-module.cluster_autoscaler_irsa.data.aws_caller_identity.current: Read complete after 0s [id=736508008585]
-data.aws_caller_identity.current: Read complete after 0s [id=736508008585]
-module.eks.module.eks_managed_node_group["main_nodes"].data.aws_caller_identity.current: Read complete after 1s [id=736508008585]
-module.eks.data.aws_caller_identity.current[0]: Read complete after 1s [id=736508008585]
+module.cluster_autoscaler_irsa.data.aws_caller_identity.current: Read complete after 0s [id=<account-id>]
+data.aws_caller_identity.current: Read complete after 0s [id=<account-id>]
+module.eks.module.eks_managed_node_group["main_nodes"].data.aws_caller_identity.current: Read complete after 1s [id=<account-id>]
+module.eks.data.aws_caller_identity.current[0]: Read complete after 1s [id=<account-id>]
 module.eks.data.aws_iam_session_context.current[0]: Reading...
-module.eks.data.aws_iam_session_context.current[0]: Read complete after 0s [id=arn:aws:iam::736508008585:user/idp]
-module.ebs_csi_irsa.data.aws_caller_identity.current: Read complete after 1s [id=736508008585]
-module.eks.module.kms.data.aws_caller_identity.current[0]: Read complete after 1s [id=736508008585]
+module.eks.data.aws_iam_session_context.current[0]: Read complete after 0s [id=arn:aws:iam::<account-id>:user/idp]
+module.ebs_csi_irsa.data.aws_caller_identity.current: Read complete after 1s [id=<account-id>]
+module.eks.module.kms.data.aws_caller_identity.current[0]: Read complete after 1s [id=<account-id>]
 data.terraform_remote_state.network: Read complete after 5s
 data.aws_eks_cluster_auth.cluster: Reading...
 data.aws_eks_cluster_auth.cluster: Read complete after 0s [id=ecommerce-cluster]
@@ -1180,7 +1180,7 @@ Terraform will perform the following actions:
       + id                = (known after apply)
       + kubernetes_groups = (known after apply)
       + modified_at       = (known after apply)
-      + principal_arn     = "arn:aws:iam::736508008585:user/idp"
+      + principal_arn     = "arn:aws:iam::<account-id>:user/idp"
       + tags_all          = {
           + "Environment" = "Dev"
           + "Layer"       = "lab"
@@ -1198,7 +1198,7 @@ Terraform will perform the following actions:
       + id            = (known after apply)
       + modified_at   = (known after apply)
       + policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
-      + principal_arn = "arn:aws:iam::736508008585:user/idp"
+      + principal_arn = "arn:aws:iam::<account-id>:user/idp"
 
       + access_scope {
           + type = "cluster"
@@ -1879,7 +1879,7 @@ Terraform will perform the following actions:
 
           + principals {
               + identifiers = [
-                  + "arn:aws:iam::736508008585:root",
+                  + "arn:aws:iam::<account-id>:root",
                 ]
               + type        = "AWS"
             }
@@ -1910,7 +1910,7 @@ Terraform will perform the following actions:
 
           + principals {
               + identifiers = [
-                  + "arn:aws:iam::736508008585:user/idp",
+                  + "arn:aws:iam::<account-id>:user/idp",
                 ]
               + type        = "AWS"
             }
@@ -1981,13 +1981,13 @@ Terraform will perform the following actions:
 Plan: 46 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
-  + account_id                         = "736508008585"
+  + account_id                         = "<account-id>"
   + cluster_autoscaler_iam_role_arn    = (known after apply)
   + cluster_certificate_authority_data = (sensitive value)
   + cluster_endpoint                   = (known after apply)
   + cluster_name                       = "ecommerce-cluster"
   + cluster_security_group_id          = (known after apply)
-  + ecr_registry                       = "736508008585.dkr.ecr.us-east-1.amazonaws.com"
+  + ecr_registry                       = "<account-id>.dkr.ecr.us-east-1.amazonaws.com"
   + kms_key_arn                        = (known after apply)
   + kubeconfig_command                 = "aws eks update-kubeconfig --name ecommerce-cluster --region us-east-1"
   + node_security_group_id             = (known after apply)
@@ -2001,9 +2001,9 @@ module.eks.aws_iam_policy.custom[0]: Creating...
 module.eks.aws_security_group.node[0]: Creating...
 module.eks.aws_cloudwatch_log_group.this[0]: Creating...
 module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role.this[0]: Creating...
-module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0]: Creation complete after 3s [id=arn:aws:iam::736508008585:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002]
-module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0]: Creation complete after 3s [id=arn:aws:iam::736508008585:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006]
-module.eks.aws_iam_policy.custom[0]: Creation complete after 3s [id=arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-20261116040415210200000001]
+module.cluster_autoscaler_irsa.aws_iam_policy.cluster_autoscaler[0]: Creation complete after 3s [id=arn:aws:iam::<account-id>:policy/AmazonEKS_Cluster_Autoscaler_Policy-20261116040415210200000002]
+module.ebs_csi_irsa.aws_iam_policy.ebs_csi[0]: Creation complete after 3s [id=arn:aws:iam::<account-id>:policy/AmazonEKS_EBS_CSI_Policy-20261116040415211800000006]
+module.eks.aws_iam_policy.custom[0]: Creation complete after 3s [id=arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-20261116040415210200000001]
 module.eks.aws_cloudwatch_log_group.this[0]: Creation complete after 3s [id=/aws/eks/ecommerce-cluster/cluster]
 module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role.this[0]: Creation complete after 3s [id=main_nodes-eks-node-group-20261116040415211800000005]
 module.eks.module.eks_managed_node_group["main_nodes"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Creating...
@@ -2059,7 +2059,7 @@ module.eks.aws_iam_policy.cluster_encryption[0]: Creating...
 module.eks.module.kms.aws_kms_alias.this["cluster"]: Creating...
 module.eks.aws_eks_cluster.this[0]: Creating...
 module.eks.module.kms.aws_kms_alias.this["cluster"]: Creation complete after 0s [id=alias/eks/ecommerce-cluster]
-module.eks.aws_iam_policy.cluster_encryption[0]: Creation complete after 1s [id=arn:aws:iam::736508008585:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e]
+module.eks.aws_iam_policy.cluster_encryption[0]: Creation complete after 1s [id=arn:aws:iam::<account-id>:policy/ecommerce-cluster-cluster-ClusterEncryption2026111604045065540000000e]
 module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Creating...
 module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Creation complete after 0s [id=ecommerce-cluster-cluster-20261116040415210800000004-2026111604045198370000000f]
 module.eks.aws_eks_cluster.this[0]: Still creating... [10s elapsed]
@@ -2128,12 +2128,12 @@ module.eks.aws_eks_cluster.this[0]: Creation complete after 10m21s [id=ecommerce
 module.eks.data.tls_certificate.this[0]: Reading...
 module.eks.aws_eks_access_entry.this["cluster_creator"]: Creating...
 module.eks.time_sleep.this[0]: Creating...
-module.eks.aws_eks_access_entry.this["cluster_creator"]: Creation complete after 1s [id=ecommerce-cluster:arn:aws:iam::736508008585:user/idp]
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Creation complete after 1s [id=ecommerce-cluster:arn:aws:iam::<account-id>:user/idp]
 module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Creating...
 module.eks.data.tls_certificate.this[0]: Read complete after 2s [id=b1b539daa206035ae3c3e28288b0681fa1b462f3]
 module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Creating...
-module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Creation complete after 1s [id=ecommerce-cluster#arn:aws:iam::736508008585:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
-module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Creation complete after 2s [id=arn:aws:iam::736508008585:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Creation complete after 1s [id=ecommerce-cluster#arn:aws:iam::<account-id>:user/idp#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
+module.eks.aws_iam_openid_connect_provider.oidc_provider[0]: Creation complete after 2s [id=arn:aws:iam::<account-id>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/9177B314289B8E0C0BC3CEF466F44CFB]
 module.cluster_autoscaler_irsa.data.aws_iam_policy_document.this[0]: Reading...
 module.ebs_csi_irsa.data.aws_iam_policy_document.this[0]: Reading...
 module.ebs_csi_irsa.data.aws_iam_policy_document.this[0]: Read complete after 0s [id=2032299344]
@@ -2194,19 +2194,19 @@ Apply complete! Resources: 46 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-account_id = "736508008585"
-cluster_autoscaler_iam_role_arn = "arn:aws:iam::736508008585:role/ecommerce-cluster-cluster-autoscaler"
+account_id = "<account-id>"
+cluster_autoscaler_iam_role_arn = "arn:aws:iam::<account-id>:role/ecommerce-cluster-cluster-autoscaler"
 cluster_certificate_authority_data = <sensitive>
 cluster_endpoint = "https://9177B314289B8E0C0BC3CEF466F44CFB.gr7.us-east-1.eks.amazonaws.com"
 cluster_name = "ecommerce-cluster"
 cluster_security_group_id = "sg-077cabc9092f591e0"
-ecr_registry = "736508008585.dkr.ecr.us-east-1.amazonaws.com"
-kms_key_arn = "arn:aws:kms:us-east-1:736508008585:key/612c045e-46ae-4996-b681-f53fe0a4ec8f"
+ecr_registry = "<account-id>.dkr.ecr.us-east-1.amazonaws.com"
+kms_key_arn = "arn:aws:kms:us-east-1:<account-id>:key/612c045e-46ae-4996-b681-f53fe0a4ec8f"
 kubeconfig_command = "aws eks update-kubeconfig --name ecommerce-cluster --region us-east-1"
 node_security_group_id = "sg-0e93e57dc2ec4f7f1"
 region = "us-east-1"
 [04:20:43] kubectl mode: native
-[04:20:44] account=736508008585 region=us-east-1 state_bucket=idp-tfstate-736508008585-us-east-1
+[04:20:44] account=<account-id> region=us-east-1 state_bucket=idp-tfstate-<account-id>-us-east-1
 [04:20:46] kubectl mode: native
 [04:21:04] secret compliance/compliance-engine-secrets
 [04:21:16] secret retail-store/catalog-mysql-secret

@@ -18,7 +18,7 @@ Sau khi đọc xong, tóm tắt cho tôi trong 5–8 dòng: trạng thái hiện
 
 ## Trạng thái khi kết thúc buổi trước (2026-11-30)
 - `main` = `3257e13` (PR #5 đã merge), CI `validate` xanh. Không còn PR mở.
-- AWS chỉ còn **lớp nền** (account `736508008585`, us-east-1): S3 state, 6 ECR (image `f474fb2`), role CI `github-actions-idp-compliance-scorecard`, 5 SSM `/idp/...`. Không có tài nguyên tính tiền theo giờ.
+- AWS chỉ còn **lớp nền** (account `<account-id>`, us-east-1): S3 state, 6 ECR (image `f474fb2`), role CI `github-actions-idp-compliance-scorecard`, 5 SSM `/idp/...`. Không có tài nguyên tính tiền theo giờ.
 - Đã sửa offline, **chưa kiểm trên cluster**: Argo CD 10.11.7 (v3.5.7), Kyverno 3.9.2, trivy-operator 0.38.1, kube-prometheus-stack 93.3.0, loki 7.6.0, promtail 6.17.1, metrics-server 3.14.0, cluster-autoscaler 9.59.0; CPU request cỡ lab (2958m / 3860m = 77%, CI chặn > 85%); `collect_diagnostics` khi aws-up timeout/smoke fail; `aws-down.sh` xoá child Application trước root.
 - Lần dựng đầu (2026-11-16): hạ tầng up ~21 phút, down ~32 phút; Argo CD kẹt vì chart cũ; **chưa từng chạy `smoke.sh`**; Kyverno đã sinh PolicyViolation thật; internal CLB đã được tạo.
 - Chưa xử lý: audit **5.2** (thiếu dữ liệu → 100 điểm), **5.3** (chỉ có điểm theo namespace, không tách A/B/C), **5.4** (15 rule < 20, chưa có phép đo AI), **#22** (Backstage chưa có `packages/app`, `packages/backend`), **#27** (Golden Path).
