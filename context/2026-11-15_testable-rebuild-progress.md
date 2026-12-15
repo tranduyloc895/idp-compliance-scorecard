@@ -513,3 +513,18 @@ Bảng DoD buổi "điểm số đáng tin" (2026-12-10, phần 1 + 2):
 | Smoke PASS gồm ngưỡng A < 60, B ≥ 90 | **PASS** (scan 5, 06:24) |
 | Điểm A/B/C thật | A 31.15 Poor, B 100 Excellent, C 40.64 Poor; cả ba `valid`, coverage 1.0 |
 | Evidence đã che, `aws-down`, kiểm CLI độc lập | Xong |
+
+## 2026-12-15 — buổi 6, phần 1
+
+- **Thu hẹp phạm vi buổi 6:** chỉ làm luồng A (AI 5.4), luồng D (dọn dẹp + Q1/Q2/Q5) và một lab EKS trong một session. Luồng B (GitHub OAuth #25) và luồng C (Golden Path #27) chuyển sang buổi 7.
+- **Quyết định người dùng chốt:**
+  - **Q1 (CVE `UNKNOWN`):** giữ công thức P2 hiện tại, chưa chọn (b). Điều tra nguyên nhân trên CI trước khi chốt cách sửa; sửa kết luận sai "CVE mới chưa được chấm mức".
+  - **Q2 (Account id):** chọn (a) che trong HEAD bằng một commit, trừ 3 file GitOps cần account id (`idp-gitops/experiments/workload-b-excellent/deployment.yaml`, `idp-gitops/apps/image-registry.yaml`, `idp-gitops/compliance/compliance-engine/kustomization.yaml`). Không viết lại lịch sử.
+  - **Q3, Q4, Q6:** chuyển sang buổi 7.
+  - **Q5 (`trivy-operator`):** giữ `Standalone`.
+- **Đã làm:**
+  - Cập nhật `docs/plans/lab-6-session-prompt.md` theo phạm vi thu hẹp; đính chính kết luận `UNKNOWN` sai trong `CLAUDE.md`, `context/2026-12-10_trivy-ecr-irsa.md`, `context/2026-12-10_sc-image-checks-p2.md`.
+  - Điều tra Q1 bằng workflow chẩn đoán `diag-trivy-severity` (run [`49484753304`](https://github.com/tranduyloc895/idp-compliance-scorecard/actions/runs/49484753304)) trên đúng digest của A và C từ lab 2026-12-10 với Trivy `0.70.0` và `0.76.1` trên cùng DB: **lệch phiên bản Trivy không phải nguyên nhân** (cả hai đều cho 2 High + 5 Medium trên A). Nguyên nhân là lỗi chuyển đổi trong `trivy-operator` `pkg/vulnerabilityreport/io.go#L154` (dùng `VendorSeverity[SeveritySource]`, trả `UNKNOWN` khi `SeveritySource` rỗng trên Debian 13; khớp 55/55 CVE `UNKNOWN` của C trên cluster và upstream issue `#3022`, `#3147`). Chi tiết: `context/2026-12-15_trivy-unknown-severity.md` và `docs/evidence/ci/20261215-trivy-severity/`. Đã xoá nhánh chẩn đoán `diag/trivy-unknown-severity`.
+  - Che AWS account id trong HEAD ở 27 file (187 chỗ thay), giữ nguyên 3 file GitOps cần chạy: commit [`b7a7f68`](https://github.com/tranduyloc895/idp-compliance-scorecard/commit/b7a7f68) trên `main`. Chi tiết: `context/2026-12-15_session6-scope-account-id.md`.
+  - Mở **PR [#22](https://github.com/tranduyloc895/idp-compliance-scorecard/pull/22)** (`chore/session6-cleanup` — luồng D: mặc định `t3.medium` trong `scripts/aws-up.sh`, cập nhật `docs/SETUP.md`, thêm `check-placeholders.sh` trước bot commit `[skip ci]`); CI `validate` xanh 34/34, đang chờ người dùng duyệt merge.
+- **Tài nguyên AWS:** **không chạy lệnh AWS nào** trong phần này.

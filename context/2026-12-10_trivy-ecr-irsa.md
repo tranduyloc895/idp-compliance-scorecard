@@ -79,5 +79,5 @@ Sửa (PR #21, squash `c0db224`):
   | Add-on EKS | 0 | 3–9 | có |
 
   Lúc đó `checkout` và `compliance-engine` chưa có report vì scan job còn xếp hàng. Supply Chain của namespace `retail-store` và điểm toàn cluster sẽ giảm so với các lab trước. Điều này đúng với thực tế: 5 service đang chạy Trivy ở chế độ report-only (`trivy_gate: false`).
-- Mức `info`: A (`nginx:latest`) có 13 CVE, đều `UNKNOWN` vì là CVE mới công bố chưa được chấm mức, nên cả 3 check Critical/High/Medium của A đều PASS và SC của A = 75. Điểm của A vẫn < 60 nhờ WS và PC. Có nên tính `UNKNOWN` hay không là quyết định về công thức, để người dùng chốt.
+- Mức `info`: A (`nginx:latest`) có 13 CVE, đều `UNKNOWN` ~~vì là CVE mới công bố chưa được chấm mức~~, nên cả 3 check Critical/High/Medium của A đều PASS và SC của A = 75. Điểm của A vẫn < 60 nhờ WS và PC. Có nên tính `UNKNOWN` hay không là quyết định về công thức, để người dùng chốt. **Đính chính 2026-12-15:** kết luận "CVE mới chưa được chấm mức" sai — Trivy 0.70.0 trong CI chấm cùng 7 CVE (13 finding) là 2 High + 5 Medium; trivy-operator dùng Trivy 0.76.1 trả UNKNOWN (lệch phiên bản Trivy không phải nguyên nhân — lỗi ở bước chuyển đổi `io.go#L154` của `trivy-operator` khi `SeveritySource` rỗng; xem `context/2026-12-15_trivy-unknown-severity.md`).
 - Log `retry` của collector (PR #20) chưa được quan sát vì lab này không gặp 429.
