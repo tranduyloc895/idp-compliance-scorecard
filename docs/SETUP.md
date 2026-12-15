@@ -118,14 +118,14 @@ bash scripts/aws-up.sh --dry-run --with-backstage
 ```
 
 ```bash
-TF_VAR_instance_type=t3.medium bash scripts/aws-up.sh --yes --with-backstage
+bash scripts/aws-up.sh --yes --with-backstage
 ```
 
 - **Preflight:** kiểm image `retail-store/backstage` (tag mới nhất trong ECR, hoặc `BACKSTAGE_TAG=<tag>`), rồi lấy IP public của máy chạy script làm CIDR duy nhất được vào port 7007. Tự đặt bằng `BACKSTAGE_ALLOWED_CIDR=<ip>/32`.
 - **Dry-run** dừng sau `01-network` khi lớp tạo-huỷ chưa dựng, nên không plan được `02-cluster-eks` và `05-backstage-ec2`.
 - **Sau khi mọi app Argo CD Healthy:** script ghi URL internal LB của engine vào SSM, apply `05-backstage-ec2` (EC2, Elastic IP, security group, IAM role), chờ `http://<eip>:7007/.backstage/health/v1/readiness` trả 200, rồi kiểm proxy bằng token guest.
 - **Userdata trên EC2:** swap 2 GB, Docker và compose, SSM agent, login ECR, pull image, ghi `/opt/backstage/.env` (URL engine từ SSM, mật khẩu Postgres tự sinh), `docker compose up`. Từ lúc apply xong tới lúc ready mất 2 phút 15 giây ở cả hai lần dựng.
-- **Loại instance:** buổi 2026-12-07 dùng `t3.medium`. Mặc định trong code là `t3.small` (2 GB RAM + 2 GB swap), chưa thử với AWS thật.
+- **Loại instance:** `aws-up.sh` đặt mặc định `TF_VAR_instance_type=t3.medium` (đã dùng ở lab 4 và 5; ghi đè qua biến môi trường nếu cần). Mặc định trong Terraform là `t3.small` (2 GB RAM + 2 GB swap), chưa thử với AWS thật.
 
 Mở `http://<eip>:7007` (URL in ở cuối `aws-up` và nằm trong `backstage-url.txt` của evidence), bấm **Enter** ở mục Guest, rồi vào **Compliance**.
 

@@ -85,6 +85,9 @@ backstage_preflight() {
   fi
   check_image backstage "$tag" || return 1
   export TF_VAR_backstage_image="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/retail-store/backstage:$tag"
+  # t3.small (mặc định của Terraform) chưa thử trên AWS; lab 4 và 5 dùng t3.medium.
+  # Đặt biến môi trường TF_VAR_instance_type để đổi nếu cần.
+  export TF_VAR_instance_type="${TF_VAR_instance_type:-t3.medium}"
 
   local cidr="${BACKSTAGE_ALLOWED_CIDR:-}"
   if [ -z "$cidr" ]; then
@@ -95,7 +98,7 @@ backstage_preflight() {
     warn "Không xác định được IP public: đặt BACKSTAGE_ALLOWED_CIDR=<ip>/32"; return 1
   fi
   export TF_VAR_allowed_http_cidrs="[\"$cidr\"]"
-  log "backstage image=$TF_VAR_backstage_image, port 7007 chỉ mở cho $cidr"
+  log "backstage image=$TF_VAR_backstage_image, instance_type=$TF_VAR_instance_type, port 7007 chỉ mở cho $cidr"
 }
 
 check_image() { # check_image <svc> <tag>
