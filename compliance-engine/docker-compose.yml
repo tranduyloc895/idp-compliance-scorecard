@@ -15,7 +15,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       # Gemini AI (required for AI recommendations)
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: gemini-2.5-flash
+      GEMINI_MODEL: gemini-3.5-flash-lite
       # Collector: mặc định đọc fixture A/B/C (không cần cluster). Image không có
       # AWS CLI nên không dùng được kubeconfig EKS (exec credential) trong container;
       # muốn đọc cluster thật thì chạy API ngoài container (audit #16).

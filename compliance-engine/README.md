@@ -12,7 +12,14 @@ Python 3.12 / FastAPI backend cho Continuous Compliance Scorecard. Luồng xử 
 Chạy test: `python -m pytest tests/ -q` (Python ≥ 3.12).
 
 ## Cơ sở dữ liệu (không dùng Alembic)
-Schema PostgreSQL được khởi tạo lúc startup bằng `Base.metadata.create_all` trong `app/main.py` (không dùng Alembic migration). `create_all` chỉ tạo bảng chưa tồn tại, **không tự thêm cột vào bảng đã có** (ví dụ cột `findings.raw_metadata`). Lab EKS luôn dựng PostgreSQL trắng nên hoạt động bình thường; nếu chạy DB local cũ từ trước, cần xoá volume và tạo lại (`docker compose down -v`).
+Schema PostgreSQL được khởi tạo lúc startup bằng `Base.metadata.create_all` trong `app/main.py` (không dùng Alembic migration). `create_all` chỉ tạo bảng chưa tồn tại, **không tự thêm cột vào bảng đã có** (ví dụ `findings.raw_metadata`, `recommendations.input_tokens/output_tokens/estimated_cost_usd/error/rule_id`, `ai_summaries.model/input_tokens/output_tokens/estimated_cost_usd`). Lab EKS luôn dựng PostgreSQL trắng nên hoạt động bình thường; nếu chạy DB local cũ từ trước, cần xoá volume và tạo lại (`docker compose down -v`).
+
+## AI Recommender & Đo đạc thực nghiệm
+- **Model mặc định:** `gemini-3.5-flash-lite` (override qua `GEMINI_MODEL`; từ 2026-12-01 Google deprecate `gemini-2.5-flash` và tự động định tuyến sang `gemini-3.5-flash-lite`).
+- **Telemetry & xuất CSV:** mọi lần gọi rule hoặc AI (kể cả lỗi) được ghi vào `recommendations` với `latency_ms`, `model`, `input_tokens`, `output_tokens` (gồm thinking tokens), `estimated_cost_usd`, `scan_id`, `error`. Truy vấn thống kê tại `GET /api/v1/recommendations/records` và xuất CSV tại `GET /api/v1/recommendations/export.csv`.
+- **Cache theo `scan_id`:** Redis cache cho AI summary (`ai:summary:scan:{scan_id}`), remediation plan (`ai:remediation-plan:scan:{scan_id}`) và AI recommendation (`ai_rec:{scan_id}:{finding_id}:{strategy}`) tự làm mới khi có scan mới.
+- **Health check không tốn token:** `GET /health` gọi `models.get(model=...)` (metadata-only, 0 token, cache 60s), không gọi `generate_content`.
+- **Thực nghiệm rubric offline:** xem `docs/experiments/ai-rubric.md`, bộ mẫu `docs/experiments/sample-findings-20.json` và script `compliance-engine/scripts/run_ai_rubric.py`.
 
 ## Cách chấm điểm
 

@@ -57,7 +57,8 @@ class Settings(BaseSettings):
     # Gemini AI
     # -----------------------------------------------------------------------
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    # gemini-2.5-flash đã deprecated từ 2026-12-01 (auto-route -> gemini-3.5-flash-lite)
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # -----------------------------------------------------------------------
     # Kubernetes

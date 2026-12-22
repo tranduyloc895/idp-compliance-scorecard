@@ -146,6 +146,9 @@ export interface AIRecommendation {
   urgency: 'immediate' | 'soon' | 'low';
   confidence: number;
   latency_ms: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  estimated_cost_usd?: number;
 }
 
 export interface PriorityFix {
