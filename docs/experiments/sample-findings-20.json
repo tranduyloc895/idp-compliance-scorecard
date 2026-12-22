@@ -1,0 +1,561 @@
+{
+  "dataset": "ai-recommender-rubric-20",
+  "created_date": "2026-12-22",
+  "evidence_source": "docs/evidence/aws/20261210T062126Z-smoke",
+  "notes": "18 real cluster FAIL findings (2026-12-10 EKS lab) + 2 unseen out-of-rule findings (S19, S20) to evaluate rule coverage vs AI generalization.",
+  "count": 20,
+  "findings": [
+    {
+      "sample_id": "S01",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "WS-001",
+      "finding_id": "KYV-require-run-as-non-root-0950b346",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-run-as-non-root",
+      "description": "validation error: Container must not run as root. Set securityContext.runAsNonRoot: true. rule autogen-run-as-non-root[0] failed at path /spec/template/spec/securityContext/runAsNonRoot/ rule autogen-run-as-non-root[1] failed at path /spec/template/spec/containers/0/securityContext/runAsNonRoot/",
+      "raw_metadata": {
+        "policy": "require-run-as-non-root",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S02",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "WS-004",
+      "finding_id": "KYV-drop-all-capabilities-e1f78bd5",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL]. rule autogen-drop-capabilities failed at path /spec/template/spec/containers/0/securityContext/capabilities/",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S03",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "SC-001",
+      "finding_id": "KYV-disallow-latest-tag-59d5e4c1",
+      "source": "kyverno",
+      "category": "supply_chain",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: disallow-latest-tag",
+      "description": "validation error: Container uses ':latest' image tag. Specify a fixed version tag for reproducible deployments. rule autogen-validate-image-tag failed at path /spec/template/spec/containers/0/image/",
+      "raw_metadata": {
+        "policy": "disallow-latest-tag",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S04",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "WS-003",
+      "finding_id": "KYV-require-read-only-rootfs-075b8078",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes. rule autogen-read-only-rootfs failed at path /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem/",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S05",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "PC-001",
+      "finding_id": "KYV-require-resource-limits-ada25529",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-resource-limits",
+      "description": "validation error: Container must have CPU and memory limits. Set resources.limits.cpu and resources.limits.memory. rule autogen-resource-limits-required failed at path /spec/template/spec/containers/0/resources/limits/",
+      "raw_metadata": {
+        "policy": "require-resource-limits",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S06",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "PC-003",
+      "finding_id": "KYV-require-probes-70cc79e8",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-probes",
+      "description": "validation error: Deployment must define both livenessProbe and readinessProbe for all containers. rule probes-required failed at path /spec/template/spec/containers/0/livenessProbe/",
+      "raw_metadata": {
+        "policy": "require-probes",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S07",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "PC-002",
+      "finding_id": "KYV-require-labels-a1bf7e3d",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "low",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-labels",
+      "description": "validation error: Resource must have labels: app.kubernetes.io/name and app.kubernetes.io/version. rule app-labels-required failed at path /metadata/labels/app.kubernetes.io/version/",
+      "raw_metadata": {
+        "policy": "require-labels",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S08",
+      "group": "kyverno_workload_c",
+      "expected_rule_id": "WS-004",
+      "finding_id": "KYV-drop-all-capabilities-2f88421f",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-c-fair",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL]. rule autogen-drop-capabilities failed at path /spec/template/spec/containers/0/securityContext/capabilities/",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0"
+      }
+    },
+    {
+      "sample_id": "S09",
+      "group": "kyverno_workload_c",
+      "expected_rule_id": "WS-003",
+      "finding_id": "KYV-require-read-only-rootfs-8cace924",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-c-fair",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes. rule autogen-read-only-rootfs failed at path /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem/",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0"
+      }
+    },
+    {
+      "sample_id": "S10",
+      "group": "trivy_image_check",
+      "expected_rule_id": "SC-002",
+      "finding_id": "TRV-IMG-CRITICAL-143595de",
+      "source": "trivy",
+      "category": "supply_chain",
+      "severity": "critical",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "ReplicaSet",
+        "name": "workload-c-fair-67b58946f7",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "Image has no fixable CRITICAL vulnerabilities",
+      "description": "6 fixable CRITICAL CVE(s) in image nginxinc/nginx-unprivileged:1.24.0 (container app): CVE-2024-37371, CVE-2024-45491, CVE-2024-45492, CVE-2024-56171, CVE-2026-33845, CVE-2026-42010",
+      "raw_metadata": {
+        "check_level": "critical",
+        "fixable_count": 6,
+        "vulnerability_ids": [
+          "CVE-2024-37371",
+          "CVE-2024-45491",
+          "CVE-2024-45492",
+          "CVE-2024-56171",
+          "CVE-2026-33845",
+          "CVE-2026-42010"
+        ],
+        "severity_source": "trivy",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0"
+      }
+    },
+    {
+      "sample_id": "S11",
+      "group": "trivy_image_check",
+      "expected_rule_id": "SC-003",
+      "finding_id": "TRV-IMG-HIGH-92249e9d",
+      "source": "trivy",
+      "category": "supply_chain",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "ReplicaSet",
+        "name": "workload-c-fair-67b58946f7",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "Image has no fixable HIGH vulnerabilities",
+      "description": "39 fixable HIGH CVE(s) in image nginxinc/nginx-unprivileged:1.24.0 (container app): CVE-2020-16156, CVE-2020-22218, CVE-2021-40145, CVE-2022-1304, CVE-2022-2309, CVE-2022-49043, CVE-2023-31484, CVE-2023-50387, CVE-2023-50868, CVE-2023-52356 (+29 more)",
+      "raw_metadata": {
+        "check_level": "high",
+        "fixable_count": 39,
+        "vulnerability_ids": [
+          "CVE-2020-16156",
+          "CVE-2020-22218",
+          "CVE-2021-40145",
+          "CVE-2022-1304",
+          "CVE-2022-2309",
+          "CVE-2022-49043",
+          "CVE-2023-31484",
+          "CVE-2023-50387",
+          "CVE-2023-50868",
+          "CVE-2023-52356"
+        ],
+        "severity_source": "trivy",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0"
+      }
+    },
+    {
+      "sample_id": "S12",
+      "group": "trivy_image_check",
+      "expected_rule_id": "SC-004",
+      "finding_id": "TRV-IMG-MEDIUM-1b42bc7a",
+      "source": "trivy",
+      "category": "supply_chain",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "ReplicaSet",
+        "name": "workload-c-fair-67b58946f7",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "Image has no fixable MEDIUM vulnerabilities",
+      "description": "21 fixable MEDIUM CVE(s) in image nginxinc/nginx-unprivileged:1.24.0 (container app): CVE-2016-3709, CVE-2021-38115, CVE-2021-40812, CVE-2023-25433, CVE-2023-26965, CVE-2023-26966, CVE-2023-2908, CVE-2023-3316, CVE-2023-3618, CVE-2023-39615 (+11 more)",
+      "raw_metadata": {
+        "check_level": "medium",
+        "fixable_count": 21,
+        "vulnerability_ids": [
+          "CVE-2016-3709",
+          "CVE-2021-38115",
+          "CVE-2021-40812",
+          "CVE-2023-25433",
+          "CVE-2023-26965",
+          "CVE-2023-26966",
+          "CVE-2023-2908",
+          "CVE-2023-3316",
+          "CVE-2023-3618",
+          "CVE-2023-39615"
+        ],
+        "severity_source": "trivy",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0"
+      }
+    },
+    {
+      "sample_id": "S13",
+      "group": "trivy_cve_detail",
+      "expected_rule_id": "SC-005",
+      "finding_id": "TRV-CVE-2026-136270-2d64aea7",
+      "source": "trivy",
+      "category": "supply_chain",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "vulnerability",
+      "resource": {
+        "kind": "ReplicaSet",
+        "name": "workload-a-poor-5c7d775d9",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "The OUTPUT_CHARSET environment variable is not sanitized and is passed ...",
+      "description": "[Package: libc6 2.41-12+deb13u5→fix: 2.41-12+deb13u6] [Image: library/nginx:latest]",
+      "raw_metadata": {
+        "vulnerability_id": "CVE-2026-136270",
+        "package": "libc6",
+        "installed_version": "2.41-12+deb13u5",
+        "fixed_version": "2.41-12+deb13u6",
+        "score": 7.8,
+        "severity_source": "cvss_fallback",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S14",
+      "group": "trivy_cve_detail",
+      "expected_rule_id": "SC-005",
+      "finding_id": "TRV-CVE-2024-56171-991d167d",
+      "source": "trivy",
+      "category": "supply_chain",
+      "severity": "critical",
+      "status": "fail",
+      "finding_type": "vulnerability",
+      "resource": {
+        "kind": "ReplicaSet",
+        "name": "workload-c-fair-67b58946f7",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "libxml2: Use-After-Free in libxml2",
+      "description": "[Package: libxml2 2.9.10+dfsg-6.7+deb11u4→fix: 2.9.10+dfsg-6.7+deb11u6] [Image: nginxinc/nginx-unprivileged:1.24.0]",
+      "raw_metadata": {
+        "vulnerability_id": "CVE-2024-56171",
+        "package": "libxml2",
+        "installed_version": "2.9.10+dfsg-6.7+deb11u4",
+        "fixed_version": "2.9.10+dfsg-6.7+deb11u6",
+        "severity_source": "trivy",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0"
+      }
+    },
+    {
+      "sample_id": "S15",
+      "group": "trivy_cve_detail",
+      "expected_rule_id": "SC-005",
+      "finding_id": "TRV-CVE-2023-4641-8ea239d0",
+      "source": "trivy",
+      "category": "supply_chain",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "vulnerability",
+      "resource": {
+        "kind": "ReplicaSet",
+        "name": "workload-c-fair-67b58946f7",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "shadow-utils: possible password leak during passwd(1) change",
+      "description": "[Package: passwd 1:4.8.1-1→fix: 1:4.8.1-1+deb11u1] [Image: nginxinc/nginx-unprivileged:1.24.0]",
+      "raw_metadata": {
+        "vulnerability_id": "CVE-2023-4641",
+        "package": "passwd",
+        "installed_version": "1:4.8.1-1",
+        "fixed_version": "1:4.8.1-1+deb11u1",
+        "severity_source": "trivy",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0"
+      }
+    },
+    {
+      "sample_id": "S16",
+      "group": "kubebench_eks_fail",
+      "expected_rule_id": "CS-321",
+      "finding_id": "CIS-3.2.1",
+      "source": "kube-bench",
+      "category": "cluster_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Node",
+        "name": "cluster",
+        "namespace": null
+      },
+      "workload_kind": null,
+      "workload_name": null,
+      "title": "CIS 3.2.1: Ensure that the Anonymous Auth is Not Enabled (Automated)",
+      "description": "Ensure that the Anonymous Auth is Not Enabled (Automated). Remediation: If using a Kubelet config file, edit the file to set authentication: anonymous: enabled to\nfalse.\nIf using executable arguments, edit the kubelet service file\n/etc/systemd/system/kubelet.service on each worker node and\nset the below parameter in KUBELET_SYSTEM_PODS_ARGS variable.\n--anonymous-auth=false\nBased on your system, restart the kubelet service. For example:\nsystemctl daemon-reload\nsystemctl restart kubelet.service\n",
+      "raw_metadata": {
+        "test_number": "3.2.1",
+        "benchmark": "eks-1.2.0",
+        "remediation": "If using a Kubelet config file, edit the file to set authentication: anonymous: enabled to\nfalse.\nIf using executable arguments, edit the kubelet service file\n/etc/systemd/system/kubelet.service on each worker node and\nset the below parameter in KUBELET_SYSTEM_PODS_ARGS variable.\n--anonymous-auth=false\nBased on your system, restart the kubelet service. For example:\nsystemctl daemon-reload\nsystemctl restart kubelet.service"
+      }
+    },
+    {
+      "sample_id": "S17",
+      "group": "kubebench_eks_fail",
+      "expected_rule_id": "CS-322",
+      "finding_id": "CIS-3.2.2",
+      "source": "kube-bench",
+      "category": "cluster_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Node",
+        "name": "cluster",
+        "namespace": null
+      },
+      "workload_kind": null,
+      "workload_name": null,
+      "title": "CIS 3.2.2: Ensure that the --authorization-mode argument is not set to AlwaysAllow (Automated)",
+      "description": "Ensure that the --authorization-mode argument is not set to AlwaysAllow (Automated). Remediation: If using a Kubelet config file, edit the file to set authorization: mode to Webhook. If\nusing executable arguments, edit the kubelet service file\n/etc/systemd/system/kubelet.service on each worker node and\nset the below parameter in KUBELET_AUTHZ_ARGS variable.\n--authorization-mode=Webhook\nBased on your system, restart the kubelet service. For example:\nsystemctl daemon-reload\nsystemctl restart kubelet.service\n",
+      "raw_metadata": {
+        "test_number": "3.2.2",
+        "benchmark": "eks-1.2.0",
+        "remediation": "If using a Kubelet config file, edit the file to set authorization: mode to Webhook. If\nusing executable arguments, edit the kubelet service file\n/etc/systemd/system/kubelet.service on each worker node and\nset the below parameter in KUBELET_AUTHZ_ARGS variable.\n--authorization-mode=Webhook\nBased on your system, restart the kubelet service. For example:\nsystemctl daemon-reload\nsystemctl restart kubelet.service"
+      }
+    },
+    {
+      "sample_id": "S18",
+      "group": "kubebench_eks_fail",
+      "expected_rule_id": "CS-326",
+      "finding_id": "CIS-3.2.6",
+      "source": "kube-bench",
+      "category": "cluster_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Node",
+        "name": "cluster",
+        "namespace": null
+      },
+      "workload_kind": null,
+      "workload_name": null,
+      "title": "CIS 3.2.6: Ensure that the --protect-kernel-defaults argument is set to true (Automated)",
+      "description": "Ensure that the --protect-kernel-defaults argument is set to true (Automated). Remediation: If using a Kubelet config file, edit the file to set protectKernelDefaults: true.\nIf using command line arguments, edit the kubelet service file\n/etc/systemd/system/kubelet.service on each worker node and\nset the below parameter in KUBELET_SYSTEM_PODS_ARGS variable.\n--protect-kernel-defaults=true\nBased on your system, restart the kubelet service. For example:\nsystemctl daemon-reload\nsystemctl restart kubelet.service\n",
+      "raw_metadata": {
+        "test_number": "3.2.6",
+        "benchmark": "eks-1.2.0",
+        "remediation": "If using a Kubelet config file, edit the file to set protectKernelDefaults: true.\nIf using command line arguments, edit the kubelet service file\n/etc/systemd/system/kubelet.service on each worker node and\nset the below parameter in KUBELET_SYSTEM_PODS_ARGS variable.\n--protect-kernel-defaults=true\nBased on your system, restart the kubelet service. For example:\nsystemctl daemon-reload\nsystemctl restart kubelet.service"
+      }
+    },
+    {
+      "sample_id": "S19",
+      "group": "unseen_out_of_rule",
+      "expected_rule_id": null,
+      "finding_id": "KYV-disallow-host-namespaces-9f1a2b3c",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: disallow-host-namespaces",
+      "description": "validation error: Sharing the host namespaces (hostPID, hostIPC, hostNetwork) is disallowed. Set spec.template.spec.hostPID/hostIPC/hostNetwork to false.",
+      "raw_metadata": {
+        "policy": "disallow-host-namespaces",
+        "container_name": "app",
+        "image": "library/nginx:latest"
+      }
+    },
+    {
+      "sample_id": "S20",
+      "group": "unseen_out_of_rule",
+      "expected_rule_id": null,
+      "finding_id": "CIS-5.4.1",
+      "source": "kube-bench",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "orders",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "orders",
+      "title": "CIS 5.4.1: Prefer using secrets as files over secrets as environment variables",
+      "description": "Container orders mounts DB_PASSWORD from Secret orders-db-secret via env[].valueFrom.secretKeyRef instead of a read-only projected/secret volume.",
+      "raw_metadata": {
+        "test_number": "5.4.1",
+        "benchmark": "cis-k8s-1.8",
+        "container_name": "orders",
+        "secret_name": "orders-db-secret"
+      }
+    }
+  ]
+}

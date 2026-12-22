@@ -9,14 +9,13 @@ Lưu kết quả AI executive summary và remediation plan để:
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, JSON, String
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
 from app.database import Base
-
 
 # ---------------------------------------------------------------------------
 # Pydantic — in-memory / API response models
@@ -85,6 +84,10 @@ class AISummary(BaseModel):
         default=0.0,
         description="Gemini API latency in milliseconds",
     )
+    model: str | None = Field(default=None, description="Gemini model ID used")
+    input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    estimated_cost_usd: float = Field(default=0.0, ge=0.0)
 
 
 class RemediationPlan(BaseModel):
@@ -101,6 +104,10 @@ class RemediationPlan(BaseModel):
     )
     generated_at: datetime = Field(default_factory=datetime.utcnow)
     latency_ms: float = Field(default=0.0)
+    model: str | None = Field(default=None)
+    input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    estimated_cost_usd: float = Field(default=0.0, ge=0.0)
 
 
 # ---------------------------------------------------------------------------
@@ -125,8 +132,13 @@ class AISummaryRecord(Base):
         index=True,
     )
     strategy = Column(String(50), nullable=False, default="executive_summary")
+    model = Column(String(100), nullable=True)
     summary_json = Column(JSON, nullable=False)     # AISummary serialized
     latency_ms = Column(Float, nullable=True)
+    input_tokens = Column(Integer, nullable=True, default=0)
+    output_tokens = Column(Integer, nullable=True, default=0)
+    estimated_cost_usd = Column(Float, nullable=True, default=0.0)
+    error = Column(Text, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     scan = relationship("ScanRecord", back_populates="ai_summaries", foreign_keys=[scan_id])

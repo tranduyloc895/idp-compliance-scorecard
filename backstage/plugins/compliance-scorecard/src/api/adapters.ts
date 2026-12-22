@@ -96,6 +96,9 @@ export interface RawAIRecommendation {
   urgency: AIRecommendation['urgency'];
   confidence: number;
   latency_ms: number | null;
+  input_tokens?: number;
+  output_tokens?: number;
+  estimated_cost_usd?: number;
 }
 
 /** GET /findings/{id}/compare-recommendations */
@@ -190,6 +193,9 @@ export function toAIRecommendation(raw: RawAIRecommendation): AIRecommendation {
     urgency: raw.urgency,
     confidence: raw.confidence,
     latency_ms: raw.latency_ms ?? 0,
+    input_tokens: raw.input_tokens,
+    output_tokens: raw.output_tokens,
+    estimated_cost_usd: raw.estimated_cost_usd,
   };
 }
 

@@ -43,8 +43,10 @@ CIS_BENCHMARK_CONTEXT = """
 
 ### CIS Amazon EKS Benchmark v1.2.0 — Section 3: Worker Nodes (kube-bench `--benchmark eks-1.2.0`)
 NOTE: Kubelet and worker-node host checks CANNOT be fixed via workload Pod/Deployment YAML.
-On Amazon EKS Managed Node Groups (AL2023), configure kubelet via `apiVersion: node.eks.aws/v1alpha1`
-`kind: NodeConfig` in the EC2 Launch Template user data (not applicable on Fargate / EKS Auto Mode).
+On Amazon EKS Managed Node Groups (AL2023), configure kubelet via `apiVersion: node.eks.aws/v1alpha1`,
+`kind: NodeConfig` with settings nested strictly under `spec.kubelet.config` (for example:
+`spec.kubelet.config.authentication.anonymous.enabled: false`, `spec.kubelet.config.authorization.mode: Webhook`,
+`spec.kubelet.config.protectKernelDefaults: true`), passed in EC2 Launch Template user data (not applicable on Fargate / EKS Auto Mode).
 - 3.1.1–3.1.4 (CIS K8s v1.8 4.1.1/4.1.2/4.1.9/4.1.10): kubeconfig & kubelet config permissions (644/600) and ownership (root:root)
 - 3.2.1 (CIS K8s v1.8 4.2.1): Kubelet anonymous auth disabled (`authentication.anonymous.enabled: false`)
 - 3.2.2 (CIS K8s v1.8 4.2.2): Kubelet authorization mode not AlwaysAllow (`authorization.mode: Webhook`)
@@ -124,8 +126,8 @@ Respond with valid JSON exactly matching this schema:
 
 CONTEXT_ENRICHED_PROMPT_TEMPLATE = """\
 You are a Kubernetes security expert specializing in CIS Benchmarks, NSA/CISA hardening, \
-and production Kubernetes security. Analyze this compliance violation using the provided \
-reference context to give a comprehensive, accurate fix.
+and production Amazon EKS security. Analyze this compliance violation using the real \
+workload metadata and reference context to give a precise, directly applicable fix.
 
 ## Violation Details
 - Finding ID: {finding_id}
@@ -135,14 +137,17 @@ reference context to give a comprehensive, accurate fix.
 - Source: {source}
 - Description: {description}
 
+## Real Workload & Scanner Context
+{workload_context}
+
 ---
 
 ## Reference Context
 
-### CIS Kubernetes Benchmark v1.8
+### CIS Kubernetes Benchmark v1.8 & CIS Amazon EKS Benchmark v1.2.0
 {cis_benchmark_excerpt}
 
-### NSA/CISA Kubernetes Hardening Guide
+### NSA/CISA Kubernetes Hardening Guide v1.2
 {nsa_cisa_excerpt}
 
 ### Kubernetes Security Documentation
@@ -151,10 +156,14 @@ reference context to give a comprehensive, accurate fix.
 ---
 
 ## Instructions
-1. Identify the exact root cause of this violation and its security impact
-2. Provide a drop-in YAML patch that resolves the violation (copy-paste ready)
-3. List the specific CIS Benchmark control numbers this violation affects
-4. Assess urgency based on exploitability and impact
+1. Identify the exact root cause of this violation and its security impact on this specific target.
+2. Provide a valid YAML snippet in `yaml_fix` (2-space indentation only, never tab characters) that resolves ONLY this violation using the REAL workload name, namespace, container name, and image from the context above (never use placeholders like YOUR_DEPLOYMENT_NAME, my-app, or <tag>).
+3. Scope rules:
+   - For Kyverno workload policy findings: patch the exact workload kind/name/namespace/container and avoid bundling unrelated breaking changes (for example, do not add runAsNonRoot to a privilege-escalation-only fix).
+   - For Trivy image or CVE findings: explain upgrading the affected package or base image in the Dockerfile + CI rebuild, and provide the Deployment image update YAML for the exact container and image repository.
+   - For kube-bench worker-node / kubelet / control-plane findings: NEVER emit a workload Pod/Deployment YAML. Instead output an Amazon EKS AL2023 `NodeConfig` (`apiVersion: node.eks.aws/v1alpha1`, `kind: NodeConfig`) or node/cluster remediation YAML and clearly state when it does not apply (e.g., AWS Fargate, EKS Auto Mode, or AWS-managed EKS control plane).
+4. List accurate CIS Benchmark control numbers matching CIS Kubernetes Benchmark v1.8 / CIS Amazon EKS Benchmark v1.2.0 (leave empty if no CIS control directly applies — do NOT misattribute CIS 5.4.1 to image tags).
+5. Assess urgency based on exploitability and impact.
 
 Respond with valid JSON exactly matching this schema:
 {response_schema}
@@ -196,8 +205,9 @@ def build_context_enriched_prompt(
     source: str,
     description: str,
     response_schema: str,
+    workload_context: str = "No additional scanner metadata provided.",
 ) -> str:
-    """Build context-enriched prompt với CIS Benchmark + K8s security context."""
+    """Build context-enriched prompt với workload metadata + CIS/NSA/EKS security context."""
     return CONTEXT_ENRICHED_PROMPT_TEMPLATE.format(
         finding_id=finding_id,
         resource_kind=resource_kind,
@@ -207,6 +217,7 @@ def build_context_enriched_prompt(
         severity=severity,
         source=source,
         description=description,
+        workload_context=workload_context or "No additional scanner metadata provided.",
         cis_benchmark_excerpt=CIS_BENCHMARK_CONTEXT,
         nsa_cisa_excerpt=NSA_CISA_CONTEXT,
         k8s_security_docs=K8S_SECURITY_DOCS,

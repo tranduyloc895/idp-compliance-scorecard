@@ -113,23 +113,39 @@ class ComplianceCache:
             logger.warning("Redis set_findings error: %s", e)
 
     # -----------------------------------------------------------------------
-    # AI Recommendations
+    # AI Recommendations (keyed by scan_id so new scans never serve stale data)
     # -----------------------------------------------------------------------
 
-    async def get_ai_recommendation(self, finding_id: str, strategy: str) -> Optional[dict]:
-        """Lấy cached AI recommendation (costly to regenerate)."""
+    @staticmethod
+    def _ai_rec_key(finding_id: str, strategy: str, scan_id: Optional[int] = None) -> str:
+        scope = str(scan_id) if scan_id is not None else "any"
+        return f"{KEY_AI_REC}:{scope}:{finding_id}:{strategy}"
+
+    async def get_ai_recommendation(
+        self,
+        finding_id: str,
+        strategy: str,
+        scan_id: Optional[int] = None,
+    ) -> Optional[dict]:
+        """Lấy cached AI recommendation theo (scan_id, finding_id, strategy)."""
         try:
-            cached = await self._redis_client().get(f"{KEY_AI_REC}:{finding_id}:{strategy}")
+            cached = await self._redis_client().get(self._ai_rec_key(finding_id, strategy, scan_id))
             if cached:
                 return json.loads(cached)
         except Exception as e:
             logger.warning("Redis get_ai_recommendation error: %s", e)
         return None
 
-    async def set_ai_recommendation(self, finding_id: str, strategy: str, rec: dict) -> None:
+    async def set_ai_recommendation(
+        self,
+        finding_id: str,
+        strategy: str,
+        rec: dict,
+        scan_id: Optional[int] = None,
+    ) -> None:
         try:
             await self._redis_client().setex(
-                f"{KEY_AI_REC}:{finding_id}:{strategy}",
+                self._ai_rec_key(finding_id, strategy, scan_id),
                 self.TTL_AI_REC,
                 json.dumps(rec),
             )
