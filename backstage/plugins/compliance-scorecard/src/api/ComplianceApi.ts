@@ -84,6 +84,10 @@ export interface Finding {
   workload: { kind: string; name: string } | null;
   title: string;
   description: string;
+  /** Nguồn xác định mức độ cho Trivy ('trivy' | 'cvss_fallback'); null với Kyverno/kube-bench */
+  severity_source?: 'trivy' | 'cvss_fallback' | string | null;
+  /** Metadata gọn từ collector (image, container_name, policy, score, test_number...) */
+  metadata?: Record<string, unknown> | null;
   collected_at: string;
 }
 

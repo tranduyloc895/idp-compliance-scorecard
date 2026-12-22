@@ -1,25 +1,18 @@
-# Fix Template: disallow-privilege-escalation
-# CIS Kubernetes Benchmark 5.2.5
-# Apply: Set allowPrivilegeEscalation: false
+# Fix Template: disallow-privilege-escalation (WS-002)
+# Reference: CIS Kubernetes Benchmark v1.8 5.2.6 | NIST SP 800-190 Section 4.2
+# Target: ${workload_kind}/${workload_name} (namespace: ${namespace}, container: ${container_name})
+# Note: Only sets allowPrivilegeEscalation: false (does not force runAsNonRoot), so it can be
+# safely applied even to legacy root-based images without breaking startup.
 
 apiVersion: apps/v1
-kind: Deployment
+kind: ${workload_kind}
 metadata:
-  name: YOUR_DEPLOYMENT_NAME
-  namespace: YOUR_NAMESPACE
+  name: ${workload_name}
+  namespace: ${namespace}
 spec:
   template:
     spec:
       containers:
-        - name: YOUR_CONTAINER_NAME
+        - name: ${container_name}
           securityContext:
-            allowPrivilegeEscalation: false    # <-- Main fix
-            runAsNonRoot: true
-            runAsUser: 1000
-
-# What is privilege escalation?
-# A process can gain more privileges than its parent (e.g., via setuid binaries).
-# Setting allowPrivilegeEscalation: false prevents this even if the binary has setuid.
-#
-# Impact: Almost always safe to disable.
-# Only exception: Containers that intentionally use setuid programs (very rare).
+            allowPrivilegeEscalation: false

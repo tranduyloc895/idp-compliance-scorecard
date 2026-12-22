@@ -1,0 +1,9 @@
+# Fix Template: CIS Amazon EKS Benchmark v1.2.0 ${cis_control} (Node File Ownership)
+# Scope: Worker Node host filesystem (cannot be fixed via workload Pod/Deployment YAML).
+# Where to apply: Amazon EKS Managed Node Group EC2 Launch Template user data (cloud-init),
+# or verify AMI hardening in infrastructure/02-cluster-eks/.
+# Not applicable: AWS Fargate or EKS Auto Mode (host filesystem is AWS-managed).
+
+#cloud-config
+runcmd:
+  - chown root:root ${target_file}

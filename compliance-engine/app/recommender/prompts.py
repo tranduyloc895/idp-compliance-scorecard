@@ -13,37 +13,51 @@ from __future__ import annotations
 
 # ---------------------------------------------------------------------------
 # Reference context excerpts — dùng trong context_enriched prompt
-# CIS Kubernetes Benchmark v1.8 + NSA Hardening Guide + K8s Security Docs
+# Thống nhất hoàn toàn với `app/recommender/rules.py` (audit 5.4 mục 7):
+#   - CIS Kubernetes Benchmark v1.8 (Section 1, 4, 5)
+#   - CIS Amazon EKS Benchmark v1.2.0 (Section 3 — Worker Nodes, kube-bench v0.8.0)
+#   - NSA/CISA Kubernetes Hardening Guide v1.2 (2022)
+#   - NIST SP 800-190 Application Container Security Guide
 # ---------------------------------------------------------------------------
 
 CIS_BENCHMARK_CONTEXT = """
-## CIS Kubernetes Benchmark v1.8 — Key Controls
+## CIS Kubernetes Benchmark v1.8 & CIS Amazon EKS Benchmark v1.2.0 — Verified Controls
 
-### Section 5.2 — Pod Security Standards
-- 5.2.4: Minimize the admission of containers with added capability (HIGH)
-  → Container should drop all capabilities: securityContext.capabilities.drop: [ALL]
-- 5.2.5: Minimize the admission of containers with allowPrivilegeEscalation (HIGH)
-  → Set allowPrivilegeEscalation: false to prevent setuid/setgid exploitation
-- 5.2.6: Minimize the admission of root containers (HIGH)
-  → Set runAsNonRoot: true and runAsUser: 1000 (non-zero UID)
-- 5.2.7: Minimize the admission of containers with the NET_RAW capability (MEDIUM)
-  → Drop ALL, add back only NET_BIND_SERVICE if truly needed
-- 5.2.11: Ensure resource limits are set (MEDIUM)
-  → resources.limits.cpu and resources.limits.memory must be defined
+### Section 5.2 (CIS K8s v1.8) — Pod Security Standards
+- 5.2.6: Minimize the admission of containers with allowPrivilegeEscalation (HIGH)
+  → Set container securityContext.allowPrivilegeEscalation: false
+- 5.2.7: Minimize the admission of root containers (HIGH)
+  → Set runAsNonRoot: true and non-zero runAsUser (e.g., 1000)
+- 5.2.8: Minimize the admission of containers with the NET_RAW capability (HIGH)
+  → Drop ALL capabilities; add back only strictly required capabilities
+- 5.2.9: Minimize the admission of containers with added capabilities (HIGH)
+  → Set securityContext.capabilities.drop: [ALL]
 
-### Section 5.3 — Network Policies
-- 5.3.2: Ensure all namespaces have network policies defined (MEDIUM)
-  → Default-deny policy + explicit allow rules for required traffic
+### Section 5.3–5.5 (CIS K8s v1.8) — Network, Secrets & Image Provenance
+- 5.3.2: Ensure that all Namespaces have Network Policies defined (MEDIUM)
+  → Default-deny NetworkPolicy + explicit DNS/ingress allow rules
+- 5.4.1: Prefer using secrets as files over secrets as environment variables (MEDIUM)
+  → Mount Secrets as volumes instead of env/envFrom (NOT related to image ':latest' tags)
+- 5.5.1: Configure Image Provenance / pin image versions (HIGH; see also NIST SP 800-190 4.1)
+  → Avoid ':latest'; pin immutable version tags or @sha256 digests and rebuild patched base images for CVEs
 
-### Section 5.4 — Secrets Management
-- 5.4.1: Prefer using secrets as files over environment variables (MEDIUM)
-  → Mount secrets as volumes, not env vars to prevent log exposure
+### CIS Amazon EKS Benchmark v1.2.0 — Section 3: Worker Nodes (kube-bench `--benchmark eks-1.2.0`)
+NOTE: Kubelet and worker-node host checks CANNOT be fixed via workload Pod/Deployment YAML.
+On Amazon EKS Managed Node Groups (AL2023), configure kubelet via `apiVersion: node.eks.aws/v1alpha1`
+`kind: NodeConfig` in the EC2 Launch Template user data (not applicable on Fargate / EKS Auto Mode).
+- 3.1.1–3.1.4 (CIS K8s v1.8 4.1.1/4.1.2/4.1.9/4.1.10): kubeconfig & kubelet config permissions (644/600) and ownership (root:root)
+- 3.2.1 (CIS K8s v1.8 4.2.1): Kubelet anonymous auth disabled (`authentication.anonymous.enabled: false`)
+- 3.2.2 (CIS K8s v1.8 4.2.2): Kubelet authorization mode not AlwaysAllow (`authorization.mode: Webhook`)
+- 3.2.3 (CIS K8s v1.8 4.2.3): Kubelet client CA file configured (`authentication.x509.clientCAFile`)
+- 3.2.4 (CIS K8s v1.8 4.2.4): Kubelet read-only port disabled (`readOnlyPort: 0`)
+- 3.2.6 (CIS K8s v1.8 4.2.6): Kubelet `protectKernelDefaults: true` (requires matching kernel sysctls first)
+- 3.2.8 (CIS K8s v1.8 4.2.8): `--hostname-override` is required by Amazon EKS node registration (accepted EKS exception)
+- 3.2.9–3.2.11: `eventRecordQPS`, `rotateCertificates: true`, `serverTLSBootstrap: true`
+- 3.3.1: Prefer container-optimized OS (`BOTTLEROCKET_x86_64` or AL2023 EKS AMI)
 
-### CIS 1.2.1 — API Server: Anonymous Authentication
-  → --anonymous-auth=false prevents unauthenticated K8s API access
-
-### CIS 4.2.1 — Kubelet: Anonymous Authentication
-  → --anonymous-auth=false on kubelet prevents direct node API access
+### CIS K8s v1.8 1.2.1 — API Server Anonymous Authentication
+- On self-managed clusters: `--anonymous-auth=false` on kube-apiserver.
+- On Amazon EKS: control plane is AWS-managed (cannot edit flags); restrict cluster endpoint access and RBAC.
 """
 
 NSA_CISA_CONTEXT = """

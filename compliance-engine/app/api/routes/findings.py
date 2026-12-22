@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import and_, select, func
@@ -18,6 +18,44 @@ from app.models.finding import ComplianceCategory, FindingRecord, FindingStatus,
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/findings", tags=["findings"])
+
+_PUBLIC_METADATA_KEYS: tuple[str, ...] = (
+    "severity_source",
+    "container_name",
+    "image",
+    "policy",
+    "rule",
+    "check_level",
+    "fixable_count",
+    "vulnerability_id",
+    "vulnerability_ids",
+    "package",
+    "installed_version",
+    "fixed_version",
+    "score",
+    "cvss_fallback_count",
+    "unscored_fixable_unknown_count",
+    "test_number",
+)
+
+
+def _public_metadata(raw_metadata: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """Trả phần metadata hữu ích (gọn, an toàn) cho API/UI từ raw_metadata đã lưu DB."""
+    if not isinstance(raw_metadata, dict):
+        return None
+    subset = {
+        key: raw_metadata[key]
+        for key in _PUBLIC_METADATA_KEYS
+        if key in raw_metadata and raw_metadata[key] not in (None, "")
+    }
+    return subset or None
+
+
+def _severity_source(raw_metadata: Optional[dict[str, Any]]) -> Optional[str]:
+    if not isinstance(raw_metadata, dict):
+        return None
+    val = raw_metadata.get("severity_source")
+    return str(val) if val else None
 
 
 @router.get("")
@@ -114,6 +152,8 @@ async def list_findings(
                 "workload_name": f.workload_name,
                 "title": f.title,
                 "description": f.description,
+                "severity_source": _severity_source(f.raw_metadata),
+                "metadata": _public_metadata(f.raw_metadata),
                 "collected_at": f.collected_at.isoformat(),
                 "scan_id": f.scan_id,
             }
@@ -158,6 +198,8 @@ async def get_finding(finding_db_id: int, db: DBSession) -> dict:
         ),
         "title": finding.title,
         "description": finding.description,
+        "severity_source": _severity_source(finding.raw_metadata),
+        "metadata": _public_metadata(finding.raw_metadata),
         "collected_at": finding.collected_at.isoformat(),
         "scan_id": finding.scan_id,
     }

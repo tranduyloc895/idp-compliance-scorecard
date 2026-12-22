@@ -47,6 +47,8 @@ export interface RawFinding {
   workload_name?: string | null;
   title: string;
   description: string | null;
+  severity_source?: string | null;
+  metadata?: Record<string, unknown> | null;
   collected_at: string;
   scan_id: number;
 }
@@ -129,6 +131,8 @@ export function toFinding(raw: RawFinding): Finding {
         : null,
     title: raw.title,
     description: raw.description ?? '',
+    severity_source: raw.severity_source ?? null,
+    metadata: raw.metadata ?? null,
     collected_at: raw.collected_at,
   };
 }
