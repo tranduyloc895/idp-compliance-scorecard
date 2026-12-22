@@ -43,8 +43,10 @@ CIS_BENCHMARK_CONTEXT = """
 
 ### CIS Amazon EKS Benchmark v1.2.0 — Section 3: Worker Nodes (kube-bench `--benchmark eks-1.2.0`)
 NOTE: Kubelet and worker-node host checks CANNOT be fixed via workload Pod/Deployment YAML.
-On Amazon EKS Managed Node Groups (AL2023), configure kubelet via `apiVersion: node.eks.aws/v1alpha1`
-`kind: NodeConfig` in the EC2 Launch Template user data (not applicable on Fargate / EKS Auto Mode).
+On Amazon EKS Managed Node Groups (AL2023), configure kubelet via `apiVersion: node.eks.aws/v1alpha1`,
+`kind: NodeConfig` with settings nested strictly under `spec.kubelet.config` (for example:
+`spec.kubelet.config.authentication.anonymous.enabled: false`, `spec.kubelet.config.authorization.mode: Webhook`,
+`spec.kubelet.config.protectKernelDefaults: true`), passed in EC2 Launch Template user data (not applicable on Fargate / EKS Auto Mode).
 - 3.1.1–3.1.4 (CIS K8s v1.8 4.1.1/4.1.2/4.1.9/4.1.10): kubeconfig & kubelet config permissions (644/600) and ownership (root:root)
 - 3.2.1 (CIS K8s v1.8 4.2.1): Kubelet anonymous auth disabled (`authentication.anonymous.enabled: false`)
 - 3.2.2 (CIS K8s v1.8 4.2.2): Kubelet authorization mode not AlwaysAllow (`authorization.mode: Webhook`)
@@ -155,7 +157,7 @@ workload metadata and reference context to give a precise, directly applicable f
 
 ## Instructions
 1. Identify the exact root cause of this violation and its security impact on this specific target.
-2. Provide a valid YAML snippet in `yaml_fix` that resolves ONLY this violation using the REAL workload name, namespace, container name, and image from the context above (never use placeholders like YOUR_DEPLOYMENT_NAME, my-app, or <tag>).
+2. Provide a valid YAML snippet in `yaml_fix` (2-space indentation only, never tab characters) that resolves ONLY this violation using the REAL workload name, namespace, container name, and image from the context above (never use placeholders like YOUR_DEPLOYMENT_NAME, my-app, or <tag>).
 3. Scope rules:
    - For Kyverno workload policy findings: patch the exact workload kind/name/namespace/container and avoid bundling unrelated breaking changes (for example, do not add runAsNonRoot to a privilege-escalation-only fix).
    - For Trivy image or CVE findings: explain upgrading the affected package or base image in the Dockerfile + CI rebuild, and provide the Deployment image update YAML for the exact container and image repository.

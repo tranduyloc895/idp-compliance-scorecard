@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from typing import Literal
 
@@ -44,6 +45,16 @@ MODEL_PRICING_USD_PER_1M: dict[str, tuple[float, float]] = {
 DEFAULT_PRICING_USD_PER_1M: tuple[float, float] = (0.30, 2.50)
 
 _TRANSIENT_MARKERS = ("429", "503", "resource_exhausted", "unavailable", "rate limit", "overloaded")
+_RE_RETRY_DELAY = re.compile(r"(?:retryDelay['\"]?\s*[:=]\s*['\"]?|retry in\s+)(\d+(?:\.\d+)?)s", re.IGNORECASE)
+
+
+def parse_retry_delay_seconds(error_msg: str, default_delay: float, max_delay: float = 65.0) -> float:
+    """Trích thời gian chờ từ lỗi 429 của Google (`retryDelay: '29s'` / `retry in 29.5s`)."""
+    m = _RE_RETRY_DELAY.search(error_msg)
+    if not m:
+        return default_delay
+    server_delay = float(m.group(1)) + 1.0  # +1s buffer tránh đụng lại đúng ranh giới phút
+    return min(max(server_delay, default_delay), max_delay)
 
 
 def extract_usage_tokens(response: object) -> tuple[int, int]:
@@ -139,7 +150,10 @@ class AIRecommendationSchema(BaseModel):
     )
     yaml_fix: str = Field(
         ...,
-        description="Drop-in YAML snippet that resolves the violation. Must be valid YAML.",
+        description=(
+            "Drop-in YAML snippet that resolves the violation. Must be valid YAML "
+            "using 2-space indentation only (never use tab characters)."
+        ),
     )
     impact_if_unfixed: str = Field(
         ...,
@@ -180,8 +194,8 @@ class AIRecommender:
         self,
         api_key: str,
         model: str = "gemini-3.5-flash-lite",
-        max_retries: int = 3,
-        retry_base_delay: float = 1.5,
+        max_retries: int = 5,
+        retry_base_delay: float = 2.0,
         health_cache_ttl: float = 60.0,
     ) -> None:
         self.client = genai.Client(api_key=api_key)
@@ -211,9 +225,14 @@ class AIRecommender:
         prompt = self._build_prompt(finding, strategy)
 
         start_time = time.perf_counter()
+        self._last_attempt_latency_ms: float | None = None
         try:
             response = await self._call_gemini(prompt)
-            latency_ms = (time.perf_counter() - start_time) * 1000
+            latency_ms = (
+                self._last_attempt_latency_ms
+                if self._last_attempt_latency_ms is not None
+                else (time.perf_counter() - start_time) * 1000
+            )
             input_tokens, output_tokens = extract_usage_tokens(response)
             cost_usd = estimate_cost_usd(self.model, input_tokens, output_tokens)
 
@@ -306,19 +325,30 @@ class AIRecommender:
         )
 
     async def _run_with_retry(self, fn):
-        """Chạy gọi SDK đồng bộ trong executor với exponential backoff cho lỗi 429/503."""
+        """
+        Chạy gọi SDK đồng bộ trong executor với backoff cho lỗi tạm thời 429/503.
+
+        Tôn trọng `retryDelay` do Gemini trả về trong lỗi 429 (Free Tier 15 RPM),
+        và lưu riêng latency của lượt gọi thành công (`_last_attempt_latency_ms`)
+        để thời gian sleep chờ quota không làm méo số liệu latency suy luận.
+        """
         loop = asyncio.get_running_loop()
         last_exc: Exception | None = None
         for attempt in range(max(1, self.max_retries)):
+            t_attempt = time.perf_counter()
             try:
-                return await loop.run_in_executor(None, fn)
+                resp = await loop.run_in_executor(None, fn)
+                self._last_attempt_latency_ms = (time.perf_counter() - t_attempt) * 1000.0
+                return resp
             except Exception as exc:
                 last_exc = exc
-                msg = str(exc).lower()
-                is_transient = any(marker in msg for marker in _TRANSIENT_MARKERS)
+                msg = str(exc)
+                msg_lower = msg.lower()
+                is_transient = any(marker in msg_lower for marker in _TRANSIENT_MARKERS)
                 if not is_transient or attempt + 1 >= self.max_retries:
                     raise
-                delay = self.retry_base_delay * (2**attempt)
+                backoff = self.retry_base_delay * (2**attempt)
+                delay = parse_retry_delay_seconds(msg, default_delay=backoff)
                 logger.warning(
                     "Transient Gemini error (attempt %d/%d), retrying in %.1fs: %s",
                     attempt + 1,

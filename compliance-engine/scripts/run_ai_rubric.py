@@ -277,10 +277,19 @@ async def run_experiment(
     delay_seconds: float,
     out_dir: Path,
     seed: int = 42,
+    retry_failed: bool = False,
 ) -> dict[str, Any]:
-    """Chạy toàn bộ ma trận thực nghiệm và xuất tất cả artefact."""
+    """Chạy toàn bộ ma trận thực nghiệm (hoặc chỉ chạy lại các lượt lỗi với `retry_failed=True`)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     rule_recommender = RuleBasedRecommender()
+
+    # Nạp lại các lượt AI đã thành công từ raw_outputs.json nếu --retry-failed
+    cached_ok: dict[tuple[str, str, int], dict[str, Any]] = {}
+    raw_path = out_dir / "raw_outputs.json"
+    if retry_failed and raw_path.is_file():
+        for prev in json.loads(raw_path.read_text(encoding="utf-8")):
+            if prev.get("approach") != "rule_based" and prev.get("available"):
+                cached_ok[(prev["sample_id"], prev["approach"], int(prev["run"]))] = prev
 
     rows: list[dict[str, Any]] = []
     raw_outputs: list[dict[str, Any]] = []
@@ -369,6 +378,27 @@ async def run_experiment(
         for strategy in strategies:
             approach = f"ai_{strategy}"
             for run_idx in range(1, runs + 1):
+                prev_ok = cached_ok.get((sid, approach, run_idx))
+                if prev_ok is not None:
+                    row = {k: prev_ok[k] for k in _RESULT_CSV_FIELDS}
+                    rows.append(row)
+                    raw_outputs.append(prev_ok)
+                    if run_idx == 1:
+                        run1_candidates[sid][approach] = {
+                            "available": True,
+                            "summary": prev_ok.get("root_cause", ""),
+                            "explanation": f"Impact if unfixed: {prev_ok.get('impact_if_unfixed', '')}",
+                            "yaml_fix": prev_ok.get("yaml_fix", ""),
+                            "references": prev_ok.get("references", "None"),
+                            "layer1": {
+                                "yaml_valid": bool(prev_ok["yaml_valid"]),
+                                "no_placeholders": bool(prev_ok["no_placeholders"]),
+                                "scope_correct": bool(prev_ok["scope_correct"]),
+                                "auto_pass": bool(prev_ok["auto_pass"]),
+                            },
+                        }
+                    continue
+
                 t_ai = time.perf_counter()
                 try:
                     ai_rec = await ai_recommender.recommend(unified, strategy=strategy)  # type: ignore[arg-type]
@@ -731,9 +761,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Comma-separated AI strategies (default: basic,context_enriched)",
     )
     p.add_argument("--model", type=str, default="gemini-3.5-flash-lite", help="Gemini model ID")
-    p.add_argument("--delay", type=float, default=0.5, help="Delay (seconds) between live AI calls")
+    p.add_argument(
+        "--delay",
+        type=float,
+        default=4.2,
+        help="Delay (seconds) between live AI calls (default 4.2s fits Gemini Free Tier 15 RPM)",
+    )
     p.add_argument("--seed", type=int, default=42, help="Random seed for blind option shuffling")
     p.add_argument("--mock", action="store_true", help="Run with mocked Gemini (0 network, 0 cost)")
+    p.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="Keep succeeded rows in out-dir/raw_outputs.json and re-run only failed AI rows",
+    )
     p.add_argument("--decode-scores", type=Path, default=None, help="Decode a completed blind scores CSV")
     p.add_argument("--key", type=Path, default=None, help="Path to blind_key.json (required with --decode-scores)")
     return p.parse_args(argv)
@@ -773,6 +813,7 @@ def main(argv: list[str] | None = None) -> int:
             delay_seconds=delay,
             out_dir=args.out_dir,
             seed=args.seed,
+            retry_failed=args.retry_failed,
         )
     )
     print(f"Completed rubric run -> {args.out_dir}")

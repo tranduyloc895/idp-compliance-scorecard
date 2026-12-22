@@ -38,6 +38,7 @@ from app.recommender.ai_recommender import (
     AIRecommender,
     estimate_cost_usd,
     extract_usage_tokens,
+    parse_retry_delay_seconds,
 )
 from app.recommender.rules import RuleBasedRecommender
 
@@ -125,6 +126,12 @@ class TestTokenAndCostAccounting:
         assert cost == pytest.approx(2.80)
         # gemini-3.8-flash: $0.75/1M in, $3.75/1M out
         assert estimate_cost_usd("models/gemini-3.8-flash", 1_000_000, 1_000_000) == pytest.approx(4.50)
+
+    def test_parse_retry_delay_seconds_respects_google_retry_info(self):
+        err = "429 RESOURCE_EXHAUSTED ... Please retry in 29.53s ... {'retryDelay': '29s'}"
+        assert parse_retry_delay_seconds(err, default_delay=2.0) == pytest.approx(30.53)
+        assert parse_retry_delay_seconds("503 UNAVAILABLE", default_delay=4.0) == pytest.approx(4.0)
+        assert parse_retry_delay_seconds("retryDelay: '120s'", default_delay=2.0, max_delay=65.0) == 65.0
 
     @pytest.mark.asyncio
     async def test_recommend_captures_tokens_cost_and_enriches_prompt(self):
