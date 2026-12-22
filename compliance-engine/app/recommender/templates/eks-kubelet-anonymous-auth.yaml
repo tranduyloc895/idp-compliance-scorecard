@@ -1,0 +1,16 @@
+# Fix Template: CIS Amazon EKS Benchmark v1.2.0 3.2.1 (Kubelet Anonymous Auth)
+# Equivalent generic CIS Kubernetes Benchmark v1.8: 4.2.1
+# Scope: Worker Node kubelet configuration (cannot be fixed via workload Pod/Deployment YAML).
+# Where to apply: Pass this AL2023 NodeConfig (MIME part: application/node.eks.aws) in the
+# EKS Managed Node Group EC2 Launch Template user_data (infrastructure/02-cluster-eks/) and
+# roll the node group so nodeadm writes /etc/kubernetes/kubelet/config.json.d/.
+# Not applicable: AWS Fargate or EKS Auto Mode (kubelet config is AWS-managed).
+
+apiVersion: node.eks.aws/v1alpha1
+kind: NodeConfig
+spec:
+  kubelet:
+    config:
+      authentication:
+        anonymous:
+          enabled: false

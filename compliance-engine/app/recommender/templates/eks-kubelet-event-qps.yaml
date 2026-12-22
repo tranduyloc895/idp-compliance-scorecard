@@ -1,0 +1,13 @@
+# Fix Template: CIS Amazon EKS Benchmark v1.2.0 3.2.9 (Kubelet Event Record QPS)
+# Equivalent generic CIS Kubernetes Benchmark v1.8: 4.2.9
+# Scope: Worker Node kubelet configuration (cannot be fixed via workload Pod/Deployment YAML).
+# Where to apply: Pass this AL2023 NodeConfig in the EKS Managed Node Group EC2 Launch
+# Template user_data (infrastructure/02-cluster-eks/) and roll the node group.
+# Not applicable: AWS Fargate or EKS Auto Mode.
+
+apiVersion: node.eks.aws/v1alpha1
+kind: NodeConfig
+spec:
+  kubelet:
+    config:
+      eventRecordQPS: 5

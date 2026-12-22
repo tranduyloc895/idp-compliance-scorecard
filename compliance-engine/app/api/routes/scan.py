@@ -176,7 +176,7 @@ async def _run_scan_background(
     """
     from app.database import get_session_factory
     from app.collector.aggregator import ComplianceAggregator
-    from app.normalizer.mapper import NormalizerMapper, merge_duplicates
+    from app.normalizer.mapper import NormalizerMapper, enrich_workload_metadata, merge_duplicates
     from app.scorer.scopes import build_scores
     from app.models.finding import FindingRecord, FindingType
     from app.models.score import ScoreRecord, ScoreScope
@@ -208,8 +208,11 @@ async def _run_scan_background(
             collected = await aggregator.collect_all(namespace)
 
             # 2. Normalize + gộp cùng check trên Deployment/ReplicaSet/Pod (audit 5.3)
+            #    + bổ sung container_name/image từ Trivy sang Kyverno cùng workload
             mapper = NormalizerMapper()
-            unified_findings = merge_duplicates(mapper.normalize_all(collected.findings))
+            unified_findings = enrich_workload_metadata(
+                merge_duplicates(mapper.normalize_all(collected.findings))
+            )
 
             # 3. Score theo phạm vi: cluster|namespace, infrastructure, từng workload
             scan_scores = build_scores(unified_findings, collected.sources, scan_id, namespace)
@@ -231,6 +234,7 @@ async def _run_scan_background(
                     workload_name=uf.workload_name,
                     title=uf.title,
                     description=uf.description,
+                    raw_metadata=uf.raw_metadata,
                     collected_at=uf.collected_at,
                 )
                 db.add(record)

@@ -12,7 +12,7 @@ from enum import Enum
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -109,7 +109,7 @@ class UnifiedComplianceFinding(BaseModel):
 
     finding_type: FindingType = FindingType.CHECK
 
-    # Optional raw metadata (không persist, chỉ dùng cho recommender context)
+    # Optional raw metadata (persisted in FindingRecord.raw_metadata for API metadata & recommender rendering)
     raw_metadata: Optional[dict[str, Any]] = Field(default=None, exclude=True)
 
 
@@ -159,6 +159,9 @@ class FindingRecord(Base):
     title = Column(String(500), nullable=False)
     description = Column(Text, nullable=True)
 
+    # Raw collector metadata (container_name, image, severity_source, CVE/CIS details...)
+    raw_metadata = Column(JSON, nullable=True)
+
     collected_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     scan = relationship("ScanRecord", back_populates="findings")
@@ -182,4 +185,5 @@ class FindingRecord(Base):
             workload_kind=self.workload_kind,
             workload_name=self.workload_name,
             finding_type=FindingType(self.finding_type or "check"),
+            raw_metadata=self.raw_metadata,
         )

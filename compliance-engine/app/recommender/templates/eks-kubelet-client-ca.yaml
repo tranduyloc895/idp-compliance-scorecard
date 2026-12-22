@@ -1,0 +1,16 @@
+# Fix Template: CIS Amazon EKS Benchmark v1.2.0 3.2.3 (Kubelet Client CA File)
+# Equivalent generic CIS Kubernetes Benchmark v1.8: 4.2.3
+# Scope: Worker Node kubelet configuration (cannot be fixed via workload Pod/Deployment YAML).
+# Where to apply: Pass this AL2023 NodeConfig in the EKS Managed Node Group EC2 Launch
+# Template user_data (infrastructure/02-cluster-eks/). EKS AL2023 nodes configure
+# /etc/kubernetes/pki/ca.crt automatically; verify nodeadm drop-in config.
+# Not applicable: AWS Fargate or EKS Auto Mode.
+
+apiVersion: node.eks.aws/v1alpha1
+kind: NodeConfig
+spec:
+  kubelet:
+    config:
+      authentication:
+        x509:
+          clientCAFile: /etc/kubernetes/pki/ca.crt

@@ -141,9 +141,11 @@ async def test_workload_a_real(tmp_path):
     assert r.total_findings == 12  # 9 Kyverno + 3 check; CVE không được đếm
 
 
-# 7 CVE (13 finding) của `nginx:latest` ở lab 2026-12-10 + V3Score thật mà
-# `trivy-operator` ghi vào `VulnerabilityReport` (`io.go#L167`), trong khi
-# `severity` bị `io.go#L154` ghi đè thành `UNKNOWN` do `SeveritySource` rỗng.
+# 7 CVE (13 finding) của `nginx:latest` ở lab 2026-12-10.
+# LƯU Ý: trường `score` (CVSS v3) dưới đây lấy từ Trivy CLI chạy trong CI
+# (workflow diag-trivy-severity ngày 2026-12-15), KHÔNG phải chụp từ
+# VulnerabilityReport CRD trên cluster thật (chưa có bằng chứng trực tiếp
+# trường `score` trong CRD; sẽ kiểm trên EKS ở lab 6).
 _A_20261210_UNKNOWN_WITH_CVSS: list[dict] = [
     {"vulnerabilityID": "CVE-2026-124851", "resource": "libzstd1", "installedVersion": "1.5.7+dfsg-1", "fixedVersion": "1.5.7+dfsg-1+deb13u1", "severity": "UNKNOWN", "score": 7.5},
     {"vulnerabilityID": "CVE-2026-136270", "resource": "libc-bin", "installedVersion": "2.41-12+deb13u5", "fixedVersion": "2.41-12+deb13u6", "severity": "UNKNOWN", "score": 7.8},
@@ -172,6 +174,8 @@ async def test_abc_scores_with_cvss_fallback(tmp_path):
     c_rep = _report("c-fair")
     for v in c_rep["report"]["vulnerabilities"]:
         if v["severity"] == "UNKNOWN":
+            # Giá trị giả định (synthetic) để kiểm fallback trên CVE UNKNOWN của C
+            # không làm sai lệch kết quả (C vốn đã FAIL cả 3 mức từ các CVE có severity sẵn).
             v["score"] = 6.5
 
     b_rep = _report("b-excellent", cves=[], image="retail-store/workload-b-excellent:ci")

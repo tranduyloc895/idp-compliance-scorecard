@@ -83,9 +83,27 @@ check(['kyverno', 'trivy', 'kube-bench'].includes(f.source), 'finding.source enu
 // P2: findings.json lấy finding_type=check; CVE chi tiết nằm ở findings-vulnerability.json
 check(findings.items.every(i => i.finding_type === 'check'), 'finding.finding_type = check (finding_type=check)');
 check(findings.items.some(i => i.source === 'trivy'), 'trivy image checks present among checks');
+check(
+  findings.items.every(i => i.severity_source === null || isStr(i.severity_source)),
+  'finding.severity_source is string|null',
+);
+check(
+  findings.items
+    .filter(i => i.source === 'trivy')
+    .every(i => ['trivy', 'cvss_fallback'].includes(i.severity_source)),
+  'trivy check findings expose severity_source (trivy|cvss_fallback)',
+);
+check(
+  findings.items.every(i => i.metadata === null || (typeof i.metadata === 'object' && !Array.isArray(i.metadata))),
+  'finding.metadata is object|null',
+);
 const vulns = adapters.toFindingsResponse(load('findings-vulnerability.json'));
 check(vulns.total > 0 && vulns.items.every(i => i.finding_type === 'vulnerability' && i.source === 'trivy'),
   'findings-vulnerability.json -> finding_type = vulnerability, source trivy');
+check(
+  vulns.items.every(i => ['trivy', 'cvss_fallback'].includes(i.severity_source)),
+  'trivy vulnerability findings expose severity_source',
+);
 check(findings.items.every(i => i.workload === null || (isStr(i.workload.kind) && isStr(i.workload.name))), 'finding.workload object|null');
 check(findings.items.some(i => i.workload !== null), 'some findings attributed to a workload');
 

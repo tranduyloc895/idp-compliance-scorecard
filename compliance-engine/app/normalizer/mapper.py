@@ -107,6 +107,54 @@ def merge_duplicates(findings: list[UnifiedComplianceFinding]) -> list[UnifiedCo
     return list(merged.values())
 
 
+def enrich_workload_metadata(
+    findings: list[UnifiedComplianceFinding],
+) -> list[UnifiedComplianceFinding]:
+    """
+    Bổ sung `container_name` và `image` cho các finding thuộc cùng workload
+    (ví dụ Kyverno PolicyReport không chứa tên container/image, nhưng Trivy
+    VulnerabilityReport của cùng workload thì có).
+
+    Giúp RuleBasedRecommender và AIRecommender render YAML patch bằng tên
+    container và image thật của workload thay vì suy đoán/placeholder.
+    """
+    workload_meta: dict[tuple[Optional[str], str, str], dict[str, str]] = {}
+    for f in findings:
+        if not (f.workload_kind and f.workload_name and f.raw_metadata):
+            continue
+        key = (f.resource.namespace, f.workload_kind, f.workload_name)
+        entry = workload_meta.setdefault(key, {})
+        container = f.raw_metadata.get("container_name")
+        image = f.raw_metadata.get("image")
+        if container and "container_name" not in entry:
+            entry["container_name"] = str(container)
+        if image and "image" not in entry:
+            entry["image"] = str(image)
+
+    if not workload_meta:
+        return findings
+
+    for f in findings:
+        if not (f.workload_kind and f.workload_name):
+            continue
+        key = (f.resource.namespace, f.workload_kind, f.workload_name)
+        info = workload_meta.get(key)
+        if not info:
+            continue
+        meta = dict(f.raw_metadata or {})
+        changed = False
+        if not meta.get("container_name") and info.get("container_name"):
+            meta["container_name"] = info["container_name"]
+            changed = True
+        if not meta.get("image") and info.get("image"):
+            meta["image"] = info["image"]
+            changed = True
+        if changed:
+            f.raw_metadata = meta
+
+    return findings
+
+
 class NormalizerMapper:
     """
     Maps RawFinding from any source → UnifiedComplianceFinding.

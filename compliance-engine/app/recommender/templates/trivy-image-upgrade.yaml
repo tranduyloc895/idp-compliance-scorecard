@@ -1,0 +1,24 @@
+# Fix Template: Trivy image vulnerability check (${severity_upper})
+# Reference: NIST NVD CVE Database | NIST SP 800-190 Section 4.1 | NSA/CISA Kubernetes Hardening Guide v1.2
+# Target: ${workload_kind}/${workload_name} (namespace: ${namespace}, container: ${container_name})
+# Current image: ${current_image}
+# Fixable ${severity_upper} CVEs (${fixable_count}): ${cves_summary}
+#
+# Remediation steps:
+# 1. Inspect fixed package versions:
+#    trivy image --severity ${severity_upper} --ignore-unfixed ${current_image}
+# 2. Upgrade base image / OS packages in Dockerfile (e.g., apk upgrade or apt-get upgrade)
+#    and rebuild through CI so Trivy gate verifies 0 fixable ${severity_upper} CVEs.
+# 3. Update the workload manifest to the newly built patched image tag or @sha256 digest:
+
+apiVersion: apps/v1
+kind: ${workload_kind}
+metadata:
+  name: ${workload_name}
+  namespace: ${namespace}
+spec:
+  template:
+    spec:
+      containers:
+        - name: ${container_name}
+          image: "${patched_image}"

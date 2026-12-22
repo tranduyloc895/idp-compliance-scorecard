@@ -1,0 +1,19 @@
+# Fix Template: CIS Kubernetes Benchmark v1.8 1.2.1 (API Server Anonymous Auth)
+# Scope: Kubernetes Control Plane (kube-apiserver). Cannot be fixed via workload YAML.
+# IMPORTANT FOR AMAZON EKS:
+# On Amazon EKS, kube-apiserver flags are fully managed by AWS and cannot be edited by users.
+# Mitigate API exposure on EKS by restricting cluster endpoint access (private endpoint / CIDR
+# allowlist in infrastructure/02-cluster-eks/) and avoiding ClusterRoleBindings to system:anonymous.
+# For self-managed Kubernetes clusters, set --anonymous-auth=false in kube-apiserver manifest:
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver
+  namespace: kube-system
+spec:
+  containers:
+    - name: kube-apiserver
+      command:
+        - kube-apiserver
+        - --anonymous-auth=false

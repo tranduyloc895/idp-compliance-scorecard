@@ -1,0 +1,15 @@
+# Fix Template: CIS Amazon EKS Benchmark v1.2.0 3.3.1 (Container-Optimized OS)
+# Scope: EKS Managed Node Group AMI selection (cannot be fixed via workload Pod/Deployment YAML).
+# Where to apply: Update `ami_type` in Terraform (infrastructure/02-cluster-eks/) to
+# `BOTTLEROCKET_x86_64` (immutable container-optimized OS) or `AL2023_x86_64_STANDARD`.
+# Not applicable: AWS Fargate (OS is AWS-managed).
+
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: ecommerce-cluster
+  region: us-east-1
+managedNodeGroups:
+  - name: general
+    amiFamily: Bottlerocket
+    instanceType: t3.large

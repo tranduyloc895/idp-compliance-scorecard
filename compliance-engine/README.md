@@ -11,6 +11,9 @@ Python 3.12 / FastAPI backend cho Continuous Compliance Scorecard. Luồng xử 
 
 Chạy test: `python -m pytest tests/ -q` (Python ≥ 3.12).
 
+## Cơ sở dữ liệu (không dùng Alembic)
+Schema PostgreSQL được khởi tạo lúc startup bằng `Base.metadata.create_all` trong `app/main.py` (không dùng Alembic migration). `create_all` chỉ tạo bảng chưa tồn tại, **không tự thêm cột vào bảng đã có** (ví dụ cột `findings.raw_metadata`). Lab EKS luôn dựng PostgreSQL trắng nên hoạt động bình thường; nếu chạy DB local cũ từ trước, cần xoá volume và tạo lại (`docker compose down -v`).
+
 ## Cách chấm điểm
 
 ### Finding: check và vulnerability

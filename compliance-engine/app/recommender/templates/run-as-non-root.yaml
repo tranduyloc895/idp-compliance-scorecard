@@ -1,28 +1,24 @@
-# Fix Template: run-as-non-root
-# CIS Kubernetes Benchmark 5.2.6
-# Apply: Copy the securityContext section into your container spec
+# Fix Template: require-run-as-non-root (WS-001)
+# Reference: CIS Kubernetes Benchmark v1.8 5.2.7 | NSA/CISA Kubernetes Hardening Guide v1.2
+# Target: ${workload_kind}/${workload_name} (namespace: ${namespace}, container: ${container_name})
+# Note: Some root-based images (e.g., nginx:latest binding port 80) require switching to an
+# unprivileged image (e.g., nginxinc/nginx-unprivileged) or non-privileged port (>= 1024).
 
-# ---- Container-level fix ----
-# In your Deployment/StatefulSet/DaemonSet spec:
 apiVersion: apps/v1
-kind: Deployment
+kind: ${workload_kind}
 metadata:
-  name: YOUR_DEPLOYMENT_NAME
-  namespace: YOUR_NAMESPACE
+  name: ${workload_name}
+  namespace: ${namespace}
 spec:
   template:
     spec:
-      # Option 1: Pod-level security context (applies to all containers)
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000          # Non-root UID
-        runAsGroup: 3000         # Non-root GID
-        fsGroup: 2000            # Shared volume GID
-
+        runAsUser: 1000
+        runAsGroup: 3000
+        fsGroup: 2000
       containers:
-        - name: YOUR_CONTAINER_NAME
-          # Option 2: Container-level (overrides pod-level)
+        - name: ${container_name}
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
-            allowPrivilegeEscalation: false

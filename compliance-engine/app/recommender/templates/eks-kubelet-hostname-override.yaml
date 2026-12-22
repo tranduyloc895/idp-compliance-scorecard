@@ -1,0 +1,16 @@
+# Fix Template: CIS Amazon EKS Benchmark v1.2.0 3.2.8 (Kubelet --hostname-override)
+# Equivalent generic CIS Kubernetes Benchmark v1.8: 4.2.8
+# Scope: Worker Node kubelet configuration (cannot be fixed via workload Pod/Deployment YAML).
+# IMPORTANT - NOT APPLICABLE ON STANDARD AMAZON EKS:
+# Amazon EKS worker nodes intentionally set --hostname-override to the EC2 private DNS name
+# so the AWS cloud-controller-manager matches the Kubernetes Node object with the EC2 instance.
+# Removing --hostname-override breaks node registration and EBS/ELB integrations on EKS.
+# Document this check as an accepted platform exception on Amazon EKS (WARN status is expected).
+
+apiVersion: node.eks.aws/v1alpha1
+kind: NodeConfig
+spec:
+  kubelet:
+    # Do NOT strip --hostname-override on Amazon EKS managed nodes;
+    # keep AWS EKS default node naming and record a documented CIS 3.2.8 exception.
+    flags: []
