@@ -54,6 +54,7 @@ Thực hiện Chặng 2 (PR `feat/ai-recommender`) hoàn thiện phần còn l�
   - Đã xuất đủ bảng mù lượt 1 (`blind_sheet.md`, `blind_scores_template.csv` — 60 dòng, không ô lỗi, không lộ nguồn) và `blind_key.json` cho người dùng chấm Tầng 2.
 
 ## Ghi chú / Vấn đề còn lại
-- Chờ người dùng duyệt merge PR #25 (`feat/ai-recommender`), chấm tay bảng mù Tầng 2 (nếu chấm luôn trước lab hoặc sau lab), và xác nhận trước khi chuẩn bị **Chặng 4 (lab EKS)** (nạp key lên SSM bằng `bash scripts/ssm-put-secrets.sh`, kiểm `ci-workload-b`, `aws sts get-caller-identity`, `aws-up --dry-run --with-backstage`).
+- **PR #25 (`feat/ai-recommender`) đã squash-merge thành `18f42a3`** (CI 34/34 xanh; nhánh đã xoá). Evidence Chặng 3 (`docs/evidence/ai/20261222-rubric/`) và prompt Chặng 4 (`docs/plans/lab-6-session-3-prompt.md`) đã commit lên `main`.
+- **Chặng 4 (Lab EKS)** chuyển sang buổi tiếp theo theo `docs/plans/lab-6-session-3-prompt.md` (nạp key lên SSM bằng `bash scripts/ssm-put-secrets.sh`, kiểm Q1 `score` trên cluster thật, kiểm AI + CSV + vòng khắc phục trên A rồi revert A về gốc, `aws-down.sh`, và giải mã bảng chấm mù Tầng 2 khi người dùng chấm xong).
 
 

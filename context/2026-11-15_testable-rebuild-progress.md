@@ -537,3 +537,27 @@ Bảng DoD buổi "điểm số đáng tin" (2026-12-10, phần 1 + 2):
 - **Kiểm AWS (chỉ đọc):** không còn EKS, EC2, NAT, EIP, ELB, VPC riêng, EBS, ENI, role `ecommerce-*`. Lớp nền còn 8 repo ECR, bucket state, 1 OIDC provider, 6 tham số SSM. 6 KMS key của các lab trước đang `PendingDeletion`.
 - **Đo recommender trên finding FAIL thật:** 13 loại FAIL; 7 policy Kyverno khớp đúng rule; 3 check Trivy và `CIS-3.2.1` khớp sai nội dung; `CIS-3.2.2` và `CIS-3.2.6` chưa có rule.
 - **Chưa làm:** luồng A (AI 5.4), rubric, lab EKS. Prompt tiếp theo: `docs/plans/lab-6-session-2-prompt.md`.
+
+## 2026-12-22 — buổi 6, phần 2 (Chặng 1–3: luồng A AI recommender & rubric offline)
+
+- **Quyết định người dùng chốt (K1, K2, model):**
+  - **K1 (chấm rubric):** mô hình 2 tầng — Tầng 1 kiểm chứng tự động (JSON schema, YAML parse, no-placeholder, scope, latency, token, chi phí \$/1,000 lượt) + Tầng 2 người dùng chấm tay trên bảng mù có neo 1–5 (`docs/experiments/ai-rubric.md`).
+  - **K2 (quy mô):** 20 mẫu (`docs/experiments/sample-findings-20.json`: 18 FAIL thật từ lab 2026-12-10 + 2 unseen ngoài tập luật) × 2 chiến lược (`basic`, `context_enriched`) × 3 lặp = **120 calls AI** + 20 lượt rule. Chấm tay Tầng 2 trên lượt 1 (60 mục).
+  - **Model mặc định:** `gemini-3.5-flash-lite` (đã kiểm `models.list()` thật; `gemini-2.5-flash` đã bị Google deprecate và auto-route sang `gemini-3.5-flash-lite` từ 2026-12-01).
+  - Người dùng đã thêm `GEMINI_API_KEY` vào `scripts/secrets.env` (git ignore; key thuộc **Free Tier 15 RPM**, \$0). Chưa nạp lên AWS SSM (`ssm-put-secrets.sh` chạy trước lab EKS ngày mai).
+- **Chặng 1 — PR [#24](https://github.com/tranduyloc895/idp-compliance-scorecard/pull/24) (`feat/ai-rules`)** squash-merge thành `fd15209` (CI `validate` 34/34; sau merge `validate`, `CI — compliance-engine`, `CI — backstage` đều xanh):
+  - Sửa chú thích `tests/test_scorer/test_real_abc.py` (`score` của A lấy từ Trivy CI; `score = 6.5` của C là giả định).
+  - Persist `FindingRecord.raw_metadata`, thêm `enrich_workload_metadata()` (truyền `container_name`/`image` từ Trivy sang Kyverno cùng workload), trả `severity_source` + `metadata` qua `/api/v1/findings`, cập nhật contract Backstage (`ComplianceApi.ts`, `adapters.ts`, `contract-check.mjs`), ghi rõ không dùng Alembic trong `compliance-engine/README.md`.
+  - Mở rộng `RuleBasedRecommender` 15 → **30 rules** khớp chính xác theo nguồn (8 Kyverno + 1 NetworkPolicy + 3 Trivy P2 image checks + 1 Trivy CVE + 16 CIS Amazon EKS v1.2.0 + 1 CIS 1.2.1), bỏ `security-context-full.yaml`, tách `WS-002` không gộp `runAsNonRoot`, kubelet dùng EKS AL2023 `NodeConfig`, render không còn placeholder, thống nhất CIS K8s v1.8 & CIS EKS v1.2.0 với `prompts.py`. Chi tiết: `context/2026-12-22_ai-rules-and-metadata.md`.
+- **Chặng 2 & 3 — PR [#25](https://github.com/tranduyloc895/idp-compliance-scorecard/pull/25) (`feat/ai-recommender`)** squash-merge thành `18f42a3` (CI `validate` 34/34; nhánh đã xoá):
+  - Ghi `RecommendationRecord` cho cả rule và AI (kể cả lỗi) với `latency_ms`, `model`, `input_tokens`, `output_tokens` (gồm thinking tokens), `estimated_cost_usd`, `scan_id`, `error`; thêm `GET /api/v1/recommendations/records` và `/export.csv`.
+  - Cache theo `scan_id` cho AI summary, remediation plan và AI recommendation; `AIRecommender.health_check()` chuyển sang metadata-only `models.get` (0 token, TTL 60s, không gọi generation).
+  - Bổ sung `workload_context` thật vào `context_enriched` prompt, sửa nesting `spec.kubelet.config` cho EKS `NodeConfig`, nhắc 2-space YAML (không tab), thêm `parse_retry_delay_seconds` tôn trọng `retryDelay` 429 và `--retry-failed` trong `compliance-engine/scripts/run_ai_rubric.py`. pytest **199 passed**.
+  - **Chặng 3 (thực nghiệm Gemini thật — 120/120 calls AI + 20 rule, lưu tại `docs/evidence/ai/20261222-rubric/`):**
+    - `rule_based`: coverage 90.0% (18/20), `auto_pass` 90.0%, latency avg/p50/p95 = **0.49 / 0.48 / 1.00 ms**, **\$0.00 / 1,000 lượt**.
+    - `ai_basic`: coverage 100.0%, YAML OK 100.0%, `scope_correct` 86.67%, `auto_pass` 86.67%, latency avg/p50/p95 = **3064.7 / 1630.5 / 8469.2 ms**, avg tokens 712/219, tham chiếu **\$0.76 / 1,000 lượt** (Free Tier \$0).
+    - `ai_context_enriched`: coverage 100.0%, **`scope_correct` 100.0%** (60/60), YAML OK 98.33% (59/60, 1 lỗi tab ở S06 trước vá), `auto_pass` **98.33%**, latency avg/p50/p95 = **4038.2 / 2063.3 / 9753.5 ms**, avg tokens 2661/265, tham chiếu **\$1.46 / 1,000 lượt** (Free Tier \$0).
+    - Đã xuất bảng chấm mù lượt 1 (`blind_sheet.md`, `blind_scores_template.csv`, `blind_key.json`) để người dùng chấm Tầng 2.
+  - Chi tiết: `context/2026-12-22_ai-recommender-tracking-rubric.md`.
+- **Tài nguyên AWS:** **không chạy bất kỳ lệnh tạo/đổi/huỷ AWS nào** trong cả buổi (chỉ còn lớp nền như kiểm tra 2026-12-15).
+- **Chưa làm (chuyển sang phần 3):** Chặng 4 — nạp key lên SSM (`ssm-put-secrets.sh`), Lab EKS (kiểm Q1 `score` trên `VulnerabilityReport` thật, kiểm AI + 0-token `/health` + CSV export, vòng khắc phục đầy đủ trên A rồi trả A về gốc, cập nhật bảng điểm thật trong `compliance-engine/README.md`, `aws-down.sh` + kiểm CLI độc lập), và giải mã điểm chấm tay Tầng 2 nếu người dùng đã chấm xong. Prompt tiếp theo: `docs/plans/lab-6-session-3-prompt.md`.
