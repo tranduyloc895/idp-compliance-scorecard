@@ -17,7 +17,7 @@ metadata:
   namespace: compliance-test
   labels:
     app.kubernetes.io/name: workload-a-poor
-    app.kubernetes.io/version: "1.0.0"
+    # ❌ Missing: app.kubernetes.io/version
 spec:
   replicas: 1
   selector:
