@@ -114,13 +114,25 @@ jobs:
             -f idp-gitops/apps/image-registry.yaml -f "$tmp/skeleton-values.yaml" > "$tmp/golden-skeleton.yaml"
 
           check_one() {
-            local label="$1" rendered="$2" report="$tmp/report-${label}.yaml"
+            local label="$1"
+            local rendered="$2"
+            local report="$tmp/report-${label}.yaml"
             echo "==> kyverno apply: $label"
             kyverno apply idp-gitops/platform/kyverno/policies --resource "$rendered" --policy-report > "$report"
             python3 - "$label" "$report" <<'PY'
           import pathlib, sys, yaml
           label = sys.argv[1]
-          docs = [d for d in yaml.safe_load_all(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")) if isinstance(d, dict)]
+          raw = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+          yaml_lines = []
+          in_yaml = False
+          for line in raw.splitlines():
+              if line.startswith("apiVersion:") or line.strip() == "---":
+                  in_yaml = True
+              if in_yaml:
+                  if line.startswith("pass:") and "fail:" in line:
+                      break
+                  yaml_lines.append(line)
+          docs = [d for d in yaml.safe_load_all("\n".join(yaml_lines)) if isinstance(d, dict)]
           totals = {"pass": 0, "fail": 0, "warn": 0, "error": 0, "skip": 0}
           bad = []
           for d in docs:
@@ -136,6 +148,7 @@ jobs:
           for b in bad:
               print(f"  VIOLATION: {b}")
           if totals["fail"] > 0 or totals["warn"] > 0 or totals["error"] > 0 or totals["pass"] < 9:
+              print("--- raw kyverno report ---\n" + raw)
               sys.exit(f"FAIL: {label} did not pass all 8 Kyverno policies (9 rules): {totals}")
           PY
           }
