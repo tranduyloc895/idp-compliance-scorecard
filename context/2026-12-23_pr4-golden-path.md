@@ -23,6 +23,7 @@ Hoàn tất PR 4 (`feat/golden-path`, audit #27, quyết định D1–D3 trong `
 - `.github/workflows/validate.yml` — job `kyverno-policies` cài `helm` và chạy `kyverno apply` 8 policy (9 rules) lên skeleton Golden Path và mọi `idp-gitops/golden/*/values.yaml`; job `backstage-e2e` thêm bước Trivy gate (`CRITICAL,HIGH`, `ignore-unfixed: true`) trên image `golden-skeleton:ci`.
 - `backstage/app-config.ec2.yaml`, `backstage/app-config.guest.yaml`, `backstage/app-config.local.example.yaml` — thêm catalog URL wildcard `idp-microservices/golden/*/catalog-info.yaml` (kèm giữ lại location gốc `all.yaml`) chỉ ở lớp EC2 và mẫu local; thêm `integrations.github[].token: ${GITHUB_SCAFFOLDER_TOKEN}` ở lớp guest (bỏ qua khi unset) để `publish:github:pull-request` chạy dry-run trong CI không cần gọi GitHub.
 - `scripts/backstage-e2e.sh` — thêm bước `3e`: gọi `POST /api/scaffolder/v2/dry-run`, kiểm chứng toàn bộ file sinh ra chỉ nằm trong 3 đường dẫn hợp lệ, kiểm `$values` không bị hỏng, build Docker image `golden-skeleton:ci` (chạy `go test`), chạy container với `--read-only --tmpfs /tmp --cap-drop=ALL --security-opt=no-new-privileges --user 65532:65532` và kiểm `/health`, `/`, `/metrics`.
+- `backstage/packages/app/e2e-tests/app.test.ts` — sửa điều kiện tranh chấp bất đồng bộ (chờ `entity-compliance-score` hiển thị trước khi đọc `expectedUiScore`/`expectedCatalogScore` do `entity-compliance-workload` hiển thị ngay khi card đang tải).
 
 ## Kiểm chứng
 
@@ -35,3 +36,4 @@ Hoàn tất PR 4 (`feat/golden-path`, audit #27, quyết định D1–D3 trong `
 
 - Cần người dùng duyệt `terraform plan` của `infrastructure/04-oidc` trước khi chạy `terraform apply` (chỉ apply 1 lần theo D2).
 - Cần người dùng duyệt merge PR 4 sau khi CI `validate` xanh trước khi sang Bước 5 (chạy thử thật OAuth + Golden Path `demo` ở WSL).
+
