@@ -2,7 +2,7 @@ name: ui
 image:
   # registry lấy từ apps/image-registry.yaml; tag do CI ghi (MANAGED BY CI)
   repository: retail-store/ui
-  tag: "9e71d7a"
+  tag: "6acf54b"
 resources:
   requests:
     cpu: 100m
