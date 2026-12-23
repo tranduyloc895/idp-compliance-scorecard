@@ -1,0 +1,33 @@
+{
+    "scan_id": 3,
+    "status": "completed",
+    "namespace_filter": null,
+    "started_at": "2026-12-23T03:30:28.508237",
+    "completed_at": "2026-12-23T03:30:29.879618",
+    "total_findings": 686,
+    "error_message": null,
+    "valid": true,
+    "sources": {
+        "kyverno": {
+            "status": "ok",
+            "reports": 138,
+            "findings": 1042,
+            "error": null,
+            "attempts": 1
+        },
+        "trivy": {
+            "status": "ok",
+            "reports": 51,
+            "findings": 6075,
+            "error": null,
+            "attempts": 1
+        },
+        "kube-bench": {
+            "status": "ok",
+            "reports": 1,
+            "findings": 16,
+            "error": null,
+            "attempts": 1
+        }
+    }
+}

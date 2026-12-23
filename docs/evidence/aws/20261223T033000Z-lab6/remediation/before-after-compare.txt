@@ -1,0 +1,13 @@
+Finding KYV-require-labels: BEFORE (scan 5) status=fail -> AFTER (scan 6) status=pass (finding_id=KYV-require-labels-a1bf7e3d)
+Cluster score: BEFORE=20.37 (poor) -> AFTER=20.72 (poor)
+  workload-a-poor: 31.15 ({'workload_security': 15.0, 'supply_chain': 75.0, 'platform_config': 0.0}) -> 36.28 ({'workload_security': 15.0, 'supply_chain': 75.0, 'platform_config': 33.33})
+  workload-b-excellent: 100.0 ({'workload_security': 100.0, 'supply_chain': 100.0, 'platform_config': 100.0}) -> 100.0 ({'workload_security': 100.0, 'supply_chain': 100.0, 'platform_config': 100.0})
+  workload-c-fair: 40.64 ({'workload_security': 45.0, 'supply_chain': 20.0, 'platform_config': 66.67}) -> 40.64 ({'workload_security': 45.0, 'supply_chain': 20.0, 'platform_config': 66.67})
+
+AI Summary BEFORE (scan 5): latency=4503.68ms tokens=2056/916 text=The production cluster exhibits a poor security posture with an overall compliance score of 20.4 out of 100, driven larg
+AI Summary AFTER  (scan 6): latency=5728.68ms tokens=2047/914 text=The production cluster exhibits a poor security posture with a compliance score of 20.7/100, driven heavily by severe wo
+
+REVERTED (scan 7):
+  workload-a-poor: 31.15 ({'workload_security': 15.0, 'supply_chain': 75.0, 'platform_config': 0.0})
+  workload-b-excellent: 100.0 ({'workload_security': 100.0, 'supply_chain': 100.0, 'platform_config': 100.0})
+  workload-c-fair: 40.64 ({'workload_security': 45.0, 'supply_chain': 20.0, 'platform_config': 66.67})

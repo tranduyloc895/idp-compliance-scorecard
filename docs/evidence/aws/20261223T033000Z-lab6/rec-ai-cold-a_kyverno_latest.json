@@ -1,0 +1,20 @@
+{
+  "cached": false,
+  "finding_id": "KYV-disallow-latest-tag-59d5e4c1",
+  "type": "ai_generated",
+  "strategy": "context_enriched",
+  "model": "gemini-3.5-flash-lite",
+  "root_cause": "The container uses the mutable ':latest' image tag instead of a fixed version or immutable digest. This leads to non-reproducible deployments and potential exposure to unexpected breaking changes or unverified malicious code injection.",
+  "yaml_fix": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: workload-a-poor\n  namespace: compliance-test\nspec:\n  template:\n    spec:\n      containers:\n      - name: app\n        image: library/nginx:1.25.3",
+  "impact_if_unfixed": "Using ':latest' breaks reproducibility, risks application stability due to automatic upstream updates of the tag, and makes provenance tracking difficult, violating compliance policies.",
+  "cis_references": [
+    "5.5.1"
+  ],
+  "urgency": "soon",
+  "confidence": 1.0,
+  "latency_ms": 1109.33,
+  "input_tokens": 2620,
+  "output_tokens": 209,
+  "estimated_cost_usd": 0.0013085,
+  "generated_at": "2026-12-23T03:33:19.554970"
+}

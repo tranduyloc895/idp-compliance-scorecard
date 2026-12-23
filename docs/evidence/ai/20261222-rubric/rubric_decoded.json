@@ -1,0 +1,26 @@
+{
+  "ai_basic": {
+    "count": 20,
+    "accuracy_avg": 3.55,
+    "applicability_avg": 2.95,
+    "applicability_ge4_pct": 10.0,
+    "specificity_avg": 2.7,
+    "overall_avg": 3.07
+  },
+  "ai_context_enriched": {
+    "count": 20,
+    "accuracy_avg": 4.15,
+    "applicability_avg": 3.9,
+    "applicability_ge4_pct": 80.0,
+    "specificity_avg": 4.35,
+    "overall_avg": 4.13
+  },
+  "rule_based": {
+    "count": 20,
+    "accuracy_avg": 4.6,
+    "applicability_avg": 4.1,
+    "applicability_ge4_pct": 90.0,
+    "specificity_avg": 4.25,
+    "overall_avg": 4.32
+  }
+}

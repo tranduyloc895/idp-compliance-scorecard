@@ -1,0 +1,25 @@
+--- Workload A findings ---
+  id=18072 fid=TRV-IMG-CRITICAL-b22ade87 src=trivy cat=supply_chain status=pass sev=critical meta={'severity_source': 'trivy', 'container_name': 'app', 'image': 'library/nginx:latest', 'check_level': 'critical', 'fixable_count': 0, 'vulnerability_ids': [], 'cvss_fallback_count': 0, 'unscored_fixable_unknown_count': 0}
+  id=18073 fid=TRV-IMG-HIGH-8e555ccb src=trivy cat=supply_chain status=pass sev=high meta={'severity_source': 'trivy', 'container_name': 'app', 'image': 'library/nginx:latest', 'check_level': 'high', 'fixable_count': 0, 'vulnerability_ids': [], 'cvss_fallback_count': 0, 'unscored_fixable_unknown_count': 0}
+  id=14561 fid=KYV-require-run-as-non-root-0950b346 src=kyverno cat=workload_security status=fail sev=high meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'require-run-as-non-root', 'rule': 'autogen-run-as-non-root'}
+  id=14556 fid=KYV-drop-all-capabilities-e1f78bd5 src=kyverno cat=workload_security status=fail sev=high meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'drop-all-capabilities', 'rule': 'autogen-drop-capabilities'}
+  id=14555 fid=KYV-disallow-privilege-escalation-b6bb7733 src=kyverno cat=workload_security status=pass sev=high meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'disallow-privilege-escalation', 'rule': 'autogen-deny-privilege-escalation'}
+  id=14554 fid=KYV-disallow-latest-tag-59d5e4c1 src=kyverno cat=supply_chain status=fail sev=high meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'disallow-latest-tag', 'rule': 'autogen-validate-image-tag'}
+  id=14553 fid=KYV-disallow-latest-tag-f2f240a0 src=kyverno cat=supply_chain status=pass sev=high meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'disallow-latest-tag', 'rule': 'autogen-require-image-tag'}
+  id=14557 fid=KYV-require-labels-a1bf7e3d src=kyverno cat=platform_config status=fail sev=low meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'require-labels', 'rule': 'app-labels-required'}
+  id=18074 fid=TRV-IMG-MEDIUM-6319912b src=trivy cat=supply_chain status=pass sev=medium meta={'severity_source': 'trivy', 'container_name': 'app', 'image': 'library/nginx:latest', 'check_level': 'medium', 'fixable_count': 0, 'vulnerability_ids': [], 'cvss_fallback_count': 0, 'unscored_fixable_unknown_count': 0}
+  id=14560 fid=KYV-require-resource-limits-ada25529 src=kyverno cat=platform_config status=fail sev=medium meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'require-resource-limits', 'rule': 'autogen-resource-limits-required'}
+  id=14559 fid=KYV-require-read-only-rootfs-075b8078 src=kyverno cat=workload_security status=fail sev=medium meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'require-read-only-rootfs', 'rule': 'autogen-read-only-rootfs'}
+  id=14558 fid=KYV-require-probes-70cc79e8 src=kyverno cat=platform_config status=fail sev=medium meta={'container_name': 'app', 'image': 'library/nginx:latest', 'policy': 'require-probes', 'rule': 'probes-required'}
+
+--- Workload C Trivy checks ---
+  id=18257 fid=TRV-IMG-CRITICAL-143595de status=fail sev=critical sev_src=cvss_fallback cvss_fb=2
+  id=18258 fid=TRV-IMG-HIGH-92249e9d status=fail sev=high sev_src=cvss_fallback cvss_fb=26
+  id=18259 fid=TRV-IMG-MEDIUM-1b42bc7a status=fail sev=medium sev_src=cvss_fallback cvss_fb=28
+
+--- Kube-bench FAILs ---
+  id=21023 fid=CIS-3.2.6 status=fail sev=high title=CIS 3.2.6: Ensure that the --protect-kernel-defaults argument is set to true (Au
+  id=21019 fid=CIS-3.2.2 status=fail sev=high title=CIS 3.2.2: Ensure that the --authorization-mode argument is not set to AlwaysAll
+  id=21018 fid=CIS-3.2.1 status=fail sev=high title=CIS 3.2.1: Ensure that the Anonymous Auth is Not Enabled (Automated)
+
+Picked IDs: {'a_kyverno_latest': 14554, 'a_kyverno_labels': 14557, 'c_trivy_critical': 18257, 'kb_cis_3_2_1': 21018}

@@ -1,0 +1,7 @@
+{
+    "scan_id": 3,
+    "status": "pending",
+    "namespace_filter": null,
+    "started_at": "2026-12-23T03:30:28.508237",
+    "message": "Scan 3 queued. Poll GET /api/v1/scans/3 for status."
+}

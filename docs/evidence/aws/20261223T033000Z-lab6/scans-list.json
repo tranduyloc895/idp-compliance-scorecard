@@ -1,0 +1,43 @@
+{
+    "total": 4,
+    "limit": 20,
+    "offset": 0,
+    "scans": [
+        {
+            "scan_id": 4,
+            "status": "completed",
+            "namespace_filter": "retail-store",
+            "started_at": "2026-12-23T03:30:39.032573",
+            "completed_at": "2026-12-23T03:30:39.232581",
+            "total_findings": 124,
+            "valid": true
+        },
+        {
+            "scan_id": 3,
+            "status": "completed",
+            "namespace_filter": null,
+            "started_at": "2026-12-23T03:30:28.508237",
+            "completed_at": "2026-12-23T03:30:29.879618",
+            "total_findings": 686,
+            "valid": true
+        },
+        {
+            "scan_id": 2,
+            "status": "completed",
+            "namespace_filter": null,
+            "started_at": "2026-12-23T03:30:03.825941",
+            "completed_at": "2026-12-23T03:30:05.621804",
+            "total_findings": 686,
+            "valid": true
+        },
+        {
+            "scan_id": 1,
+            "status": "completed",
+            "namespace_filter": "compliance-test",
+            "started_at": "2026-12-23T03:27:37.056314",
+            "completed_at": "2026-12-23T03:27:38.242348",
+            "total_findings": 52,
+            "valid": true
+        }
+    ]
+}

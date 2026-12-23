@@ -1,0 +1,84 @@
+{
+    "cached": false,
+    "scan_id": 4,
+    "overall_score": 7.98,
+    "classification": "poor",
+    "domains": [
+        {
+            "domain": "cluster_security",
+            "status": "not_applicable",
+            "score": null,
+            "weight": 0.35,
+            "total_checks": 0,
+            "passed": 0,
+            "failed": 0,
+            "warned": 0,
+            "critical_count": 0,
+            "high_count": 0,
+            "medium_count": 0,
+            "low_count": 0
+        },
+        {
+            "domain": "workload_security",
+            "status": "ok",
+            "score": 0.0,
+            "weight": 0.35,
+            "total_checks": 36,
+            "passed": 0,
+            "failed": 36,
+            "warned": 0,
+            "critical_count": 0,
+            "high_count": 27,
+            "medium_count": 9,
+            "low_count": 0
+        },
+        {
+            "domain": "supply_chain",
+            "status": "ok",
+            "score": 0.0,
+            "weight": 0.2,
+            "total_checks": 45,
+            "passed": 21,
+            "failed": 24,
+            "warned": 0,
+            "critical_count": 7,
+            "high_count": 9,
+            "medium_count": 8,
+            "low_count": 0
+        },
+        {
+            "domain": "platform_config",
+            "status": "ok",
+            "score": 51.85,
+            "weight": 0.1,
+            "total_checks": 27,
+            "passed": 14,
+            "failed": 13,
+            "warned": 0,
+            "critical_count": 0,
+            "high_count": 0,
+            "medium_count": 4,
+            "low_count": 9
+        }
+    ],
+    "scanned_at": "2026-12-23T03:30:39.160764",
+    "namespace": "retail-store",
+    "scope": "namespace",
+    "workload_kind": null,
+    "workload_name": null,
+    "coverage": 1.0,
+    "valid": true,
+    "sources": {
+        "kyverno": "ok",
+        "trivy": "ok"
+    },
+    "source_counts": {
+        "kyverno": 81,
+        "trivy": 27
+    },
+    "total_findings": 108,
+    "total_passed": 35,
+    "total_failed": 73,
+    "critical_violations": 7,
+    "high_violations": 36
+}

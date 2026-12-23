@@ -1,0 +1,4 @@
+INFO:     127.0.0.1:45150 - "GET /api/v1/scores/workloads?namespace=compliance-test&scan_id=6 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45162 - "GET /api/v1/findings?scan_id=6&workload=workload-a-poor&limit=100 HTTP/1.1" 200 OK
+2026-12-23 03:38:50,156 | INFO     | app.recommender.ai_recommender | AI summary generated: risk=high latency=5728.7ms tokens=2047/914 cost=$0.002899 findings=6495
+2026-12-23 03:38:51,991 | INFO     | app.api.routes.ai_analysis | AI summary served from cache: scan_id=6

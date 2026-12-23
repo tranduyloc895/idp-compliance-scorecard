@@ -1,0 +1,11 @@
+HTTP 200 (4540B) /compliance
+HTTP 200 (15B) /.backstage/health/v1/readiness
+HTTP 200 (1221B) /api/proxy/compliance-engine/scores
+HTTP 200 (3669B) /api/proxy/compliance-engine/scores/workloads?namespace=compliance-test
+HTTP 200 (1163B) /api/proxy/compliance-engine/scores/infrastructure
+HTTP 200 (2163B) /api/proxy/compliance-engine/ai/summary
+HTTP 200 (1358B) /api/proxy/compliance-engine/ai/remediation-plan
+HTTP 200 (3263B) /api/proxy/compliance-engine/recommendations/records
+HTTP 200 (1148B) /api/proxy/compliance-engine/recommendations/export.csv
+HTTP 200 /api/proxy/compliance-engine/findings/14557/recommendation
+HTTP 200 /api/proxy/compliance-engine/findings/14557/ai-recommendation?strategy=context_enriched

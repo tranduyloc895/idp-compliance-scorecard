@@ -1,0 +1,23 @@
+2026-12-23 03:30:31,772 | INFO     | app.cache | Invalidated 2 cache keys after scan
+2026-12-23 03:30:39,824 | INFO     | app.cache | Invalidated 1 cache keys after scan
+2026-12-23 03:30:48,929 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+2026-12-23 03:31:48,941 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+INFO:     10.0.1.134:42958 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:42964 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:32:43,012 | INFO     | app.cache | Invalidated 2 cache keys after scan
+2026-12-23 03:32:49,682 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+2026-12-23 03:32:55,643 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:32:55,664 | INFO     | app.recommender.ai_recommender | AI summary generated: risk=moderate latency=4503.7ms tokens=2056/916 cost=$0.002907 findings=6530
+INFO:     127.0.0.1:54122 - "GET /api/v1/ai/summary HTTP/1.1" 200 OK
+2026-12-23 03:32:57,497 | INFO     | app.api.routes.ai_analysis | AI summary served from cache: scan_id=5
+INFO:     127.0.0.1:45936 - "GET /api/v1/ai/summary HTTP/1.1" 200 OK
+2026-12-23 03:33:08,435 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:08,439 | INFO     | app.recommender.ai_recommender | Remediation plan generated: phases=3 findings=6124 latency=3244.3ms tokens=2954/747
+INFO:     127.0.0.1:45938 - "GET /api/v1/ai/remediation-plan HTTP/1.1" 200 OK
+2026-12-23 03:33:10,230 | INFO     | app.api.routes.ai_analysis | Remediation plan served from cache: scan_id=5
+INFO:     127.0.0.1:37924 - "GET /api/v1/ai/remediation-plan HTTP/1.1" 200 OK
+2026-12-23 03:33:19,552 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:31,834 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:43,914 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:49,690 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+2026-12-23 03:33:56,282 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"

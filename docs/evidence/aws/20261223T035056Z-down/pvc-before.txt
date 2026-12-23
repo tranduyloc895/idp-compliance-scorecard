@@ -1,0 +1,9 @@
+compliance     compliance-postgres-data                                                                                       Bound   pvc-86ffe3c5-104c-46ed-a19f-594de740f7f4   2Gi    RWO   gp3   <unset>   46m
+monitoring     alertmanager-kps-kube-prometheus-stack-alertmanager-db-alertmanager-kps-kube-prometheus-stack-alertmanager-0   Bound   pvc-4176d5e0-e33d-42f3-93d4-90f94f4d8ae2   2Gi    RWO   gp3   <unset>   44m
+monitoring     kps-grafana                                                                                                    Bound   pvc-7bc79214-a6c0-412e-94f2-974a5890a378   5Gi    RWO   gp3   <unset>   44m
+monitoring     prometheus-kps-kube-prometheus-stack-prometheus-db-prometheus-kps-kube-prometheus-stack-prometheus-0           Bound   pvc-9dab3fcf-07d1-4b63-9d6c-43ca5fcff69d   20Gi   RWO   gp3   <unset>   44m
+monitoring     storage-loki-0                                                                                                 Bound   pvc-ecb8c6a8-f710-4d07-9921-2f8b8eb823e7   10Gi   RWO   gp3   <unset>   44m
+retail-store   cart-dynamodb-data                                                                                             Bound   pvc-e86b21ef-cd1d-4e46-a9f4-c69e2b34027e   1Gi    RWO   gp3   <unset>   48m
+retail-store   catalog-mysql-data                                                                                             Bound   pvc-670c87c4-3303-4b04-8339-48378baec2b4   5Gi    RWO   gp3   <unset>   48m
+retail-store   checkout-redis-data                                                                                            Bound   pvc-878cb43b-027f-409a-92f5-b72a85e20daf   1Gi    RWO   gp3   <unset>   48m
+retail-store   orders-postgres-data                                                                                           Bound   pvc-8b2eaae4-cdb1-4500-9c6d-5185d5e02439   5Gi    RWO   gp3   <unset>   48m

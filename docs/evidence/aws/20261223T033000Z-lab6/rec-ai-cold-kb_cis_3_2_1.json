@@ -1,0 +1,20 @@
+{
+  "cached": false,
+  "finding_id": "CIS-3.2.1",
+  "type": "ai_generated",
+  "strategy": "context_enriched",
+  "model": "gemini-3.5-flash-lite",
+  "root_cause": "The worker node's kubelet configuration has anonymous authentication enabled, allowing unauthenticated requests to the kubelet API.",
+  "yaml_fix": "apiVersion: node.eks.aws/v1alpha1\nkind: NodeConfig\nspec:\n  kubelet:\n    config:\n      authentication:\n        anonymous:\n          enabled: false",
+  "impact_if_unfixed": "Unauthenticated users or potential attackers can access the kubelet API to gather sensitive node information, inspect running pods, or potentially execute commands on the worker nodes.",
+  "cis_references": [
+    "3.2.1"
+  ],
+  "urgency": "soon",
+  "confidence": 0.95,
+  "latency_ms": 3294.09,
+  "input_tokens": 2978,
+  "output_tokens": 168,
+  "estimated_cost_usd": 0.0013134,
+  "generated_at": "2026-12-23T03:33:56.284346"
+}

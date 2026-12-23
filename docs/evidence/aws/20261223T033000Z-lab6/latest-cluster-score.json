@@ -1,0 +1,86 @@
+{
+    "cached": false,
+    "scan_id": 5,
+    "overall_score": 20.37,
+    "classification": "poor",
+    "domains": [
+        {
+            "domain": "cluster_security",
+            "status": "ok",
+            "score": 28.75,
+            "weight": 0.35,
+            "total_checks": 16,
+            "passed": 7,
+            "failed": 3,
+            "warned": 6,
+            "critical_count": 0,
+            "high_count": 3,
+            "medium_count": 0,
+            "low_count": 0
+        },
+        {
+            "domain": "workload_security",
+            "status": "ok",
+            "score": 6.75,
+            "weight": 0.35,
+            "total_checks": 252,
+            "passed": 143,
+            "failed": 109,
+            "warned": 0,
+            "critical_count": 0,
+            "high_count": 84,
+            "medium_count": 25,
+            "low_count": 0
+        },
+        {
+            "domain": "supply_chain",
+            "status": "ok",
+            "score": 11.65,
+            "weight": 0.2,
+            "total_checks": 279,
+            "passed": 172,
+            "failed": 107,
+            "warned": 0,
+            "critical_count": 21,
+            "high_count": 44,
+            "medium_count": 42,
+            "low_count": 0
+        },
+        {
+            "domain": "platform_config",
+            "status": "ok",
+            "score": 56.12,
+            "weight": 0.1,
+            "total_checks": 139,
+            "passed": 78,
+            "failed": 61,
+            "warned": 0,
+            "critical_count": 0,
+            "high_count": 0,
+            "medium_count": 46,
+            "low_count": 15
+        }
+    ],
+    "scanned_at": "2026-12-23T03:32:40.773853",
+    "namespace": null,
+    "scope": "cluster",
+    "workload_kind": null,
+    "workload_name": null,
+    "coverage": 1.0,
+    "valid": true,
+    "sources": {
+        "kube-bench": "ok",
+        "kyverno": "ok",
+        "trivy": "ok"
+    },
+    "source_counts": {
+        "kyverno": 517,
+        "trivy": 153,
+        "kube-bench": 16
+    },
+    "total_findings": 686,
+    "total_passed": 400,
+    "total_failed": 280,
+    "critical_violations": 21,
+    "high_violations": 131
+}

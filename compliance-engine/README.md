@@ -74,15 +74,15 @@ overall = Σ trọng số × score / Σ trọng số, chỉ trên các miền ok
   - Không phân biệt image có 1 hay 14 CVE Critical. Mức LOW/UNKNOWN (khi không có `score > 0`) không được chấm.
   - **CVSS fallback có thể lệch mức độ của vendor:** khi `trivy-operator` làm mất `Severity` gốc và collector phải suy từ `score` (CVSS v3), điểm CVSS có thể khác mức mà vendor/Trivy gán (ví dụ trên `nginx:latest`: `CVE-2026-84243` được vendor/Trivy xếp `Medium`, nhưng CVSS v3 của Red Hat là `7.0` nên theo thang CVSS thành `High`).
 
-Điểm A/B/C tính bằng `tests/test_scorer/test_real_abc.py`. Số đo trên cluster gần nhất (lab 2026-12-10, trước khi có fallback): **A 31.15, B 100, C 40.64**. Điểm A 17.31 là **dự kiến**: `score` lấy từ Trivy chạy trong CI ngày 2026-12-15, chưa kiểm trường này trong VulnerabilityReport trên cluster. Cập nhật sau lab 6.
+Điểm A/B/C tính bằng `tests/test_scorer/test_real_abc.py`. Số đo thật gần nhất trên cluster (**lab 6, 2026-12-23**, đã bật fallback CVSS v3): **A 31.15, B 100, C 40.64** (`valid=true`, `coverage=1.0`, hạ tầng **28.75**, namespace `retail-store` **7.98**, toàn cluster **20.37**). Trên cluster thật, trường `score` (CVSS v3) **có tồn tại** trong `VulnerabilityReport` CRD cho 100% CVE `UNKNOWN` của C (`82/82` → `cvss_fallback_count`: 2 Critical, 26 High, 28 Medium) và `retail-store` (`catalog` 39/39, `catalog-mysql` 52/52, `orders-postgres` 52/52, `ui` 7/7). Riêng A hôm 2026-12-23 đạt 31.15 (`SC = 75`) không phải do thiếu `score`, mà vì `nginx:latest` (không ghim digest) đã kéo bản mới (`sha256:d7651a0bea49...`) có **0 CVE** thật sự; số **17.31** bên dưới là điểm **dự kiến** cho digest cũ của lab 2026-12-10.
 
 | Workload | Image | SC | Điểm |
 |---|---|---|---|
-| A `workload-a-poor`, có fallback CVSS (**dự kiến**, chưa kiểm trên cluster) | `nginx:latest` (7 CVE / 13 finding `UNKNOWN` ở lab 2026-12-10, ghép `score` 4.8–7.8 từ Trivy CI → High & Medium FAIL) | 30 | **17.31 Poor** |
-| A `workload-a-poor` (snapshot API 2026-12-07 không lưu `score`) | `nginx:latest` (26 CVE `info`, thiếu `score` nên giữ `UNKNOWN`) | 75 | 31.15 Poor |
-| C `workload-c-fair` | `nginx-unprivileged:1.24.0` (9 Critical, 59 High, 29 Medium) | 20 | **40.64 Poor** |
+| A `workload-a-poor` (**đo thật lab 6, 2026-12-23**) | `nginx:latest@sha256:d7651a0bea49...` (0 CVE thực tế tại thời điểm quét; chỉ FAIL Kyverno `disallow-latest-tag`) | 75 | **31.15 Poor** |
+| A `workload-a-poor` (**dự kiến** trên digest lab 2026-12-10 có fallback CVSS) | `nginx:latest` (7 CVE / 13 finding `UNKNOWN` ở lab 2026-12-10, ghép `score` 4.8–7.8 từ Trivy CI → High & Medium FAIL) | 30 | 17.31 Poor *(dự kiến)* |
+| C `workload-c-fair` (**đo thật lab 6, 2026-12-23**, có `cvss_fallback`) | `nginx-unprivileged:1.24.0` (179 CVE: 9 Critical, 59 High, 29 Medium, 82 `UNKNOWN` có `score > 0` → 8/65/49 fixable C/H/M sau fallback) | 20 | **40.64 Poor** |
 | B, image cũ | `nginx-unprivileged:1.27.0` (14 Critical, 57 High, 44 Medium) | 20 | 75.38 Good |
-| B, image hiện hành | tự build: `nginx:1.30.9-alpine-slim` chính thức (ghim digest) + `apk upgrade`, push ECR `retail-store/workload-b-excellent` (0 CVE C/H/M có bản sửa) | 100 | **100 Excellent** |
+| B, image hiện hành (**đo thật lab 6, 2026-12-23**) | tự build: `nginx:1.30.9-alpine-slim` chính thức (ghim digest) + `apk upgrade`, push ECR `retail-store/workload-b-excellent:61564db-3` (0 CVE C/H/M) | 100 | **100 Excellent** |
 | B, image hiện hành còn CVE Medium | như trên | 80 | 93.85 Excellent |
 
 Ngưỡng đã chốt: A < 60, B ≥ 90, A < C < B.

@@ -1,0 +1,400 @@
+2026-12-23 03:30:29,276 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 10 total, 8 pass, 2 fail
+2026-12-23 03:30:29,276 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance workload=Deployment/compliance-engine sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,277 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 12 total, 10 pass, 2 fail
+2026-12-23 03:30:29,277 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance workload=Deployment/compliance-postgres sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,277 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:29,277 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance workload=Deployment/compliance-redis sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,278 | INFO     | app.scorer.engine | Score calculated: 62.44 (fair) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:30:29,278 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance-test workload=Deployment/workload-a-poor sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,278 | INFO     | app.scorer.engine | Score calculated: 31.15 (poor) coverage=1.00 valid=True | 12 total, 5 pass, 7 fail
+2026-12-23 03:30:29,278 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance-test workload=Deployment/workload-b-excellent sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,278 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=1.00 valid=True | 12 total, 12 pass, 0 fail
+2026-12-23 03:30:29,278 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance-test workload=Deployment/workload-c-fair sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,279 | INFO     | app.scorer.engine | Score calculated: 40.64 (poor) coverage=1.00 valid=True | 12 total, 6 pass, 6 fail
+2026-12-23 03:30:29,279 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=kube-system workload=DaemonSet/aws-node sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,279 | INFO     | app.scorer.engine | Score calculated: 24.62 (poor) coverage=1.00 valid=True | 11 total, 4 pass, 7 fail
+2026-12-23 03:30:29,279 | INFO     | app.scorer.engine | Calculating compliance score: 14 findings, scope=workload namespace=kube-system workload=DaemonSet/ebs-csi-node sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,279 | INFO     | app.scorer.engine | Score calculated: 43.85 (poor) coverage=1.00 valid=True | 14 total, 10 pass, 4 fail
+2026-12-23 03:30:29,279 | INFO     | app.scorer.engine | Calculating compliance score: 14 findings, scope=workload namespace=kube-system workload=DaemonSet/ebs-csi-node-windows sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,280 | INFO     | app.scorer.engine | Score calculated: 38.46 (poor) coverage=1.00 valid=True | 14 total, 9 pass, 5 fail
+2026-12-23 03:30:29,280 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=kube-system workload=DaemonSet/kube-proxy sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,282 | INFO     | app.scorer.engine | Score calculated: 16.92 (poor) coverage=1.00 valid=True | 11 total, 3 pass, 8 fail
+2026-12-23 03:30:29,283 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kube-system workload=Deployment/cluster-autoscaler-aws-cluster-autoscaler sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,283 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:30:29,283 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kube-system workload=Deployment/coredns sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,285 | INFO     | app.scorer.engine | Score calculated: 59.74 (poor) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:30:29,286 | INFO     | app.scorer.engine | Calculating compliance score: 15 findings, scope=workload namespace=kube-system workload=Deployment/ebs-csi-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,286 | INFO     | app.scorer.engine | Score calculated: 89.74 (good) coverage=1.00 valid=True | 15 total, 13 pass, 2 fail
+2026-12-23 03:30:29,286 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kube-system workload=Deployment/metrics-server sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,287 | INFO     | app.scorer.engine | Score calculated: 75.38 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:30:29,287 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/aws-node-j5mgh sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,287 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:30:29,287 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/aws-node-ng84x sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,288 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:30:29,288 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/aws-node-sw8qj sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,289 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:30:29,289 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/ebs-csi-node-5wpbw sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,289 | INFO     | app.scorer.engine | Score calculated: 7.78 (poor) coverage=0.69 valid=False | 7 total, 3 pass, 4 fail
+2026-12-23 03:30:29,289 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/ebs-csi-node-t598c sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,290 | INFO     | app.scorer.engine | Score calculated: 7.78 (poor) coverage=0.69 valid=False | 7 total, 3 pass, 4 fail
+2026-12-23 03:30:29,290 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/ebs-csi-node-z8wss sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,290 | INFO     | app.scorer.engine | Score calculated: 7.78 (poor) coverage=0.69 valid=False | 7 total, 3 pass, 4 fail
+2026-12-23 03:30:29,290 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/kube-proxy-7xdm9 sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,290 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:30:29,290 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/kube-proxy-b5hbw sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,291 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:30:29,291 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/kube-proxy-grjtl sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,291 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:30:29,291 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-admission-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,291 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:30:29,291 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-background-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,292 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:30:29,292 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-cleanup-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,292 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:30:29,292 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-reports-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,292 | INFO     | app.scorer.engine | Score calculated: 75.9 (good) coverage=1.00 valid=True | 12 total, 8 pass, 4 fail
+2026-12-23 03:30:29,293 | INFO     | app.scorer.engine | Calculating compliance score: 10 findings, scope=workload namespace=kyverno workload=Job/kyverno-migrate-resources sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,293 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 10 total, 8 pass, 2 fail
+2026-12-23 03:30:29,293 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kyverno workload=Pod/kyverno-migrate-resources-6p9pp sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,293 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:30:29,293 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=CronJob/kube-bench sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,293 | INFO     | app.scorer.engine | Score calculated: 57.22 (poor) coverage=0.69 valid=False | 7 total, 5 pass, 2 fail
+2026-12-23 03:30:29,294 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=CronJob/kube-bench-smoke sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,294 | INFO     | app.scorer.engine | Score calculated: 57.22 (poor) coverage=0.69 valid=False | 7 total, 5 pass, 2 fail
+2026-12-23 03:30:29,294 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=monitoring workload=DaemonSet/kps-prometheus-node-exporter sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,294 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 11 total, 9 pass, 2 fail
+2026-12-23 03:30:29,294 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=monitoring workload=DaemonSet/promtail sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,295 | INFO     | app.scorer.engine | Score calculated: 59.23 (poor) coverage=1.00 valid=True | 11 total, 7 pass, 4 fail
+2026-12-23 03:30:29,295 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/kps-grafana sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,295 | INFO     | app.scorer.engine | Score calculated: 59.74 (poor) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:30:29,295 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/kps-kube-prometheus-stack-operator sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,296 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:30:29,296 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/kps-kube-state-metrics sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,296 | INFO     | app.scorer.engine | Score calculated: 75.38 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:30:29,296 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/loki-gateway sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,296 | INFO     | app.scorer.engine | Score calculated: 70.26 (fair) coverage=1.00 valid=True | 12 total, 8 pass, 4 fail
+2026-12-23 03:30:29,296 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/kps-prometheus-node-exporter-565lj sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,297 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:30:29,297 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/kps-prometheus-node-exporter-jdn67 sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,297 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:30:29,297 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/kps-prometheus-node-exporter-kh2tq sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,297 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:30:29,297 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/promtail-gdxlw sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,298 | INFO     | app.scorer.engine | Score calculated: 76.67 (good) coverage=0.69 valid=False | 7 total, 6 pass, 1 fail
+2026-12-23 03:30:29,298 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/promtail-nlc7z sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,298 | INFO     | app.scorer.engine | Score calculated: 76.67 (good) coverage=0.69 valid=False | 7 total, 6 pass, 1 fail
+2026-12-23 03:30:29,298 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/promtail-wqs2z sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:30:29,298 | INFO     | app.scorer.engine | Score calculated: 76.67 (good) coverage=0.69 valid=False | 7 total, 6 pass, 1 fail
+2026-12-23 03:30:29,298 | INFO     | app.scorer.engine | Calculating compliance score: 17 findings, scope=workload namespace=monitoring workload=StatefulSet/alertmanager-kps-kube-prometheus-stack-alertmanager sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,299 | INFO     | app.scorer.engine | Score calculated: 70.91 (fair) coverage=1.00 valid=True | 17 total, 10 pass, 7 fail
+2026-12-23 03:30:29,299 | INFO     | app.scorer.engine | Calculating compliance score: 14 findings, scope=workload namespace=monitoring workload=StatefulSet/loki sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,299 | INFO     | app.scorer.engine | Score calculated: 61.54 (fair) coverage=1.00 valid=True | 14 total, 7 pass, 7 fail
+2026-12-23 03:30:29,299 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=monitoring workload=StatefulSet/prometheus-kps-kube-prometheus-stack-prometheus sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,300 | INFO     | app.scorer.engine | Score calculated: 78.46 (good) coverage=1.00 valid=True | 11 total, 8 pass, 3 fail
+2026-12-23 03:30:29,300 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/cart sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,300 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:29,300 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/cart-dynamodb sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,301 | INFO     | app.scorer.engine | Score calculated: 14.36 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:30:29,301 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/catalog sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,301 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:29,301 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/catalog-mysql sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,302 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:30:29,302 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/checkout sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,302 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:29,302 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/checkout-redis sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,303 | INFO     | app.scorer.engine | Score calculated: 35.9 (poor) coverage=1.00 valid=True | 12 total, 6 pass, 6 fail
+2026-12-23 03:30:29,303 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/orders sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,303 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:29,303 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/orders-postgres sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,303 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:30:29,304 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/ui sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,304 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:29,304 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=trivy-system workload=Deployment/trivy-operator sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:29,304 | INFO     | app.scorer.engine | Score calculated: 70.0 (fair) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+INFO:     127.0.0.1:56690 - "GET /api/v1/scans/3 HTTP/1.1" 200 OK
+2026-12-23 03:30:31,772 | INFO     | app.cache | Invalidated 2 cache keys after scan
+2026-12-23 03:30:31,773 | INFO     | app.api.routes.scan | Scan 3 completed: 6530 findings, cluster score=20.37 (poor), valid=True, 63 workload scores
+INFO:     127.0.0.1:56702 - "GET /api/v1/scans/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56718 - "GET /api/v1/scans/3 HTTP/1.1" 200 OK
+INFO:     10.0.1.134:54098 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60448 - "GET /api/v1/scores?scan_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60462 - "GET /api/v1/scores/workloads?scan_id=3&namespace=compliance-test HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60472 - "GET /api/v1/scores/workloads?scan_id=3&namespace=retail-store HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60474 - "GET /api/v1/scores/infrastructure?scan_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60486 - "GET /api/v1/scores?namespace=retail-store HTTP/1.1" 200 OK
+INFO:     10.0.1.134:54100 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60496 - "POST /api/v1/scans HTTP/1.1" 202 Accepted
+2026-12-23 03:30:39,053 | INFO     | app.collector.aggregator | Starting compliance collection (namespace=retail-store)
+2026-12-23 03:30:39,063 | INFO     | app.collector.kubebench | KubeBenchCollector: collected 16 findings from ConfigMap
+2026-12-23 03:30:39,076 | INFO     | app.collector.kyverno | KyvernoCollector: collected 207 findings from 27 namespace reports + 0 cluster reports
+2026-12-23 03:30:39,120 | INFO     | app.collector.trivy | TrivyCollector: collected 1135 findings from 9 VulnerabilityReports
+2026-12-23 03:30:39,121 | INFO     | app.collector.aggregator | Collected 207 findings from kyverno (27 reports, status=ok)
+2026-12-23 03:30:39,121 | INFO     | app.collector.aggregator | Collected 1135 findings from trivy (9 reports, status=ok)
+2026-12-23 03:30:39,121 | INFO     | app.collector.aggregator | Collected 16 findings from kube-bench (1 reports, status=ok)
+2026-12-23 03:30:39,125 | INFO     | app.collector.aggregator | Aggregation complete: 1358 raw → 1334 deduplicated findings
+2026-12-23 03:30:39,154 | INFO     | app.normalizer.mapper | Normalized 1334/1334 findings successfully
+2026-12-23 03:30:39,156 | INFO     | app.normalizer.mapper | Dropped 63 ReplicaSet results superseded by their Deployment
+2026-12-23 03:30:39,156 | INFO     | app.normalizer.mapper | Merged duplicate findings: 1271 → 1208
+2026-12-23 03:30:39,160 | INFO     | app.scorer.engine | Calculating compliance score: 108 findings, scope=namespace namespace=retail-store workload=- sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,160 | INFO     | app.scorer.engine | Score calculated: 7.98 (poor) coverage=1.00 valid=True | 108 total, 35 pass, 73 fail
+2026-12-23 03:30:39,160 | INFO     | app.scorer.engine | Calculating compliance score: 16 findings, scope=infrastructure namespace=- workload=- sources={'kube-bench': 'ok'}
+2026-12-23 03:30:39,161 | INFO     | app.scorer.engine | Score calculated: 28.75 (poor) coverage=1.00 valid=True | 16 total, 7 pass, 3 fail
+2026-12-23 03:30:39,162 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/cart sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,162 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:39,162 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/cart-dynamodb sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,162 | INFO     | app.scorer.engine | Score calculated: 14.36 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:30:39,162 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/catalog sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,163 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:39,163 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/catalog-mysql sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,163 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:30:39,163 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/checkout sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,164 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:39,164 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/checkout-redis sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,164 | INFO     | app.scorer.engine | Score calculated: 35.9 (poor) coverage=1.00 valid=True | 12 total, 6 pass, 6 fail
+2026-12-23 03:30:39,164 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/orders sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,164 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:39,164 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/orders-postgres sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,165 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:30:39,165 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/ui sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:30:39,165 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:30:39,824 | INFO     | app.cache | Invalidated 1 cache keys after scan
+2026-12-23 03:30:39,824 | INFO     | app.api.routes.scan | Scan 4 completed: 1208 findings, namespace score=7.98 (poor), valid=True, 9 workload scores
+INFO:     127.0.0.1:60500 - "GET /api/v1/scans/4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60504 - "GET /api/v1/scores?scan_id=4 HTTP/1.1" 200 OK
+2026-12-23 03:30:48,929 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+INFO:     10.0.1.134:57362 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:57376 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:50870 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:40320 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:40326 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:53838 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:53850 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:36384 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:60126 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:60140 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:31:48,941 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+INFO:     10.0.1.134:41568 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:41578 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:44516 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:46216 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:46218 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:42958 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:42964 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:60934 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:51582 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34314 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34330 - "GET /api/v1/scores/retail-store HTTP/1.1" 200 OK
+INFO:     10.0.1.134:51584 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34344 - "GET /api/v1/scans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34352 - "POST /api/v1/scans HTTP/1.1" 202 Accepted
+2026-12-23 03:32:40,371 | INFO     | app.collector.aggregator | Starting compliance collection (namespace=all)
+2026-12-23 03:32:40,389 | INFO     | app.collector.kubebench | KubeBenchCollector: collected 16 findings from ConfigMap
+2026-12-23 03:32:40,485 | WARNING  | app.collector.trivy | TrivyCollector: 1 fixable UNKNOWN vulnerability entries (1 unique CVEs) have no positive CVSS score and remain UNKNOWN on ReplicaSet/argocd-redis-8666454dfd (ns=argocd, image=docker/library/redis:8.6.4-alpine): CVE-2026-4738
+2026-12-23 03:32:40,509 | WARNING  | app.collector.trivy | TrivyCollector: 3 fixable UNKNOWN vulnerability entries (1 unique CVEs) have no positive CVSS score and remain UNKNOWN on CronJob/compliance-scan (ns=compliance, image=curlimages/curl:8.5.0): CVE-2024-58251
+2026-12-23 03:32:40,511 | WARNING  | app.collector.trivy | TrivyCollector: 3 fixable UNKNOWN vulnerability entries (1 unique CVEs) have no positive CVSS score and remain UNKNOWN on ReplicaSet/compliance-postgres-57b8b77b4c (ns=compliance, image=library/postgres:16.4-alpine): CVE-2024-58251
+2026-12-23 03:32:40,511 | WARNING  | app.collector.trivy | TrivyCollector: 1 fixable UNKNOWN vulnerability entries (1 unique CVEs) have no positive CVSS score and remain UNKNOWN on ReplicaSet/compliance-redis-77cd58bb99 (ns=compliance, image=library/redis:7-alpine): CVE-2026-4738
+2026-12-23 03:32:40,519 | WARNING  | app.collector.trivy | TrivyCollector: 2 fixable UNKNOWN vulnerability entries (2 unique CVEs) have no positive CVSS score and remain UNKNOWN on ReplicaSet/kps-grafana-7df65c4676 (ns=monitoring, image=kiwigrid/k8s-sidecar:2.14.3): CVE-2026-119375, CVE-2026-4738
+2026-12-23 03:32:40,521 | WARNING  | app.collector.trivy | TrivyCollector: 3 fixable UNKNOWN vulnerability entries (3 unique CVEs) have no positive CVSS score and remain UNKNOWN on ReplicaSet/loki-gateway-794c4fdccc (ns=monitoring, image=nginxinc/nginx-unprivileged:1.29-alpine): CVE-2026-124317, CVE-2026-134703, CVE-2026-4738
+2026-12-23 03:32:40,524 | WARNING  | app.collector.trivy | TrivyCollector: 10 fixable UNKNOWN vulnerability entries (8 unique CVEs) have no positive CVSS score and remain UNKNOWN on StatefulSet/loki (ns=monitoring, image=kiwigrid/k8s-sidecar:2.5.0): CVE-2024-58251, CVE-2025-7709, CVE-2026-11824, CVE-2026-119372, CVE-2026-119375, CVE-2026-145576, CVE-2026-145577, CVE-2026-4738
+2026-12-23 03:32:40,544 | WARNING  | app.collector.trivy | TrivyCollector: 1 fixable UNKNOWN vulnerability entries (1 unique CVEs) have no positive CVSS score and remain UNKNOWN on ReplicaSet/trivy-operator-6dbb45bb8b (ns=trivy-system, image=aquasec/trivy-operator:0.36.1): CVE-2026-4738
+2026-12-23 03:32:40,544 | INFO     | app.collector.trivy | TrivyCollector: collected 6075 findings from 51 VulnerabilityReports
+2026-12-23 03:32:40,552 | INFO     | app.collector.kyverno | KyvernoCollector: collected 1042 findings from 138 namespace reports + 0 cluster reports
+2026-12-23 03:32:40,554 | INFO     | app.collector.aggregator | Collected 1042 findings from kyverno (138 reports, status=ok)
+2026-12-23 03:32:40,554 | INFO     | app.collector.aggregator | Collected 6075 findings from trivy (51 reports, status=ok)
+2026-12-23 03:32:40,554 | INFO     | app.collector.aggregator | Collected 16 findings from kube-bench (1 reports, status=ok)
+2026-12-23 03:32:40,580 | INFO     | app.collector.aggregator | Aggregation complete: 7133 raw → 7055 deduplicated findings
+2026-12-23 03:32:40,740 | INFO     | app.normalizer.mapper | Normalized 7055/7055 findings successfully
+2026-12-23 03:32:40,747 | INFO     | app.normalizer.mapper | Dropped 231 ReplicaSet results superseded by their Deployment
+2026-12-23 03:32:40,751 | INFO     | app.normalizer.mapper | Merged duplicate findings: 6824 → 6530
+2026-12-23 03:32:40,772 | INFO     | app.scorer.engine | Calculating compliance score: 686 findings, scope=cluster namespace=- workload=- sources={'kube-bench': 'ok', 'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,774 | INFO     | app.scorer.engine | Score calculated: 20.37 (poor) coverage=1.00 valid=True | 686 total, 400 pass, 280 fail
+2026-12-23 03:32:40,774 | INFO     | app.scorer.engine | Calculating compliance score: 16 findings, scope=infrastructure namespace=- workload=- sources={'kube-bench': 'ok'}
+2026-12-23 03:32:40,774 | INFO     | app.scorer.engine | Score calculated: 28.75 (poor) coverage=1.00 valid=True | 16 total, 7 pass, 3 fail
+2026-12-23 03:32:40,779 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=argocd workload=Deployment/argocd-applicationset-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,779 | INFO     | app.scorer.engine | Score calculated: 65.13 (fair) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:32:40,779 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=argocd workload=Deployment/argocd-notifications-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,780 | INFO     | app.scorer.engine | Score calculated: 65.13 (fair) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:32:40,780 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=argocd workload=Deployment/argocd-redis sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,780 | INFO     | app.scorer.engine | Score calculated: 75.9 (good) coverage=1.00 valid=True | 12 total, 8 pass, 4 fail
+2026-12-23 03:32:40,781 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=argocd workload=Deployment/argocd-repo-server sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,781 | INFO     | app.scorer.engine | Score calculated: 70.26 (fair) coverage=1.00 valid=True | 12 total, 8 pass, 4 fail
+2026-12-23 03:32:40,781 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=argocd workload=Deployment/argocd-server sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,781 | INFO     | app.scorer.engine | Score calculated: 70.26 (fair) coverage=1.00 valid=True | 12 total, 8 pass, 4 fail
+2026-12-23 03:32:40,782 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=argocd workload=StatefulSet/argocd-application-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,782 | INFO     | app.scorer.engine | Score calculated: 67.69 (fair) coverage=1.00 valid=True | 11 total, 7 pass, 4 fail
+2026-12-23 03:32:40,782 | INFO     | app.scorer.engine | Calculating compliance score: 10 findings, scope=workload namespace=compliance workload=CronJob/compliance-scan sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,782 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 10 total, 8 pass, 2 fail
+2026-12-23 03:32:40,782 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance workload=Deployment/compliance-engine sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,783 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 12 total, 10 pass, 2 fail
+2026-12-23 03:32:40,783 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance workload=Deployment/compliance-postgres sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,783 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:32:40,783 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance workload=Deployment/compliance-redis sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,783 | INFO     | app.scorer.engine | Score calculated: 62.44 (fair) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:32:40,784 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance-test workload=Deployment/workload-a-poor sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,784 | INFO     | app.scorer.engine | Score calculated: 31.15 (poor) coverage=1.00 valid=True | 12 total, 5 pass, 7 fail
+2026-12-23 03:32:40,784 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance-test workload=Deployment/workload-b-excellent sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,784 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=1.00 valid=True | 12 total, 12 pass, 0 fail
+2026-12-23 03:32:40,784 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=compliance-test workload=Deployment/workload-c-fair sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,785 | INFO     | app.scorer.engine | Score calculated: 40.64 (poor) coverage=1.00 valid=True | 12 total, 6 pass, 6 fail
+2026-12-23 03:32:40,785 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=kube-system workload=DaemonSet/aws-node sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,785 | INFO     | app.scorer.engine | Score calculated: 24.62 (poor) coverage=1.00 valid=True | 11 total, 4 pass, 7 fail
+2026-12-23 03:32:40,785 | INFO     | app.scorer.engine | Calculating compliance score: 14 findings, scope=workload namespace=kube-system workload=DaemonSet/ebs-csi-node sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,785 | INFO     | app.scorer.engine | Score calculated: 43.85 (poor) coverage=1.00 valid=True | 14 total, 10 pass, 4 fail
+2026-12-23 03:32:40,785 | INFO     | app.scorer.engine | Calculating compliance score: 14 findings, scope=workload namespace=kube-system workload=DaemonSet/ebs-csi-node-windows sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,786 | INFO     | app.scorer.engine | Score calculated: 38.46 (poor) coverage=1.00 valid=True | 14 total, 9 pass, 5 fail
+2026-12-23 03:32:40,786 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=kube-system workload=DaemonSet/kube-proxy sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,786 | INFO     | app.scorer.engine | Score calculated: 16.92 (poor) coverage=1.00 valid=True | 11 total, 3 pass, 8 fail
+2026-12-23 03:32:40,786 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kube-system workload=Deployment/cluster-autoscaler-aws-cluster-autoscaler sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,786 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:32:40,787 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kube-system workload=Deployment/coredns sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,787 | INFO     | app.scorer.engine | Score calculated: 59.74 (poor) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:32:40,787 | INFO     | app.scorer.engine | Calculating compliance score: 15 findings, scope=workload namespace=kube-system workload=Deployment/ebs-csi-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,787 | INFO     | app.scorer.engine | Score calculated: 89.74 (good) coverage=1.00 valid=True | 15 total, 13 pass, 2 fail
+2026-12-23 03:32:40,787 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kube-system workload=Deployment/metrics-server sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,788 | INFO     | app.scorer.engine | Score calculated: 75.38 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:32:40,788 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/aws-node-j5mgh sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,788 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:32:40,788 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/aws-node-ng84x sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,788 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:32:40,788 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/aws-node-sw8qj sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,789 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:32:40,789 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/ebs-csi-node-5wpbw sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,789 | INFO     | app.scorer.engine | Score calculated: 7.78 (poor) coverage=0.69 valid=False | 7 total, 3 pass, 4 fail
+2026-12-23 03:32:40,789 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/ebs-csi-node-t598c sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,789 | INFO     | app.scorer.engine | Score calculated: 7.78 (poor) coverage=0.69 valid=False | 7 total, 3 pass, 4 fail
+2026-12-23 03:32:40,789 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/ebs-csi-node-z8wss sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,790 | INFO     | app.scorer.engine | Score calculated: 7.78 (poor) coverage=0.69 valid=False | 7 total, 3 pass, 4 fail
+2026-12-23 03:32:40,790 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/kube-proxy-7xdm9 sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,790 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:32:40,790 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/kube-proxy-b5hbw sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,790 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:32:40,790 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kube-system workload=Pod/kube-proxy-grjtl sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,791 | INFO     | app.scorer.engine | Score calculated: 0.0 (poor) coverage=0.69 valid=False | 7 total, 2 pass, 5 fail
+2026-12-23 03:32:40,791 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-admission-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,791 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:32:40,791 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-background-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,791 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:32:40,791 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-cleanup-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,792 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:32:40,792 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=kyverno workload=Deployment/kyverno-reports-controller sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,792 | INFO     | app.scorer.engine | Score calculated: 75.9 (good) coverage=1.00 valid=True | 12 total, 8 pass, 4 fail
+2026-12-23 03:32:40,792 | INFO     | app.scorer.engine | Calculating compliance score: 10 findings, scope=workload namespace=kyverno workload=Job/kyverno-migrate-resources sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,792 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 10 total, 8 pass, 2 fail
+2026-12-23 03:32:40,792 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=kyverno workload=Pod/kyverno-migrate-resources-6p9pp sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,793 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:32:40,793 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=CronJob/kube-bench sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,797 | INFO     | app.scorer.engine | Score calculated: 57.22 (poor) coverage=0.69 valid=False | 7 total, 5 pass, 2 fail
+2026-12-23 03:32:40,797 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=CronJob/kube-bench-smoke sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,797 | INFO     | app.scorer.engine | Score calculated: 57.22 (poor) coverage=0.69 valid=False | 7 total, 5 pass, 2 fail
+2026-12-23 03:32:40,797 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=monitoring workload=DaemonSet/kps-prometheus-node-exporter sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,798 | INFO     | app.scorer.engine | Score calculated: 86.15 (good) coverage=1.00 valid=True | 11 total, 9 pass, 2 fail
+2026-12-23 03:32:40,798 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=monitoring workload=DaemonSet/promtail sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,798 | INFO     | app.scorer.engine | Score calculated: 59.23 (poor) coverage=1.00 valid=True | 11 total, 7 pass, 4 fail
+2026-12-23 03:32:40,798 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/kps-grafana sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,799 | INFO     | app.scorer.engine | Score calculated: 59.74 (poor) coverage=1.00 valid=True | 12 total, 7 pass, 5 fail
+2026-12-23 03:32:40,799 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/kps-kube-prometheus-stack-operator sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,799 | INFO     | app.scorer.engine | Score calculated: 81.03 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:32:40,799 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/kps-kube-state-metrics sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,799 | INFO     | app.scorer.engine | Score calculated: 75.38 (good) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+2026-12-23 03:32:40,799 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=monitoring workload=Deployment/loki-gateway sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,800 | INFO     | app.scorer.engine | Score calculated: 70.26 (fair) coverage=1.00 valid=True | 12 total, 8 pass, 4 fail
+2026-12-23 03:32:40,800 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/kps-prometheus-node-exporter-565lj sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,800 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:32:40,800 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/kps-prometheus-node-exporter-jdn67 sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,800 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:32:40,800 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/kps-prometheus-node-exporter-kh2tq sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,801 | INFO     | app.scorer.engine | Score calculated: 100.0 (excellent) coverage=0.69 valid=False | 7 total, 7 pass, 0 fail
+2026-12-23 03:32:40,801 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/promtail-gdxlw sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,801 | INFO     | app.scorer.engine | Score calculated: 76.67 (good) coverage=0.69 valid=False | 7 total, 6 pass, 1 fail
+2026-12-23 03:32:40,801 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/promtail-nlc7z sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,801 | INFO     | app.scorer.engine | Score calculated: 76.67 (good) coverage=0.69 valid=False | 7 total, 6 pass, 1 fail
+2026-12-23 03:32:40,801 | INFO     | app.scorer.engine | Calculating compliance score: 7 findings, scope=workload namespace=monitoring workload=Pod/promtail-wqs2z sources={'kyverno': 'ok', 'trivy': 'missing'}
+2026-12-23 03:32:40,802 | INFO     | app.scorer.engine | Score calculated: 76.67 (good) coverage=0.69 valid=False | 7 total, 6 pass, 1 fail
+2026-12-23 03:32:40,802 | INFO     | app.scorer.engine | Calculating compliance score: 17 findings, scope=workload namespace=monitoring workload=StatefulSet/alertmanager-kps-kube-prometheus-stack-alertmanager sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,802 | INFO     | app.scorer.engine | Score calculated: 70.91 (fair) coverage=1.00 valid=True | 17 total, 10 pass, 7 fail
+2026-12-23 03:32:40,802 | INFO     | app.scorer.engine | Calculating compliance score: 14 findings, scope=workload namespace=monitoring workload=StatefulSet/loki sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,802 | INFO     | app.scorer.engine | Score calculated: 61.54 (fair) coverage=1.00 valid=True | 14 total, 7 pass, 7 fail
+2026-12-23 03:32:40,803 | INFO     | app.scorer.engine | Calculating compliance score: 11 findings, scope=workload namespace=monitoring workload=StatefulSet/prometheus-kps-kube-prometheus-stack-prometheus sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,803 | INFO     | app.scorer.engine | Score calculated: 78.46 (good) coverage=1.00 valid=True | 11 total, 8 pass, 3 fail
+2026-12-23 03:32:40,803 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/cart sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,803 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:32:40,803 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/cart-dynamodb sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,804 | INFO     | app.scorer.engine | Score calculated: 14.36 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:32:40,804 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/catalog sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,804 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:32:40,804 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/catalog-mysql sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,804 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:32:40,805 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/checkout sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,805 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:32:40,805 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/checkout-redis sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,805 | INFO     | app.scorer.engine | Score calculated: 35.9 (poor) coverage=1.00 valid=True | 12 total, 6 pass, 6 fail
+2026-12-23 03:32:40,805 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/orders sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,806 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:32:40,806 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/orders-postgres sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,806 | INFO     | app.scorer.engine | Score calculated: 11.28 (poor) coverage=1.00 valid=True | 12 total, 3 pass, 9 fail
+2026-12-23 03:32:40,806 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=retail-store workload=Deployment/ui sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,807 | INFO     | app.scorer.engine | Score calculated: 16.41 (poor) coverage=1.00 valid=True | 12 total, 4 pass, 8 fail
+2026-12-23 03:32:40,807 | INFO     | app.scorer.engine | Calculating compliance score: 12 findings, scope=workload namespace=trivy-system workload=Deployment/trivy-operator sources={'kyverno': 'ok', 'trivy': 'ok'}
+2026-12-23 03:32:40,807 | INFO     | app.scorer.engine | Score calculated: 70.0 (fair) coverage=1.00 valid=True | 12 total, 9 pass, 3 fail
+INFO:     127.0.0.1:34362 - "GET /api/v1/scans/5 HTTP/1.1" 200 OK
+2026-12-23 03:32:43,012 | INFO     | app.cache | Invalidated 2 cache keys after scan
+2026-12-23 03:32:43,013 | INFO     | app.api.routes.scan | Scan 5 completed: 6530 findings, cluster score=20.37 (poor), valid=True, 63 workload scores
+INFO:     127.0.0.1:54084 - "GET /api/v1/scans/5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54092 - "GET /api/v1/scores HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54096 - "GET /api/v1/findings?scan_id=5&workload=workload-a-poor&limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54098 - "GET /api/v1/findings?scan_id=5&workload=workload-c-fair&source=trivy&finding_type=check&limit=50 HTTP/1.1" 200 OK
+INFO:     10.0.1.134:51270 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54102 - "GET /api/v1/findings?scan_id=5&source=kube-bench&status=fail&limit=50 HTTP/1.1" 200 OK
+2026-12-23 03:32:49,682 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+INFO:     10.0.1.134:51280 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54106 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:32:51,184 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-23 03:32:55,643 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:32:55,664 | INFO     | app.recommender.ai_recommender | AI summary generated: risk=moderate latency=4503.7ms tokens=2056/916 cost=$0.002907 findings=6530
+INFO:     127.0.0.1:54122 - "GET /api/v1/ai/summary HTTP/1.1" 200 OK
+2026-12-23 03:32:57,497 | INFO     | app.api.routes.ai_analysis | AI summary served from cache: scan_id=5
+INFO:     127.0.0.1:45936 - "GET /api/v1/ai/summary HTTP/1.1" 200 OK
+INFO:     10.0.1.134:56136 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:05,202 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+INFO:     10.0.1.134:51498 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:08,435 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:08,439 | INFO     | app.recommender.ai_recommender | Remediation plan generated: phases=3 findings=6124 latency=3244.3ms tokens=2954/747
+INFO:     127.0.0.1:45938 - "GET /api/v1/ai/remediation-plan HTTP/1.1" 200 OK
+INFO:     10.0.1.134:51506 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:10,230 | INFO     | app.api.routes.ai_analysis | Remediation plan served from cache: scan_id=5
+INFO:     127.0.0.1:37924 - "GET /api/v1/ai/remediation-plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37934 - "GET /api/v1/findings/14554/recommendation HTTP/1.1" 200 OK
+2026-12-23 03:33:18,446 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+INFO:     10.0.1.134:59460 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:19,552 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:19,555 | INFO     | app.recommender.ai_recommender | AI recommendation generated: finding=KYV-disallow-latest-tag-59d5e4c1 strategy=context_enriched latency=1109.3ms tokens=2620/209 cost=$0.001308
+INFO:     127.0.0.1:43780 - "GET /api/v1/findings/14554/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     10.0.1.134:59464 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43782 - "GET /api/v1/findings/14554/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43784 - "GET /api/v1/findings/14557/recommendation HTTP/1.1" 200 OK
+2026-12-23 03:33:28,452 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+INFO:     10.0.1.134:44986 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:31,834 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:31,836 | INFO     | app.recommender.ai_recommender | AI recommendation generated: finding=KYV-require-labels-a1bf7e3d strategy=context_enriched latency=3384.0ms tokens=2608/307 cost=$0.001550
+INFO:     127.0.0.1:49532 - "GET /api/v1/findings/14557/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49544 - "GET /api/v1/findings/14557/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49552 - "GET /api/v1/findings/18257/recommendation HTTP/1.1" 200 OK
+INFO:     10.0.1.134:52326 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.0.1.134:52334 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:40,747 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-23 03:33:43,914 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:43,916 | INFO     | app.recommender.ai_recommender | AI recommendation generated: finding=TRV-IMG-CRITICAL-143595de strategy=context_enriched latency=3169.8ms tokens=2835/328 cost=$0.001670
+INFO:     127.0.0.1:43916 - "GET /api/v1/findings/18257/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51294 - "GET /api/v1/findings/18257/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51306 - "GET /api/v1/findings/21018/recommendation HTTP/1.1" 200 OK
+INFO:     10.0.1.134:54780 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:49,690 | INFO     | httpx2 | HTTP Request: GET https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite "HTTP/1.1 200 OK"
+INFO:     10.0.1.134:54794 - "GET /health HTTP/1.1" 200 OK
+2026-12-23 03:33:52,990 | INFO     | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-12-23 03:33:56,282 | INFO     | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2026-12-23 03:33:56,284 | INFO     | app.recommender.ai_recommender | AI recommendation generated: finding=CIS-3.2.1 strategy=context_enriched latency=3294.1ms tokens=2978/168 cost=$0.001313
+INFO:     127.0.0.1:51320 - "GET /api/v1/findings/21018/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46238 - "GET /api/v1/findings/21018/ai-recommendation?strategy=context_enriched HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46246 - "GET /api/v1/recommendations/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46248 - "GET /api/v1/recommendations/export.csv HTTP/1.1" 200 OK
+INFO:     10.0.1.134:43788 - "GET /health HTTP/1.1" 200 OK

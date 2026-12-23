@@ -1,0 +1,50 @@
+=== Independent Read-Only AWS CLI Verification (2026-12-23T04:21:16Z) ===
+--- EKS clusters ---
+[]
+--- EC2 running/pending/stopping instances ---
+[]
+--- NAT gateways (non-deleted) ---
+[]
+--- Elastic IPs ---
+[]
+--- Classic ELBs ---
+[]
+--- ALB/NLB (elbv2) ---
+[]
+--- Non-default VPCs ---
+[]
+--- EBS volumes ---
+[]
+--- IAM roles ecommerce-* or backstage-* ---
+[]
+--- EKS CloudWatch log groups ---
+[]
+--- Foundation: ECR repositories ---
+[
+    "retail-store/catalog",
+    "retail-store/cart",
+    "retail-store/ui",
+    "retail-store/orders",
+    "retail-store/backstage",
+    "retail-store/compliance-engine",
+    "retail-store/workload-b-excellent",
+    "retail-store/checkout"
+]
+--- Foundation: S3 state bucket check ---
+[
+    "idp-tfstate-<account-id>-us-east-1"
+]
+--- Foundation: OIDC providers ---
+[
+    "arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com"
+]
+--- Foundation: SSM parameters under /idp ---
+[
+    "/idp/backstage/compliance-engine-url",
+    "/idp/compliance/gemini-api-key",
+    "/idp/compliance/postgres-password",
+    "/idp/monitoring/grafana-admin-password",
+    "/idp/retail/catalog-db-password",
+    "/idp/retail/catalog-db-root-password",
+    "/idp/retail/orders-db-password"
+]

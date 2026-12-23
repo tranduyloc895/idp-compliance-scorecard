@@ -1,0 +1,11 @@
+{
+  "finding_id": "CIS-3.2.1",
+  "type": "rule_based",
+  "rule_id": "CS-321",
+  "title": "EKS kubelet allows anonymous authentication",
+  "fix_description": "Cannot be fixed via workload Pod/Deployment YAML. Configure kubelet authentication.anonymous.enabled: false via an AL2023 NodeConfig (application/node.eks.aws) in the EKS Managed Node Group EC2 Launch Template (infrastructure/02-cluster-eks/) and roll the node group. Not applicable on AWS Fargate or EKS Auto Mode.",
+  "yaml_fix": "# Fix Template: CIS Amazon EKS Benchmark v1.2.0 3.2.1 (Kubelet Anonymous Auth)\n# Equivalent generic CIS Kubernetes Benchmark v1.8: 4.2.1\n# Scope: Worker Node kubelet configuration (cannot be fixed via workload Pod/Deployment YAML).\n# Where to apply: Pass this AL2023 NodeConfig (MIME part: application/node.eks.aws) in the\n# EKS Managed Node Group EC2 Launch Template user_data (infrastructure/02-cluster-eks/) and\n# roll the node group so nodeadm writes /etc/kubernetes/kubelet/config.json.d/.\n# Not applicable: AWS Fargate or EKS Auto Mode (kubelet config is AWS-managed).\n\napiVersion: node.eks.aws/v1alpha1\nkind: NodeConfig\nspec:\n  kubelet:\n    config:\n      authentication:\n        anonymous:\n          enabled: false\n",
+  "reference": "CIS Amazon EKS Benchmark v1.2.0 3.2.1 | CIS Kubernetes Benchmark v1.8 4.2.1",
+  "generated_at": "2026-12-23T03:33:45.498419",
+  "latency_ms": 0.7
+}

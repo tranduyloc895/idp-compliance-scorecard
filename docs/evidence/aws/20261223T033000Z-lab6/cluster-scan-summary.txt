@@ -1,0 +1,18 @@
+Cluster scan 3: status=completed valid=True coverage=None sources={'kyverno': {'status': 'ok', 'reports': 138, 'findings': 1042, 'error': None, 'attempts': 1}, 'trivy': {'status': 'ok', 'reports': 51, 'findings': 6075, 'error': None, 'attempts': 1}, 'kube-bench': {'status': 'ok', 'reports': 1, 'findings': 16, 'error': None, 'attempts': 1}} total_findings=686
+Cluster score: 20.37 (poor) domains=None
+
+Retail-store workloads (9):
+  None: score=16.41 (poor) valid=True cov=1.0 domains=None
+  None: score=14.36 (poor) valid=True cov=1.0 domains=None
+  None: score=16.41 (poor) valid=True cov=1.0 domains=None
+  None: score=11.28 (poor) valid=True cov=1.0 domains=None
+  None: score=16.41 (poor) valid=True cov=1.0 domains=None
+  None: score=35.9 (poor) valid=True cov=1.0 domains=None
+  None: score=16.41 (poor) valid=True cov=1.0 domains=None
+  None: score=11.28 (poor) valid=True cov=1.0 domains=None
+  None: score=16.41 (poor) valid=True cov=1.0 domains=None
+
+Compliance-test workloads (3):
+  None: score=31.15 (poor) valid=True cov=1.0 domains=None
+  None: score=100.0 (excellent) valid=True cov=1.0 domains=None
+  None: score=40.64 (poor) valid=True cov=1.0 domains=None

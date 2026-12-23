@@ -1,0 +1,11 @@
+{
+  "finding_id": "TRV-IMG-CRITICAL-143595de",
+  "type": "rule_based",
+  "rule_id": "SC-002",
+  "title": "Container image has fixable CRITICAL vulnerabilities",
+  "fix_description": "Upgrade the base image or vulnerable OS/application packages in the Dockerfile immediately (target SLA: 24h), rebuild via CI with the Trivy CRITICAL gate enabled, and deploy the new immutable image tag/digest. Changing only the tag name without rebuilding will not fix CVEs.",
+  "yaml_fix": "# Fix Template: Trivy image vulnerability check (CRITICAL)\n# Reference: NIST NVD CVE Database | NIST SP 800-190 Section 4.1 | NSA/CISA Kubernetes Hardening Guide v1.2\n# Target: Deployment/workload-c-fair (namespace: compliance-test, container: app)\n# Current image: nginxinc/nginx-unprivileged:1.24.0\n# Fixable CRITICAL CVEs (8): CVE-2024-37371, CVE-2024-45491, CVE-2024-45492, CVE-2024-56171, CVE-2025-49794, CVE-2025-49796, CVE-2026-33845, CVE-2026-42010\n#\n# Remediation steps:\n# 1. Inspect fixed package versions:\n#    trivy image --severity CRITICAL --ignore-unfixed nginxinc/nginx-unprivileged:1.24.0\n# 2. Upgrade base image / OS packages in Dockerfile (e.g., apk upgrade or apt-get upgrade)\n#    and rebuild through CI so Trivy gate verifies 0 fixable CRITICAL CVEs.\n# 3. Update the workload manifest to the newly built patched image tag or @sha256 digest:\n\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: workload-c-fair\n  namespace: compliance-test\nspec:\n  template:\n    spec:\n      containers:\n        - name: app\n          image: \"nginxinc/nginx-unprivileged:patched\"\n",
+  "reference": "NIST NVD CVE Database | NIST SP 800-190 Section 4.1 | NSA/CISA Kubernetes Hardening Guide v1.2",
+  "generated_at": "2026-12-23T03:33:33.412960",
+  "latency_ms": 0.871
+}

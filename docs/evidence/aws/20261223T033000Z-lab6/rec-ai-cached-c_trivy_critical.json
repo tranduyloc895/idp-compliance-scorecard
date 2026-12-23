@@ -1,0 +1,20 @@
+{
+  "cached": true,
+  "finding_id": "TRV-IMG-CRITICAL-143595de",
+  "type": "ai_generated",
+  "strategy": "context_enriched",
+  "model": "gemini-3.5-flash-lite",
+  "root_cause": "The container image nginxinc/nginx-unprivileged:1.24.0 contains 8 fixable CRITICAL vulnerabilities (CVE-2024-37371, CVE-2024-45491, CVE-2024-45492, CVE-2024-56171, CVE-2025-49794, CVE-2025-49796, CVE-2026-33845, CVE-2026-42010) present in its package layers. Running vulnerable software exposes the cluster to potential remote code execution, container escape, or privilege escalation.",
+  "yaml_fix": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: workload-c-fair\n  namespace: compliance-test\nspec:\n  template:\n    spec:\n      containers:\n      - name: app\n        image: nginxinc/nginx-unprivileged:1.25-alpine",
+  "impact_if_unfixed": "Unpatched critical vulnerabilities can be exploited by attackers to compromise the container, escalate privileges, or gain unauthorized access to the underlying Kubernetes node and cluster network.",
+  "cis_references": [
+    "5.5.1"
+  ],
+  "urgency": "immediate",
+  "confidence": 0.95,
+  "latency_ms": 3169.82,
+  "input_tokens": 2835,
+  "output_tokens": 328,
+  "estimated_cost_usd": 0.0016705,
+  "generated_at": "2026-12-23T03:33:43.916921"
+}
