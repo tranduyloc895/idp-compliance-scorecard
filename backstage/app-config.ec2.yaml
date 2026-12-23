@@ -33,3 +33,14 @@ backend:
           - plugin: catalog
           - plugin: backstage-community-argocd
 
+# Tự động phát hiện các service tạo từ Golden Path Template (PR 4, audit #27).
+# Mảng locations ở lớp cấu hình sau THAY THẾ hoàn toàn lớp trước → phải giữ lại ./catalog/all.yaml.
+catalog:
+  locations:
+    - type: file
+      target: ./catalog/all.yaml
+    - type: url
+      target: https://github.com/tranduyloc895/idp-compliance-scorecard/blob/main/idp-microservices/golden/*/catalog-info.yaml
+      rules:
+        - allow: [Component]
+

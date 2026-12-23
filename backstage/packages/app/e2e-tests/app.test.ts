@@ -353,6 +353,8 @@ test('entity compliance card matches engine workload score, maps catalog-svc, ha
   await expect(page.getByTestId('entity-compliance-workload')).toContainText('retail-store/ui', {
     timeout: 30_000,
   });
+  await expect(page.getByTestId('entity-compliance-score')).toBeVisible({ timeout: 30_000 });
+  expect(expectedUiScore).toBeTruthy();
   await expect(page.getByTestId('entity-compliance-score')).toHaveText(expectedUiScore);
   await shot(page, '08-entity-ui-score');
 
@@ -361,6 +363,8 @@ test('entity compliance card matches engine workload score, maps catalog-svc, ha
   await expect(page.getByTestId('entity-compliance-workload')).toContainText('retail-store/catalog', {
     timeout: 30_000,
   });
+  await expect(page.getByTestId('entity-compliance-score')).toBeVisible({ timeout: 30_000 });
+  expect(expectedCatalogScore).toBeTruthy();
   await expect(page.getByTestId('entity-compliance-score')).toHaveText(expectedCatalogScore);
   expect(expectedCatalogScore).not.toBe(expectedUiScore);
   await expect(

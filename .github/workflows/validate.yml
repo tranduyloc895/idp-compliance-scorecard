@@ -82,13 +82,87 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4.2.2
-      - name: Install kyverno CLI (pinned)
+      - name: Install kyverno CLI and helm (pinned)
         run: |
+          set -euo pipefail
           curl -fsSL "https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}/kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz" | tar -xz -C /tmp
           sudo mv /tmp/kyverno /usr/local/bin/kyverno
+          curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | tar -xz -C /tmp
+          sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
           kyverno version
+          helm version --short
       - name: "kyverno test: 8 policies x workload A/B/C"
         run: kyverno test idp-gitops/platform/kyverno/tests --detailed-results
+      - name: "kyverno apply: 8 policies x Golden Path (skeleton + idp-gitops/golden/*)"
+        run: |
+          set -euo pipefail
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          # 1. Render skeleton values (chứng minh template Golden Path đạt 8/8 policy = 9/9 rules)
+          python3 - "$tmp/skeleton-values.yaml" <<'PY'
+          import glob, pathlib, sys
+          matches = glob.glob("backstage/templates/new-microservice/skeleton/idp-gitops/golden/*/values.yaml")
+          assert len(matches) == 1, f"expected 1 skeleton values.yaml, got {matches}"
+          placeholder = "$" + "{{ values.serviceName }}"
+          txt = pathlib.Path(matches[0]).read_text(encoding="utf-8")
+          assert placeholder in txt, f"placeholder not found in {matches[0]}"
+          pathlib.Path(sys.argv[1]).write_text(txt.replace(placeholder, "ci-skeleton-check"), encoding="utf-8")
+          PY
+          helm template ci-skeleton-check idp-gitops/charts/microservice \
+            -f idp-gitops/apps/image-registry.yaml -f "$tmp/skeleton-values.yaml" > "$tmp/golden-skeleton.yaml"
+
+          check_one() {
+            local label="$1"
+            local rendered="$2"
+            local report="$tmp/report-${label}.yaml"
+            echo "==> kyverno apply: $label"
+            kyverno apply idp-gitops/platform/kyverno/policies --resource "$rendered" --policy-report > "$report"
+            python3 - "$label" "$report" <<'PY'
+          import pathlib, sys, yaml
+          label = sys.argv[1]
+          raw = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+          yaml_lines = []
+          in_yaml = False
+          for line in raw.splitlines():
+              if line.startswith("apiVersion:") or line.strip() == "---":
+                  in_yaml = True
+              if in_yaml:
+                  if line.startswith("pass:") and "fail:" in line:
+                      break
+                  yaml_lines.append(line)
+          docs = [d for d in yaml.safe_load_all("\n".join(yaml_lines)) if isinstance(d, dict)]
+          totals = {"pass": 0, "fail": 0, "warn": 0, "error": 0, "skip": 0}
+          bad = []
+          for d in docs:
+              if d.get("kind") not in ("PolicyReport", "ClusterPolicyReport", "Report", "ClusterReport"):
+                  continue
+              s = d.get("summary") or {}
+              for k in totals:
+                  totals[k] += int(s.get(k, 0))
+              for r in d.get("results") or []:
+                  if r.get("result") in ("fail", "warn", "error"):
+                      bad.append(f"{r.get('policy')}/{r.get('rule')}: {r.get('result')} — {r.get('message')}")
+          print(f"  {label}: {totals}")
+          for b in bad:
+              print(f"  VIOLATION: {b}")
+          if totals["fail"] > 0 or totals["warn"] > 0 or totals["error"] > 0 or totals["pass"] < 9:
+              print("--- raw kyverno report ---\n" + raw)
+              sys.exit(f"FAIL: {label} did not pass all 8 Kyverno policies (9 rules): {totals}")
+          PY
+          }
+
+          check_one "skeleton" "$tmp/golden-skeleton.yaml"
+
+          shopt -s nullglob
+          for vf in idp-gitops/golden/*/values.yaml; do
+            svc="$(basename "$(dirname "$vf")")"
+            helm template "$svc" idp-gitops/charts/microservice \
+              -f idp-gitops/apps/image-registry.yaml -f "$vf" > "$tmp/golden-${svc}.yaml"
+            check_one "golden-${svc}" "$tmp/golden-${svc}.yaml"
+          done
+          shopt -u nullglob
 
   # Report-only: số CVE có bản sửa theo mức của image workload A/B/C, cùng bộ lọc
   # với trivy-operator (CRITICAL,HIGH,MEDIUM, ignoreUnfixed). Đây là đầu vào của
@@ -270,6 +344,16 @@ jobs:
         env:
           BACKSTAGE_IMAGE: backstage:ci
           EVIDENCE_DIR: ${{ github.workspace }}/backstage-e2e-evidence
+      - name: "Trivy (Golden Path skeleton: CRITICAL,HIGH with fix)"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: golden-skeleton:ci
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          skip-setup-trivy: true
       - uses: actions/upload-artifact@v4.4.3
         if: always()
         with:

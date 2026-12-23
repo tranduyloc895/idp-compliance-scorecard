@@ -55,3 +55,11 @@ monitoring:
   interval: 30s
   scrapeTimeout: 10s
   release: kps
+
+# Tuỳ chọn compliance hardening cho Golden Path (PR 4). Mặc định tắt để
+# `helm template` của 5 service Retail Store giữ nguyên y hệt và không làm đổi điểm đã đo.
+versionLabel: ""
+podSecurityContext: {}
+securityContext: {}
+tmpVolume:
+  enabled: false

@@ -3,149 +3,93 @@ kind: Template
 metadata:
   name: new-microservice
   title: Create a New Microservice
-  description: "Tạo repo GitHub mới với CI pipeline (OIDC + ECR), Helm values, và ArgoCD Application. Template này implement toàn bộ Golden Path cho Retail Store platform."
+  description: "Khởi tạo microservice Go (distroless nonroot, đạt 8/8 policy Kyverno) trong monorepo: mở một PR gồm source code, Helm values (namespace golden-path) và Argo CD Application."
   tags:
     - recommended
-    - microservice
-    - github-actions
+    - go
+    - golden-path
     - argocd
 spec:
   owner: platform-team
   type: service
 
-  # ─── Parameters ──────────────────────────────────────────────────────────
   parameters:
     - title: Service Information
       required:
         - serviceName
-        - language
         - owner
       properties:
         serviceName:
           title: Service Name
           type: string
-          pattern: "^[a-z][a-z0-9-]*$"
-          description: "Lowercase, hyphens allowed (e.g., payment-service). Will be used as the GitHub repo name."
+          pattern: "^[a-z][a-z0-9-]{0,28}[a-z0-9]$"
+          description: "Tên DNS-1123 viết thường (vd: demo, live, payment-api; 2–30 ký tự). Sẽ tạo idp-microservices/golden/<name>, idp-gitops/golden/<name>/values.yaml và Argo CD Application golden-<name>."
           ui:autofocus: true
-
-        language:
-          title: Language / Framework
-          type: string
-          enum:
-            - java-spring
-            - go
-            - nestjs
-          enumNames:
-            - "Java (Spring Boot)"
-            - "Go"
-            - "NestJS (TypeScript)"
 
         description:
           title: Description
           type: string
-          description: "Short description of what this service does."
+          default: "Go microservice scaffolded via IDP Golden Path"
+          description: "Mô tả ngắn gọn chức năng của service."
 
         owner:
           title: Owner Team
           type: string
+          default: group:default/platform-team
           ui:field: OwnerPicker
           ui:options:
             catalogFilter:
               kind: Group
 
-    - title: Repository Settings
-      properties:
-        repoVisibility:
-          title: Repository Visibility
-          type: string
-          enum:
-            - public
-            - private
-          default: public
-          description: "GitHub repository visibility. Use private for sensitive services."
-
-  # ─── Steps ───────────────────────────────────────────────────────────────
   steps:
-    # Step 1: Generate source files from skeleton
+    # Step 1: Render Go skeleton + GitOps values + Argo CD Application vào thư mục con ./pr-payload
     - id: fetch-skeleton
-      name: Fetch Skeleton
+      name: Fetch Go Golden Path Skeleton
       action: fetch:template
       input:
         url: ./skeleton
+        targetPath: ./pr-payload
         values:
           serviceName: ${{ parameters.serviceName }}
-          language: ${{ parameters.language }}
+          description: ${{ parameters.description | default("Go microservice scaffolded via IDP Golden Path") }}
           owner: ${{ parameters.owner }}
-          description: ${{ parameters.description | default("") }}
-          ecrRepo: "retail-store/${{ parameters.serviceName }}"
-          gitopsRepo: "tranduyloc895/idp-compliance-scorecard"
-          githubOrg: "tranduyloc895"
 
-    # Step 2: Create new GitHub repository
-    - id: publish
-      name: Create GitHub Repository
-      action: publish:github
-      input:
-        allowedHosts:
-          - github.com
-        repoUrl: "github.com?owner=tranduyloc895&repo=${{ parameters.serviceName }}"
-        description: ${{ parameters.description }}
-        defaultBranch: main
-        repoVisibility: ${{ parameters.repoVisibility }}
-        gitCommitMessage: "feat: initial scaffold via Backstage Golden Path"
-        protectDefaultBranch: true
-        requireCodeOwnerReviews: false
-        requiredStatusCheckContexts: []
-
-    # Step 3: Open PR in monorepo (idp-gitops/) to add Helm values + ArgoCD Application
-    - id: gitops-pr
-      name: Add ArgoCD Application to GitOps
+    # Step 2: Mở duy nhất một PR vào monorepo, chỉ lấy cây trong sourcePath=./pr-payload
+    # (3 đường dẫn hợp lệ, không ghi đè file gốc và không chứa .github/workflows/).
+    - id: publish-pr
+      name: Open Monorepo Pull Request
       action: publish:github:pull-request
       input:
         repoUrl: "github.com?owner=tranduyloc895&repo=idp-compliance-scorecard"
-        title: "feat: onboard ${{ parameters.serviceName }}"
-        branchName: "onboard/${{ parameters.serviceName }}"
+        branchName: "golden/${{ parameters.serviceName }}"
+        targetBranchName: main
+        sourcePath: ./pr-payload
+        title: "feat(golden): onboard ${{ parameters.serviceName }}"
         description: |
-          ## New Service: `${{ parameters.serviceName }}`
+          ## Golden Path Microservice: `${{ parameters.serviceName }}`
 
-          Auto-generated by Backstage Golden Path Template.
+          Auto-generated by Backstage Golden Path Template (`new-microservice`, Go distroless nonroot).
 
-          ### What this PR adds
-          - `apps/${{ parameters.serviceName }}/values.yaml` — Helm chart values
-          - `argocd/${{ parameters.serviceName }}-application.yaml` — ArgoCD Application manifest
+          ### Files added (monorepo — D1/D2/D3)
+          - `idp-microservices/golden/${{ parameters.serviceName }}/` — Go 1.26 service (`/health`, `/metrics`, unit test, distroless nonroot Dockerfile, `catalog-info.yaml`)
+          - `idp-gitops/golden/${{ parameters.serviceName }}/values.yaml` — hardened Helm values for `charts/microservice` (namespace `golden-path`)
+          - `idp-gitops/argocd/golden-${{ parameters.serviceName }}-application.yml` — Argo CD Application (`CreateNamespace=true`)
 
-          ### Next steps after merge
-          1. Update IAM OIDC trust policy in `infrastructure/04-oidc/main.tf` to allow the new repo
-          2. Create ECR repository in `infrastructure/03-ecr/`
-          3. Trigger first CI run by pushing a commit to `main` in the new repo
+          ### Automated lifecycle after merge
+          1. `validate` verifies Helm render, kubeconform, CPU budget, and 8 Kyverno policies on this PR.
+          2. After merge to `main`, `ci-golden-path.yml` creates ECR repo `golden/${{ parameters.serviceName }}` (if needed), runs `go test`, builds image, runs Trivy gate (`CRITICAL,HIGH`), pushes to ECR, and updates `image.tag` in `idp-gitops/golden/${{ parameters.serviceName }}/values.yaml`.
+          3. Argo CD deploys into namespace `golden-path` and Backstage Catalog auto-discovers `catalog-info.yaml`.
+        update: true
 
-          > Scaffold created by: @${{ user.entity.metadata.name }}
-        update: false
-
-    # Step 4: Register the new service in the Backstage Catalog
-    - id: register
-      name: Register in Catalog
-      action: catalog:register
-      input:
-        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
-        catalogInfoPath: /catalog-info.yaml
-
-  # ─── Outputs ─────────────────────────────────────────────────────────────
   output:
     links:
-      - title: "📦 New Repository: ${{ parameters.serviceName }}"
-        url: ${{ steps.publish.output.remoteUrl }}
+      - title: "🔀 Open Pull Request"
+        url: ${{ steps['publish-pr'].output.remoteUrl }}
         icon: github
-      - title: "🔀 GitOps Pull Request"
-        url: ${{ steps['gitops-pr'].output.remoteUrl }}
-        icon: github
-      - title: "📋 Open in Catalog"
-        entityRef: ${{ steps.register.output.entityRef }}
-        icon: catalog
     text:
-      - title: "⚠️ Manual steps required"
+      - title: "Next Steps"
         content: |
-          After the GitOps PR is merged:
-          1. Add `tranduyloc895/${{ parameters.serviceName }}` to OIDC trust policy in `infrastructure/04-oidc/main.tf`
-          2. Add ECR repo `retail-store/${{ parameters.serviceName }}` in `infrastructure/03-ecr/`
-          3. Run `terraform apply` in both modules
+          1. Review PR **${{ steps['publish-pr'].output.remoteUrl }}** and wait for `validate` (Helm + kubeconform + 8 Kyverno policies) to pass.
+          2. Merge the PR into `main`.
+          3. `ci-golden-path.yml` will create ECR repository `golden/${{ parameters.serviceName }}`, build & scan the distroless image, push it to ECR, and commit the immutable image tag to GitOps.
+          4. Argo CD will sync `golden-${{ parameters.serviceName }}` into namespace `golden-path`, and Backstage Catalog will register the component automatically.

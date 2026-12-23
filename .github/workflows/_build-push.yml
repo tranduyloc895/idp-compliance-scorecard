@@ -28,9 +28,17 @@ on:
         # false = report-only: vẫn quét + SARIF nhưng không chặn push. Dùng cho
         # 5 service Retail Store (code mẫu upstream; CVE Spring 6.2 chỉ sửa ở 7.x).
         # CVE còn lại được Trivy Operator phát hiện trong cluster -> dữ liệu scorecard.
-        description: "Chặn push khi có CRITICAL đã có bản sửa"
+        description: "Chặn push khi có CVE theo trivy_severity đã có bản sửa"
         type: boolean
         default: true
+      ecr_prefix:
+        description: "Prefix repo ECR (mặc định retail-store; Golden Path dùng golden)"
+        type: string
+        default: retail-store
+      trivy_severity:
+        description: "Mức severity cho Trivy gate (mặc định CRITICAL; Golden Path dùng CRITICAL,HIGH)"
+        type: string
+        default: CRITICAL
     secrets:
       AWS_ROLE_ARN:
         required: true
@@ -48,7 +56,6 @@ permissions:
 
 env:
   AWS_REGION: us-east-1
-  ECR_PREFIX: retail-store
   YQ_VERSION: v4.44.3
 
 jobs:
@@ -75,6 +82,8 @@ jobs:
 
       - name: Image metadata
         id: meta
+        env:
+          ECR_PREFIX: ${{ inputs.ecr_prefix }}
         run: |
           TAG="$(git rev-parse --short=7 HEAD)"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
@@ -89,15 +98,15 @@ jobs:
           push: false
           load: true
           tags: ${{ steps.meta.outputs.image }}
-          cache-from: type=gha,scope=${{ inputs.service }}
-          cache-to: type=gha,scope=${{ inputs.service }},mode=max
+          cache-from: type=gha,scope=${{ inputs.ecr_prefix == 'retail-store' && inputs.service || format('{0}-{1}', inputs.ecr_prefix, inputs.service) }}
+          cache-to: type=gha,scope=${{ inputs.ecr_prefix == 'retail-store' && inputs.service || format('{0}-{1}', inputs.ecr_prefix, inputs.service) }},mode=max
 
-      - name: "Trivy (CRITICAL with fix; fails only if trivy_gate)"
+      - name: "Trivy (${{ inputs.trivy_severity }} with fix; fails only if trivy_gate)"
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.meta.outputs.image }}
           format: table
-          severity: CRITICAL
+          severity: ${{ inputs.trivy_severity }}
           exit-code: ${{ inputs.trivy_gate && '1' || '0' }}
           ignore-unfixed: true
           vuln-type: "os,library"
@@ -119,7 +128,7 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3.27.0
         with:
           sarif_file: trivy-results.sarif
-          category: trivy-${{ inputs.service }}
+          category: trivy-${{ inputs.ecr_prefix == 'retail-store' && inputs.service || format('{0}-{1}', inputs.ecr_prefix, inputs.service) }}
 
       - name: Push image
         run: docker push "${{ steps.meta.outputs.image }}"
@@ -146,6 +155,7 @@ jobs:
       - name: Write tag and registry
         env:
           SERVICE: ${{ inputs.service }}
+          ECR_PREFIX: ${{ inputs.ecr_prefix }}
           TAG: ${{ needs.build.outputs.tag }}
           REGISTRY: ${{ needs.build.outputs.registry }}
         run: bash scripts/ci-set-image.sh "$SERVICE" "$REGISTRY" "$TAG"
@@ -156,6 +166,7 @@ jobs:
       - name: Commit and push (retry on race)
         env:
           SERVICE: ${{ inputs.service }}
+          ECR_PREFIX: ${{ inputs.ecr_prefix }}
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -164,7 +175,9 @@ jobs:
           if git diff --staged --quiet; then
             echo "No GitOps change"; exit 0
           fi
-          git commit -m "ci(${SERVICE}): image tag ${TAG} [skip ci]"
+          scope="$SERVICE"
+          [ "$ECR_PREFIX" != "retail-store" ] && scope="${ECR_PREFIX}/${SERVICE}"
+          git commit -m "ci(${scope}): image tag ${TAG} [skip ci]"
           for i in 1 2 3 4 5; do
             if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
             git pull --rebase origin "${GITHUB_REF_NAME}"

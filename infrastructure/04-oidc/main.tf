@@ -18,6 +18,8 @@ data "terraform_remote_state" "ecr" {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
 # Mỗi account chỉ có 1 OIDC provider cho token.actions.githubusercontent.com.
 # Nếu account đã có (tạo tay hoặc project khác), đặt create_oidc_provider=false.
 data "aws_iam_openid_connect_provider" "github" {
@@ -124,6 +126,27 @@ resource "aws_iam_role_policy" "ecr_push" {
           "ecr:DescribeImages"
         ]
         Resource = values(data.terraform_remote_state.ecr.outputs.repository_arns)
+      },
+      {
+        # Golden Path (quyết định D2, audit #27): CI tự tạo ECR repo + lifecycle + push/pull
+        # CHỈ trên prefix `golden/*` (không có quyền xoá repo hay chạm vào `retail-store/*`).
+        Sid    = "ECRGoldenPath"
+        Effect = "Allow"
+        Action = [
+          "ecr:CreateRepository",
+          "ecr:PutLifecyclePolicy",
+          "ecr:TagResource",
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:InitiateLayerUpload",
+          "ecr:UploadLayerPart",
+          "ecr:CompleteLayerUpload",
+          "ecr:PutImage",
+          "ecr:BatchGetImage",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:DescribeRepositories",
+          "ecr:DescribeImages"
+        ]
+        Resource = "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/golden/*"
       }
     ]
   })
