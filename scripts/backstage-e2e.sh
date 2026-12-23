@@ -89,9 +89,9 @@ log "3d. catalog via API"
 # Readiness không chờ catalog xử lý xong các location file: đợi tới khi đủ entity (tối đa 120s).
 count() { api "/api/catalog/entities/by-query?filter=kind=$1&limit=50" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["items"]))'; }
 for i in $(seq 1 40); do
-  nc=$(count component || echo 0); nt=$(count template || echo 0); ng=$(count group || echo 0)
-  if [ "$nc" -ge 5 ] && [ "$nt" -ge 1 ] && [ "$ng" -ge 1 ]; then break; fi
-  [ "$i" -eq 40 ] && log "catalog still incomplete after 120s (component=$nc template=$nt group=$ng)"
+  nc=$(count component || echo 0); nt=$(count template || echo 0); ng=$(count group || echo 0); nu=$(count user || echo 0)
+  if [ "$nc" -ge 5 ] && [ "$nt" -ge 1 ] && [ "$ng" -ge 1 ] && [ "$nu" -ge 1 ]; then break; fi
+  [ "$i" -eq 40 ] && log "catalog still incomplete after 120s (component=$nc template=$nt group=$ng user=$nu)"
   sleep 3
 done
 step_time catalog_ingested
@@ -99,6 +99,7 @@ api "/api/catalog/entities/by-query?filter=kind=component&limit=50" > "$EVIDENCE
 api "/api/catalog/entities/by-query?filter=kind=system&limit=10" > "$EVIDENCE_DIR/catalog-systems.json"
 api "/api/catalog/entities/by-query?filter=kind=template&limit=10" > "$EVIDENCE_DIR/catalog-templates.json"
 api "/api/catalog/entities/by-query?filter=kind=group&limit=10" > "$EVIDENCE_DIR/catalog-groups.json"
+api "/api/catalog/entities/by-query?filter=kind=user&limit=10" > "$EVIDENCE_DIR/catalog-users.json"
 
 python3 - "$EVIDENCE_DIR" <<'PY'
 import json, sys, pathlib
@@ -144,9 +145,41 @@ check(len(comps) == 5, f"5 components: {sorted(c['metadata']['name'] for c in co
 bad = [c["metadata"]["name"] for c in comps
        if not c["metadata"].get("annotations", {}).get("argocd/app-name", "").startswith("retail-store-")]
 check(not bad, f"argocd/app-name = retail-store-* (bad: {bad})")
-check(len(items("catalog-systems.json")) == 1, "1 system")
+expected_workloads = {
+    "ui": "retail-store/ui",
+    "cart": "retail-store/cart",
+    "catalog-svc": "retail-store/catalog",
+    "checkout": "retail-store/checkout",
+    "orders": "retail-store/orders",
+}
+bad_wl = [
+    (c["metadata"]["name"], c["metadata"].get("annotations", {}).get("idp.compliance/workload"))
+    for c in comps
+    if c["metadata"].get("annotations", {}).get("idp.compliance/workload") != expected_workloads.get(c["metadata"]["name"])
+]
+check(not bad_wl, f"idp.compliance/workload annotations match deployments (bad: {bad_wl})")
+bad_slug = [
+    c["metadata"]["name"]
+    for c in comps
+    if c["metadata"].get("annotations", {}).get("github.com/project-slug") != "tranduyloc895/idp-compliance-scorecard"
+]
+check(not bad_slug, f"github.com/project-slug = tranduyloc895/idp-compliance-scorecard (bad: {bad_slug})")
+systems = items("catalog-systems.json")
+stale_links = []
+for ent in comps + systems:
+    for lk in ent["metadata"].get("links", []):
+        url = lk.get("url", "")
+        if "github.com/tranduyloc895/idp-microservices" in url or "github.com/tranduyloc895/idp-gitops" in url:
+            stale_links.append((ent["metadata"]["name"], url))
+check(not stale_links, f"no stale repo links in catalog (bad: {stale_links})")
+check(len(systems) == 1, "1 system")
 check(any(t["metadata"]["name"] == "new-microservice" for t in items("catalog-templates.json")), "template new-microservice")
 check(any(g["metadata"]["name"] == "platform-team" for g in items("catalog-groups.json")), "group platform-team")
+users = items("catalog-users.json")
+check(
+    any(u["metadata"]["name"] == "tranduyloc895" and "platform-team" in (u.get("spec", {}).get("memberOf") or []) for u in users),
+    "user tranduyloc895 in platform-team",
+)
 (d / "api-checks.txt").write_text("\n".join(lines) + (f"\nFAIL ({len(fail)})\n" if fail else "\nALL PASS\n"))
 sys.exit(1 if fail else 0)
 PY

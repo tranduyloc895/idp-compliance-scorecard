@@ -9,3 +9,16 @@ metadata:
 spec:
   type: team
   children: []
+---
+# User cho GitHub OAuth sign-in resolver usernameMatchingUserEntityName (audit #25).
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: tranduyloc895
+  title: Tran Duy Loc
+  description: "Platform engineer — Retail Store IDP"
+spec:
+  profile:
+    displayName: Tran Duy Loc
+  memberOf:
+    - platform-team

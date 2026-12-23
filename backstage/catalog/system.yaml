@@ -10,11 +10,11 @@ metadata:
     - microservices
     - eks
   links:
-    - url: https://github.com/tranduyloc895/idp-microservices
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices
       title: Source Monorepo
       icon: github
-    - url: https://github.com/tranduyloc895/idp-gitops
-      title: GitOps Repo
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-gitops
+      title: GitOps Manifests
       icon: github
 spec:
   owner: platform-team
