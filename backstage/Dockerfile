@@ -73,17 +73,19 @@ RUN --mount=type=cache,target=/home/node/.cache/yarn,sharing=locked,uid=1000,gid
 COPY --from=build --chown=node:node /app/packages/backend/dist/bundle/ ./
 
 # Config + dữ liệu catalog/template đọc từ file (đường dẫn trong app-config.production.yaml).
-COPY --chown=node:node app-config.yaml app-config.production.yaml ./
+# Hai lớp xác thực: app-config.guest.yaml (CI/local) và app-config.ec2.yaml (EC2 GitHub OAuth).
+COPY --chown=node:node app-config.yaml app-config.production.yaml app-config.guest.yaml app-config.ec2.yaml ./
 COPY --chown=node:node catalog ./catalog
 COPY --chown=node:node templates ./templates
 
 ENV NODE_ENV=production
 # Scaffolder (isolated-vm) trên Node >= 20 cần tắt node snapshot.
 ENV NODE_OPTIONS="--no-node-snapshot"
+ENV BACKSTAGE_AUTH_CONFIG=app-config.guest.yaml
 
 EXPOSE 7007
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=5 \
   CMD curl -fsS http://localhost:7007/.backstage/health/v1/readiness || exit 1
 
-CMD ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.production.yaml"]
+CMD ["sh", "-c", "exec node packages/backend --config app-config.yaml --config app-config.production.yaml --config \"${BACKSTAGE_AUTH_CONFIG:-app-config.guest.yaml}\""]

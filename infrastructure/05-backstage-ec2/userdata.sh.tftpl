@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================
 #  Backstage EC2 user data (Amazon Linux 2023) — Terraform templatefile.
-#  Chạy một lần khi boot: Docker + compose → login ECR → .env (SSM + EIP)
-#  → docker compose up --no-build. Image build ở CI, EC2 chỉ pull (t3.small 2 GB
-#  không build nổi Backstage). Biến bash viết $${...} để Terraform không nội suy.
-#  Log: /var/log/userdata.log (xem qua SSM Session Manager).
+#  Chạy một lần khi boot: Docker + compose → login ECR → đọc tham số SSM (bắt buộc
+#  GitHub OAuth + service token, không quay về guest — quyết định D4) → .env → compose up.
+#  Biến bash viết $${...} để Terraform không nội suy.
+#  KHÔNG in giá trị secret ra log (/var/log/userdata.log được đẩy ra EC2 console output).
 # ============================================================
 set -euo pipefail
 exec > >(tee /var/log/userdata.log | logger -t userdata -s 2>/dev/console) 2>&1
@@ -17,8 +17,30 @@ SSM_PREFIX='${ssm_prefix}'
 APP_DIR=/opt/backstage
 
 if [ -z "$BACKSTAGE_IMAGE" ]; then
-  echo "backstage_image rỗng: aws-up --with-backstage phải truyền TF_VAR_backstage_image"; exit 1
+  echo "[userdata] ERROR: backstage_image rỗng: aws-up --with-backstage phải truyền TF_VAR_backstage_image" >&2
+  exit 1
 fi
+
+require_ssm() {
+  local name="$1" val
+  val="$(aws ssm get-parameter --region "$REGION" --name "$SSM_PREFIX/$name" \
+    --with-decryption --query Parameter.Value --output text 2>/dev/null || true)"
+  if [ -z "$val" ] || [ "$val" = "None" ]; then
+    echo "[userdata] ERROR: thiếu tham số SSM bắt buộc $SSM_PREFIX/$name (chạy scripts/ssm-put-secrets.sh; không quay về guest)" >&2
+    exit 1
+  fi
+  printf '%s' "$val"
+}
+
+optional_ssm() {
+  local name="$1" val
+  val="$(aws ssm get-parameter --region "$REGION" --name "$SSM_PREFIX/$name" \
+    --with-decryption --query Parameter.Value --output text 2>/dev/null || true)"
+  if [ -z "$val" ] || [ "$val" = "None" ]; then
+    return 0
+  fi
+  printf '%s' "$val"
+}
 
 # ─── 1. Swap 2 GB (t3.small chỉ có 2 GB RAM) ───────────────
 if [ ! -f /swapfile ]; then
@@ -29,7 +51,7 @@ fi
 
 # ─── 2. Docker + compose v2 plugin ─────────────────────────
 # amazon-ssm-agent có sẵn trên AMI chuẩn; cài tường minh để AMI minimal (ami_id tự đặt) vẫn
-# vào được bằng SSM. Không có SSH key nên SSM là đường duy nhất để đọc log và đổi image.
+# vào được bằng SSM. Không có SSH key nên SSM là đường duy nhất để đọc log, tunnel và deploy.
 dnf install -y docker amazon-ssm-agent
 systemctl enable --now docker
 usermod -aG docker ec2-user
@@ -45,25 +67,41 @@ REGISTRY="$${BACKSTAGE_IMAGE%%/*}"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
 docker pull "$BACKSTAGE_IMAGE"
 
-# ─── 4. Compose + .env ─────────────────────────────────────
+# ─── 4. Compose + .env (từ SSM; thiếu tham số bắt buộc thì dừng rõ) ───────
 mkdir -p "$APP_DIR"
 cat > "$APP_DIR/docker-compose.yml" <<'COMPOSE_EOF'
 ${compose}
 COMPOSE_EOF
 
-ENGINE_URL="$(aws ssm get-parameter --region "$REGION" --name "$SSM_PREFIX/backstage/compliance-engine-url" \
-  --query Parameter.Value --output text)"
+ENGINE_URL="$(require_ssm backstage/compliance-engine-url)"
+GITHUB_OAUTH_CLIENT_ID="$(require_ssm backstage/github-client-id)"
+GITHUB_OAUTH_CLIENT_SECRET="$(require_ssm backstage/github-client-secret)"
+BACKSTAGE_SERVICE_TOKEN="$(require_ssm backstage/service-token)"
+GITHUB_SCAFFOLDER_TOKEN="$(optional_ssm backstage/scaffolder-token)"
+
+echo "[userdata] SSM params loaded: compliance-engine-url, github-client-id, github-client-secret, service-token (scaffolder-token: $([ -n "$GITHUB_SCAFFOLDER_TOKEN" ] && echo present || echo absent))"
+
 umask 077
 cat > "$APP_DIR/.env" <<ENV_EOF
 BACKSTAGE_IMAGE=$BACKSTAGE_IMAGE
 BACKSTAGE_BASE_URL=$BASE_URL
+BACKSTAGE_AUTH_CONFIG=app-config.ec2.yaml
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 COMPLIANCE_ENGINE_URL=$ENGINE_URL
+GITHUB_OAUTH_CLIENT_ID=$GITHUB_OAUTH_CLIENT_ID
+GITHUB_OAUTH_CLIENT_SECRET=$GITHUB_OAUTH_CLIENT_SECRET
+BACKSTAGE_SERVICE_TOKEN=$BACKSTAGE_SERVICE_TOKEN
 ENV_EOF
+
+# Chỉ ghi GITHUB_SCAFFOLDER_TOKEN khi khác rỗng: chuỗi rỗng "" làm backend dừng khi khởi động.
+if [ -n "$GITHUB_SCAFFOLDER_TOKEN" ]; then
+  printf 'GITHUB_SCAFFOLDER_TOKEN=%s\n' "$GITHUB_SCAFFOLDER_TOKEN" >> "$APP_DIR/.env"
+fi
+
 chown -R ec2-user:ec2-user "$APP_DIR"
 
 # ─── 5. Start ──────────────────────────────────────────────
 cd "$APP_DIR"
 docker compose up -d --no-build
 docker compose ps
-echo "=== [userdata] done $(date -u +%FT%TZ): $BASE_URL (engine $ENGINE_URL) ==="
+echo "=== [userdata] done $(date -u +%FT%TZ): $BASE_URL (auth=app-config.ec2.yaml, engine=$ENGINE_URL) ==="

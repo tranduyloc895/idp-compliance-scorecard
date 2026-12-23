@@ -1,15 +1,17 @@
 # Production: image Docker (CI e2e, EC2). Backend phục vụ cả frontend trên MỘT port 7007 (audit #23).
-# BACKSTAGE_BASE_URL: URL trình duyệt dùng, ví dụ http://<elastic-ip>:7007 (EC2) hoặc http://localhost:7007.
+# BACKSTAGE_BASE_URL: URL trình duyệt dùng (EC2 dùng SSM tunnel http://localhost:7007, quyết định D5).
+# Lớp xác thực được chọn riêng bằng BACKSTAGE_AUTH_CONFIG:
+#   - app-config.guest.yaml (CI e2e, local)
+#   - app-config.ec2.yaml   (EC2: GitHub OAuth, tắt guest — quyết định D4)
 app:
   baseUrl: ${BACKSTAGE_BASE_URL}
 
 backend:
   baseUrl: ${BACKSTAGE_BASE_URL}
   listen: ':7007'
-  # EC2 phục vụ HTTP thuần trên một IP (không TLS). CSP mặc định của helmet có
-  # `upgrade-insecure-requests`: trình duyệt đổi mọi request JS/CSS sang https://<ip>:7007,
-  # lỗi ERR_SSL_PROTOCOL_ERROR và trang trắng. Trình duyệt miễn cho localhost nên CI e2e
-  # không lộ lỗi này. Đặt false để bỏ directive (connect-src lấy từ app-config.yaml).
+  # EC2/tunnel phục vụ HTTP thuần (không TLS). CSP mặc định của helmet có
+  # `upgrade-insecure-requests`: trình duyệt đổi request sang https:// và gây trang trắng.
+  # Đặt false để bỏ directive (connect-src lấy từ app-config.yaml).
   csp:
     upgrade-insecure-requests: false
   cors:
@@ -21,13 +23,6 @@ backend:
       port: ${POSTGRES_PORT}
       user: ${POSTGRES_USER}
       password: ${POSTGRES_PASSWORD}
-
-# guest ngoài môi trường development phải bật cờ này. CHỈ cho lab: ai truy cập được
-# port 7007 đều đăng nhập được. Security group EC2 giới hạn allowed_http_cidrs.
-auth:
-  providers:
-    guest:
-      dangerouslyAllowOutsideDevelopment: true
 
 catalog:
   # Trong image, backend chạy ở /app: catalog/ nằm cạnh app-config.

@@ -6,8 +6,9 @@
 #   bash scripts/aws-up.sh [--dry-run] [--yes] [--with-backstage] [--skip-smoke]
 #
 # --with-backstage: EC2 pull image retail-store/backstage (CI build) — tag mới nhất trong ECR
-#   hoặc BACKSTAGE_TAG=<tag>. Port 7007 chỉ mở cho IP public của máy chạy script
-#   (checkip.amazonaws.com) hoặc BACKSTAGE_ALLOWED_CIDR=<cidr>: đăng nhập là guest (chỉ cho lab).
+#   hoặc BACKSTAGE_TAG=<tag>. Port 7007 KHÔNG mở ra Internet (quyết định D5); truy cập
+#   qua SSM tunnel (scripts/backstage-tunnel.sh -> http://localhost:7007) và đăng nhập
+#   GitHub OAuth (tắt guest trên EC2 — quyết định D4).
 #
 # Không build image (quyết định #6): image phải có sẵn trong ECR do CI "build-all".
 # Luôn kết thúc buổi lab bằng: bash scripts/aws-down.sh
@@ -73,7 +74,8 @@ preflight() {
   [ "$ok" = "1" ]
 }
 
-# Backstage EC2: image (tag mới nhất hoặc BACKSTAGE_TAG) + CIDR được vào port 7007.
+# Backstage EC2: image (tag mới nhất hoặc BACKSTAGE_TAG), kiểm tham số SSM bắt buộc cho
+# GitHub OAuth (D4), và đóng port 7007 ra Internet (allowed_http_cidrs=[], SSM tunnel D5).
 backstage_preflight() {
   local tag="${BACKSTAGE_TAG:-}"
   if [ -z "$tag" ]; then
@@ -85,20 +87,45 @@ backstage_preflight() {
   fi
   check_image backstage "$tag" || return 1
   export TF_VAR_backstage_image="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/retail-store/backstage:$tag"
-  # t3.small (mặc định của Terraform) chưa thử trên AWS; lab 4 và 5 dùng t3.medium.
+  # t3.small (mặc định của Terraform) chưa thử trên AWS; lab 4–6 dùng t3.medium.
   # Đặt biến môi trường TF_VAR_instance_type để đổi nếu cần.
   export TF_VAR_instance_type="${TF_VAR_instance_type:-t3.medium}"
 
-  local cidr="${BACKSTAGE_ALLOWED_CIDR:-}"
-  if [ -z "$cidr" ]; then
-    local ip; ip="$(curl -fsS --max-time 10 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]' || true)"
-    [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && cidr="$ip/32"
+  # Quyết định D5: không mở port 7007 trên SG; truy cập qua SSM tunnel http://localhost:7007.
+  export TF_VAR_allowed_http_cidrs="[]"
+  export TF_VAR_backstage_base_url="${BACKSTAGE_BASE_URL:-http://localhost:7007}"
+
+  # Kiểm tồn tại các tham số SSM bắt buộc cho app-config.ec2.yaml (KHÔNG đọc/in giá trị).
+  local ssm_ok=1 p
+  for p in backstage/github-client-id backstage/github-client-secret backstage/service-token; do
+    if ! aws ssm get-parameter --region "$AWS_REGION" --name "$SSM_PREFIX/$p" >/dev/null 2>&1; then
+      warn "Thiếu tham số SSM bắt buộc $SSM_PREFIX/$p -> điền scripts/secrets.env và chạy scripts/ssm-put-secrets.sh"
+      ssm_ok=0
+    fi
+  done
+  [ "$ssm_ok" = "1" ] || return 1
+
+  if aws ssm get-parameter --region "$AWS_REGION" --name "$SSM_PREFIX/backstage/scaffolder-token" >/dev/null 2>&1; then
+    log "SSM $SSM_PREFIX/backstage/scaffolder-token: có"
+  else
+    log "SSM $SSM_PREFIX/backstage/scaffolder-token: chưa đặt (tuỳ chọn; cần cho Golden Path PR)"
   fi
-  if [ -z "$cidr" ]; then
-    warn "Không xác định được IP public: đặt BACKSTAGE_ALLOWED_CIDR=<ip>/32"; return 1
-  fi
-  export TF_VAR_allowed_http_cidrs="[\"$cidr\"]"
-  log "backstage image=$TF_VAR_backstage_image, instance_type=$TF_VAR_instance_type, port 7007 chỉ mở cho $cidr"
+
+  log "backstage image=$TF_VAR_backstage_image, instance_type=$TF_VAR_instance_type, port 7007 đóng (SSM tunnel $TF_VAR_backstage_base_url)"
+}
+
+ssm_run_ec2() { # ssm_run_ec2 <instance-id> <comment> <command> -> in stdout, return 0 nếu Success
+  local iid="$1" comment="$2" cmd="$3" params cmd_id status
+  params="$(python3 -c 'import json,sys; print(json.dumps({"commands":[sys.argv[1]]}))' "$cmd")"
+  cmd_id="$(aws ssm send-command --region "$AWS_REGION" --instance-ids "$iid" \
+    --document-name AWS-RunShellScript --comment "$comment" \
+    --parameters "$params" --query Command.CommandId --output text)"
+  aws ssm wait command-executed --region "$AWS_REGION" --command-id "$cmd_id" --instance-id "$iid" 2>/dev/null || true
+  status="$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$cmd_id" --instance-id "$iid" \
+    --query Status --output text 2>/dev/null || echo Failed)"
+  aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$cmd_id" --instance-id "$iid" \
+    --query StandardOutputContent --output text 2>/dev/null || true
+  [ "$status" = "Success" ]
 }
 
 check_image() { # check_image <svc> <tag>
@@ -182,30 +209,50 @@ if [ "$WITH_BACKSTAGE" = "1" ]; then
   [ -n "$lb" ] || die "Backstage EC2 cần URL engine trong SSM (internal LB chưa có hostname)."
   tf_apply_or_plan 05-backstage-ec2
   timing backstage_ec2
+  bs_instance_id="$(tf_output 05-backstage-ec2 instance_id)"
   bs_url="$(tf_output 05-backstage-ec2 backstage_url)"
-  echo "$bs_url" > "$EVIDENCE_DIR/backstage-url.txt"
-  log "Chờ Backstage $bs_url (userdata: Docker, pull image, compose up; tối đa 15 phút)"
-  for i in $(seq 1 90); do
-    if curl -fsS --max-time 5 "$bs_url/.backstage/health/v1/readiness" > "$EVIDENCE_DIR/backstage-readiness.json" 2>/dev/null; then
-      break
+  printf '%s (SSM tunnel: bash scripts/backstage-tunnel.sh)\n' "$bs_url" > "$EVIDENCE_DIR/backstage-url.txt"
+  log "Chờ Backstage trên $bs_instance_id qua SSM Run Command (userdata: Docker, pull image, compose up; tối đa 15 phút)"
+  for i in $(seq 1 60); do
+    ping_status="$(aws ssm describe-instance-information --region "$AWS_REGION" \
+      --filters "Key=InstanceIds,Values=$bs_instance_id" \
+      --query 'InstanceInformationList[0].PingStatus' --output text 2>/dev/null || true)"
+    if [ "$ping_status" = "Online" ]; then
+      if readiness_out="$(ssm_run_ec2 "$bs_instance_id" "backstage-readiness" \
+        'curl -fsS --max-time 5 http://localhost:7007/.backstage/health/v1/readiness' 2>/dev/null)"; then
+        printf '%s\n' "$readiness_out" > "$EVIDENCE_DIR/backstage-readiness.json"
+        break
+      fi
     fi
-    [ "$i" -eq 90 ] && die "Backstage chưa ready sau 15 phút. Xem /var/log/userdata.log qua SSM Session Manager; EC2/EKS VẪN ĐANG CHẠY."
-    sleep 10
+    [ "$i" -eq 60 ] && die "Backstage chưa ready sau 15 phút (SSM ping=$ping_status). Xem /var/log/userdata.log qua SSM Session Manager; EC2/EKS VẪN ĐANG CHẠY."
+    sleep 15
   done
   timing backstage_ready
-  # Proxy → engine qua internal LB, bằng token guest (proxy backend yêu cầu xác thực).
-  token="$(curl -fsS "$bs_url/api/auth/guest/refresh" -H 'X-Requested-With: XMLHttpRequest'     | python3 -c 'import json,sys; print(json.load(sys.stdin)["backstageIdentity"]["token"])')"
-  # aws-up kiểm proxy TRƯỚC smoke.sh nên có thể chưa có scan nào: engine trả 404
-  # "No cluster-wide scores" vẫn chứng minh đường EC2 → internal LB → engine (lab 2026-12-07
-  # báo lỗi nhầm vì dùng curl -f). smoke.sh chỉ scan namespace: điểm cluster trên
-  # /compliance cần một scan toàn cluster (nút Run Scan hoặc POST /scans {}).
-  code="$(curl -sS -o "$EVIDENCE_DIR/backstage-proxy-scores.json" -w '%{http_code}'     -H "Authorization: Bearer $token" "$bs_url/api/proxy/compliance-engine/scores" || true)"
-  if [ "$code" = "200" ]; then
-    log "Backstage proxy → engine OK ($bs_url/compliance)"
-  elif [ "$code" = "404" ] && grep -q 'No cluster-wide scores' "$EVIDENCE_DIR/backstage-proxy-scores.json"; then
-    log "Backstage proxy → engine OK (engine trả 404: chưa có scan toàn cluster)"
+
+  # Kiểm guest bị từ chối trên EC2 (quyết định D4)
+  guest_code="$(ssm_run_ec2 "$bs_instance_id" "backstage-guest-disabled" \
+    'curl -sS -o /dev/null -w "%{http_code}" -H "X-Requested-With: XMLHttpRequest" http://localhost:7007/api/auth/guest/refresh' \
+    2>/dev/null | tr -d '[:space:]' || true)"
+  if [ "$guest_code" = "200" ]; then
+    warn "Backstage guest auth vẫn trả HTTP 200 trên EC2 — kiểm BACKSTAGE_AUTH_CONFIG trong /opt/backstage/.env"
   else
-    warn "Backstage proxy → engine lỗi (HTTP $code): kiểm SG internal LB / COMPLIANCE_ENGINE_URL trong /opt/backstage/.env"
+    log "Backstage guest auth bị từ chối trên EC2 (HTTP ${guest_code:-unknown}) — OK"
+  fi
+
+  # Kiểm proxy → engine qua internal LB bằng token tĩnh backend.auth.externalAccess (không in token).
+  # aws-up kiểm proxy TRƯỚC smoke.sh nên có thể chưa có scan toàn cluster: 404
+  # "No cluster-wide scores" vẫn chứng minh đường EC2 → internal LB → engine.
+  proxy_raw="$(ssm_run_ec2 "$bs_instance_id" "backstage-proxy-check" \
+    'set -euo pipefail; set -a; source /opt/backstage/.env; set +a; body="$(mktemp)"; trap "rm -f $body" EXIT; code="$(curl -sS -o "$body" -w "%{http_code}" -H "Authorization: Bearer ${BACKSTAGE_SERVICE_TOKEN}" http://localhost:7007/api/proxy/compliance-engine/scores || true)"; printf "HTTP_CODE=%s\n" "$code"; cat "$body"' \
+    2>/dev/null || true)"
+  code="$(printf '%s\n' "$proxy_raw" | sed -n 's/^HTTP_CODE=//p' | head -1)"
+  printf '%s\n' "$proxy_raw" | sed '/^HTTP_CODE=/d' > "$EVIDENCE_DIR/backstage-proxy-scores.json"
+  if [ "$code" = "200" ]; then
+    log "Backstage proxy → engine OK (static service token; mở UI qua scripts/backstage-tunnel.sh)"
+  elif [ "$code" = "404" ] && grep -q 'No cluster-wide scores' "$EVIDENCE_DIR/backstage-proxy-scores.json"; then
+    log "Backstage proxy → engine OK (static service token; engine trả 404: chưa có scan toàn cluster)"
+  else
+    warn "Backstage proxy → engine lỗi (HTTP ${code:-unknown}): kiểm SG internal LB / COMPLIANCE_ENGINE_URL / BACKSTAGE_SERVICE_TOKEN trong /opt/backstage/.env"
   fi
 fi
 
@@ -224,7 +271,7 @@ Port-forward (chạy nơi có kubectl, ví dụ CloudShell):
   kubectl -n compliance port-forward svc/compliance-engine 8000:8000  # http://localhost:8000/docs
   kubectl -n retail-store port-forward svc/ui 8081:80             # Retail Store UI
   kubectl -n monitoring port-forward svc/kps-grafana 3000:80      # Grafana (admin / SSM $SSM_PREFIX/monitoring/grafana-admin-password)
-${bs_url:+Backstage: $bs_url/compliance  (guest, chỉ IP được phép)
+${bs_url:+Backstage (SSM tunnel, GitHub OAuth): bash scripts/backstage-tunnel.sh  # mở $bs_url/compliance
 }Argo CD admin password: kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
 Evidence: $EVIDENCE_DIR
 Kết thúc buổi lab: bash scripts/aws-down.sh

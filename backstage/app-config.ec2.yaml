@@ -1,0 +1,34 @@
+# Lớp cấu hình EC2 (production): bắt buộc đăng nhập GitHub OAuth (audit #25, quyết định D4).
+# Guest provider bị tắt ở NODE_ENV=production vì không có dangerouslyAllowOutsideDevelopment.
+# Chỉ User đã đăng ký trong catalog (User/tranduyloc895 trong catalog/org.yaml) mới đăng nhập được;
+# KHÔNG bật dangerouslyAllowSignInWithoutUserInCatalog.
+auth:
+  environment: production
+  providers:
+    github:
+      production:
+        clientId: ${GITHUB_OAUTH_CLIENT_ID}
+        clientSecret: ${GITHUB_OAUTH_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: usernameMatchingUserEntityName
+
+# Token fine-grained PAT cho Scaffolder (Golden Path). Lưu ý: biến môi trường rỗng ("")
+# làm backend dừng khi khởi động — chỉ truyền biến này vào container khi khác rỗng.
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_SCAFFOLDER_TOKEN}
+
+# Token tĩnh để scripts/aws-up.sh kiểm proxy → engine và catalog khi guest đã tắt (quyết định D5).
+backend:
+  auth:
+    externalAccess:
+      - type: static
+        options:
+          token: ${BACKSTAGE_SERVICE_TOKEN}
+          subject: aws-up-healthcheck
+        accessRestrictions:
+          - plugin: proxy
+          - plugin: catalog
+

@@ -2,9 +2,12 @@
 #   - EC2: http://<internal LB DNS>:8000 (SSM /idp/backstage/compliance-engine-url, audit #24)
 #   - CI e2e (scripts/backstage-e2e.sh): engine compose riêng trên host → http://host.docker.internal:8000
 #
+# Lớp xác thực chọn qua BACKSTAGE_AUTH_CONFIG:
+#   - app-config.guest.yaml (mặc định: CI e2e / local)
+#   - app-config.ec2.yaml   (EC2: GitHub OAuth + tắt guest, quyết định D4)
+#
 # Image: build ở CI và push ECR. EC2 chỉ pull (t3.small không build nổi):
 #   BACKSTAGE_IMAGE=<registry>/backstage:<tag> docker compose up -d --no-build
-# Build tại chỗ (máy có đủ RAM): docker compose build
 services:
   backstage:
     build:
@@ -12,15 +15,26 @@ services:
       dockerfile: Dockerfile
     image: ${BACKSTAGE_IMAGE:-backstage:local}
     ports:
-      # Frontend + backend cùng port 7007 (audit #23)
-      - "7007:7007"
+      # Frontend + backend cùng port 7007 (audit #23). Trên EC2 chỉ bind loopback,
+      # truy cập từ máy dev qua SSM tunnel (scripts/backstage-tunnel.sh, quyết định D5).
+      - "127.0.0.1:7007:7007"
+    env_file:
+      - path: .env
+        required: false
     environment:
-      BACKSTAGE_BASE_URL: ${BACKSTAGE_BASE_URL:-http://localhost:7007}
-      POSTGRES_HOST: db
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: backstage
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      COMPLIANCE_ENGINE_URL: ${COMPLIANCE_ENGINE_URL:?set COMPLIANCE_ENGINE_URL in .env}
+      - BACKSTAGE_BASE_URL=${BACKSTAGE_BASE_URL:-http://localhost:7007}
+      - BACKSTAGE_AUTH_CONFIG=${BACKSTAGE_AUTH_CONFIG:-app-config.guest.yaml}
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=backstage
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      - COMPLIANCE_ENGINE_URL=${COMPLIANCE_ENGINE_URL:?set COMPLIANCE_ENGINE_URL in .env}
+      # Các biến bí mật chỉ kế thừa khi được đặt (từ .env qua env_file hoặc shell env);
+      # không dùng :- để tránh truyền chuỗi rỗng "" làm backend dừng khi khởi động.
+      - GITHUB_OAUTH_CLIENT_ID
+      - GITHUB_OAUTH_CLIENT_SECRET
+      - GITHUB_SCAFFOLDER_TOKEN
+      - BACKSTAGE_SERVICE_TOKEN
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

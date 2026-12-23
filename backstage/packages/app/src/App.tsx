@@ -29,7 +29,14 @@ import {
   AlertDisplay,
   OAuthRequestDialog,
   SignInPage,
+  SignInProviderConfig,
 } from '@backstage/core-components';
+import {
+  configApiRef,
+  githubAuthApiRef,
+  SignInPageProps,
+  useApi,
+} from '@backstage/core-plugin-api';
 import { createApp } from '@backstage/app-defaults';
 import { AppRouter, FlatRoutes } from '@backstage/core-app-api';
 import { CatalogGraphPage } from '@backstage/plugin-catalog-graph';
@@ -38,6 +45,40 @@ import { catalogEntityCreatePermission } from '@backstage/plugin-catalog-common/
 import { NotificationsPage } from '@backstage/plugin-notifications';
 import { SignalsDisplay } from '@backstage/plugin-signals';
 import { CompliancePage } from '@internal/plugin-compliance-scorecard';
+
+const githubProvider: SignInProviderConfig = {
+  id: 'github-auth-provider',
+  title: 'GitHub',
+  message: 'Sign in using GitHub',
+  apiRef: githubAuthApiRef,
+};
+
+function AdaptiveSignInPage(props: SignInPageProps) {
+  const configApi = useApi(configApiRef);
+  const hasGithub = configApi.has('auth.providers.github');
+  const authEnv = configApi.getOptionalString('auth.environment') ?? 'development';
+  const allowGuestOutsideDev =
+    configApi.getOptionalBoolean(
+      'auth.providers.guest.dangerouslyAllowOutsideDevelopment',
+    ) === true;
+  const allowGuest = authEnv === 'development' || allowGuestOutsideDev;
+
+  const providers: ('guest' | SignInProviderConfig)[] = [];
+  if (hasGithub) {
+    providers.push(githubProvider);
+  }
+  if (allowGuest) {
+    providers.push('guest');
+  }
+
+  return (
+    <SignInPage
+      {...props}
+      auto={providers.length === 1 && providers[0] === 'guest'}
+      providers={providers.length > 0 ? providers : [githubProvider]}
+    />
+  );
+}
 
 const app = createApp({
   apis,
@@ -59,7 +100,7 @@ const app = createApp({
     });
   },
   components: {
-    SignInPage: props => <SignInPage {...props} auto providers={['guest']} />,
+    SignInPage: props => <AdaptiveSignInPage {...props} />,
   },
 });
 

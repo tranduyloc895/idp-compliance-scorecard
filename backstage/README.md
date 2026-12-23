@@ -126,10 +126,11 @@ AWS_PROFILE=idp bash backstage/scripts/deploy.sh <tag>
 
 ## Hạn chế đã biết
 
-- **Guest auth và HTTP thuần chỉ dùng cho lab.** Ai vào được port 7007 đều đăng nhập được; security group chỉ mở cho một /32. Triển khai thật cần HTTPS và một auth provider có danh tính.
-- Vì chạy HTTP trên IP, image tắt directive CSP `upgrade-insecure-requests` và cài polyfill cho `crypto.randomUUID` (`packages/app/src/insecureContextPolyfill.ts`). Sau HTTPS thì cả hai không còn cần.
+- **Plugin `@backstage-community/plugin-github-actions` (1.7.1):** chỉ đọc annotation `github.com/project-slug` và liệt kê workflow run của **cả monorepo**, không lọc theo từng file workflow. Các entity trong `catalog/*.yaml` bổ sung link `CI Pipeline` trỏ thẳng tới `ci-<service>.yml` để bù hạn chế này. (Không nâng lên 1.8.0 vì yêu cầu Backstage mới hơn 1.57.4.)
+- **Guest auth chỉ dùng cho CI và local (`app-config.guest.yaml`).** Trên EC2 (`app-config.ec2.yaml`, quyết định D4/D5), guest bị tắt, đăng nhập bắt buộc bằng GitHub OAuth (resolver `usernameMatchingUserEntityName`), và truy cập qua SSM tunnel (`scripts/backstage-tunnel.sh`, `http://localhost:7007`) thay vì mở port 7007 ra Internet.
+- Vì chạy HTTP (tunnel/localhost), image tắt directive CSP `upgrade-insecure-requests` và cài polyfill cho `crypto.randomUUID` (`packages/app/src/insecureContextPolyfill.ts`). Sau khi triển khai HTTPS có thể bỏ cả hai.
 - Recommendation cho finding CVE của Trivy (rule SC-002) đính kèm YAML mẫu không khớp. Lỗi ở `compliance-engine/app/recommender`.
-- Template `new-microservice` chưa chạy được: chưa cấu hình GitHub token và OAuth (audit #25, #27).
+- Template `new-microservice` chưa hoàn tất phần scaffold monorepo (PR 4, audit #27).
 
 ## Troubleshooting
 

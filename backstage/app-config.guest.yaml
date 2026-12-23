@@ -1,0 +1,8 @@
+# Lớp cấu hình guest: dùng cho CI (scripts/backstage-e2e.sh) và chạy thử local.
+# KHÔNG dùng trên EC2 thật (quyết định D4).
+auth:
+  environment: development
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
+
