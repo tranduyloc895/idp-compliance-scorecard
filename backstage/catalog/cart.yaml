@@ -6,18 +6,19 @@ metadata:
   title: Cart Service
   description: "Shopping cart management — Java/Spring Boot. Manages add/remove/view cart operations."
   annotations:
-    github.com/project-slug: tranduyloc895/idp-microservices
+    github.com/project-slug: tranduyloc895/idp-compliance-scorecard
     github.com/workflows: ci-cart.yml
     argocd/app-name: retail-store-cart
+    idp.compliance/workload: retail-store/cart
   tags:
     - java
     - spring-boot
     - cart
   links:
-    - url: https://github.com/tranduyloc895/idp-microservices/tree/main/src/cart
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/src/cart
       title: Source Code
       icon: github
-    - url: https://github.com/tranduyloc895/idp-microservices/actions/workflows/ci-cart.yml
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/actions/workflows/ci-cart.yml
       title: CI Pipeline
       icon: github
 spec:

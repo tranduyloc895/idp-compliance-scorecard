@@ -6,18 +6,19 @@ metadata:
   title: Orders Service
   description: "Order management — Java/Spring Boot. Handles order creation, tracking, and history."
   annotations:
-    github.com/project-slug: tranduyloc895/idp-microservices
+    github.com/project-slug: tranduyloc895/idp-compliance-scorecard
     github.com/workflows: ci-orders.yml
     argocd/app-name: retail-store-orders
+    idp.compliance/workload: retail-store/orders
   tags:
     - java
     - spring-boot
     - orders
   links:
-    - url: https://github.com/tranduyloc895/idp-microservices/tree/main/src/orders
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/src/orders
       title: Source Code
       icon: github
-    - url: https://github.com/tranduyloc895/idp-microservices/actions/workflows/ci-orders.yml
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/actions/workflows/ci-orders.yml
       title: CI Pipeline
       icon: github
 spec:

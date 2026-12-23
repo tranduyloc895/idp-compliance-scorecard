@@ -7,10 +7,12 @@ metadata:
   description: "Retail Store frontend — Java/Spring Boot. Serves the customer-facing web interface."
   annotations:
     # GitHub integration — shows CI workflow runs + PRs
-    github.com/project-slug: tranduyloc895/idp-microservices
+    github.com/project-slug: tranduyloc895/idp-compliance-scorecard
     github.com/workflows: ci-ui.yml
     # ArgoCD integration — shows sync status + resource tree
     argocd/app-name: retail-store-ui
+    # Compliance Scorecard — maps entity to Kubernetes workload (<namespace>/<deployment>)
+    idp.compliance/workload: retail-store/ui
     # TechDocs (future)
     backstage.io/techdocs-ref: dir:.
   tags:
@@ -18,10 +20,10 @@ metadata:
     - spring-boot
     - frontend
   links:
-    - url: https://github.com/tranduyloc895/idp-microservices/tree/main/src/ui
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/src/ui
       title: Source Code
       icon: github
-    - url: https://github.com/tranduyloc895/idp-microservices/actions/workflows/ci-ui.yml
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/actions/workflows/ci-ui.yml
       title: CI Pipeline
       icon: github
 spec:

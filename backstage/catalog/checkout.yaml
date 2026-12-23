@@ -6,19 +6,20 @@ metadata:
   title: Checkout Service
   description: "Checkout & payment orchestration — NestJS/TypeScript. Coordinates cart, orders, and payment processing."
   annotations:
-    github.com/project-slug: tranduyloc895/idp-microservices
+    github.com/project-slug: tranduyloc895/idp-compliance-scorecard
     github.com/workflows: ci-checkout.yml
     argocd/app-name: retail-store-checkout
+    idp.compliance/workload: retail-store/checkout
   tags:
     - nestjs
     - typescript
     - checkout
     - payments
   links:
-    - url: https://github.com/tranduyloc895/idp-microservices/tree/main/src/checkout
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/src/checkout
       title: Source Code
       icon: github
-    - url: https://github.com/tranduyloc895/idp-microservices/actions/workflows/ci-checkout.yml
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/actions/workflows/ci-checkout.yml
       title: CI Pipeline
       icon: github
 spec:

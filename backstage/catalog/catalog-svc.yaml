@@ -6,18 +6,19 @@ metadata:
   title: Catalog Service
   description: "Product catalog backend — Go. Handles product listings, search, and inventory."
   annotations:
-    github.com/project-slug: tranduyloc895/idp-microservices
+    github.com/project-slug: tranduyloc895/idp-compliance-scorecard
     github.com/workflows: ci-catalog.yml
     argocd/app-name: retail-store-catalog
+    idp.compliance/workload: retail-store/catalog
   tags:
     - go
     - backend
     - products
   links:
-    - url: https://github.com/tranduyloc895/idp-microservices/tree/main/src/catalog
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/src/catalog
       title: Source Code
       icon: github
-    - url: https://github.com/tranduyloc895/idp-microservices/actions/workflows/ci-catalog.yml
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/actions/workflows/ci-catalog.yml
       title: CI Pipeline
       icon: github
 spec:
