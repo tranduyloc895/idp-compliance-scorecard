@@ -1,0 +1,28 @@
+# Internal Classic LB cho argocd-server trong VPC (Backstage EC2 -> Argo CD API, PR 3).
+# Namespace argocd đã do Terraform 02-cluster-eks tạo (CreateNamespace=false).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-argocd-internal-lb
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: argocd-server-internal
+    app.kubernetes.io/part-of: idp-platform
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+    targetRevision: main
+    path: idp-gitops/platform/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions:
+      - CreateNamespace=false
+

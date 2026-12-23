@@ -62,6 +62,11 @@ import {
   EntityGithubActionsContent,
   isGithubActionsAvailable,
 } from '@backstage-community/plugin-github-actions';
+import {
+  ArgocdDeploymentLifecycle,
+  ArgocdDeploymentSummary,
+  isArgocdConfigured,
+} from '@backstage-community/plugin-argocd/legacy';
 
 const techdocsContent = (
   <EntityTechdocsContent>
@@ -72,12 +77,31 @@ const techdocsContent = (
 );
 
 const cicdContent = (
+  // Tab CI/CD hiển thị cả Argo CD Deployment Lifecycle (PR 3) và GitHub Actions (PR 2).
   // Plugin @backstage-community/plugin-github-actions (1.7.1) đọc github.com/project-slug
   // và liệt kê workflow run của cả monorepo (không lọc theo từng workflow); catalog bổ sung
   // link trực tiếp tới ci-<service>.yml để bù hạn chế này.
   <EntitySwitch>
-    <EntitySwitch.Case if={isGithubActionsAvailable}>
-      <EntityGithubActionsContent />
+    <EntitySwitch.Case
+      if={e => isArgocdConfigured(e) || isGithubActionsAvailable(e)}
+    >
+      <Grid container spacing={3} alignItems="stretch">
+        <EntitySwitch>
+          <EntitySwitch.Case if={isArgocdConfigured}>
+            <Grid item xs={12}>
+              <ArgocdDeploymentLifecycle />
+            </Grid>
+          </EntitySwitch.Case>
+        </EntitySwitch>
+
+        <EntitySwitch>
+          <EntitySwitch.Case if={isGithubActionsAvailable}>
+            <Grid item xs={12}>
+              <EntityGithubActionsContent />
+            </Grid>
+          </EntitySwitch.Case>
+        </EntitySwitch>
+      </Grid>
     </EntitySwitch.Case>
 
     <EntitySwitch.Case>
@@ -141,6 +165,14 @@ const overviewContent = (
       <EntitySwitch.Case if={isKind('component')}>
         <Grid item md={6} xs={12}>
           <EntityComplianceCard />
+        </Grid>
+      </EntitySwitch.Case>
+    </EntitySwitch>
+
+    <EntitySwitch>
+      <EntitySwitch.Case if={isArgocdConfigured}>
+        <Grid item xs={12}>
+          <ArgocdDeploymentSummary />
         </Grid>
       </EntitySwitch.Case>
     </EntitySwitch>

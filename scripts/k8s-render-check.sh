@@ -46,7 +46,7 @@ else
 fi
 
 echo "==> plain manifests"
-for d in apps/databases apps/namespace experiments platform/kube-bench platform/kyverno/policies argocd; do
+for d in apps/databases apps/namespace experiments platform/argocd platform/kube-bench platform/kyverno/policies argocd; do
   name="$(echo "$d" | tr '/' '-')"
   find "$G/$d" -name '*.y*ml' -print0 | sort -z | xargs -0 -I{} sh -c 'cat "{}"; echo; echo "---"' > "$OUT/ours/$name.yaml"
 done
@@ -88,6 +88,21 @@ render metrics-server metrics-server/metrics-server "$(ver metrics-server platfo
 render cluster-autoscaler autoscaler/cluster-autoscaler "$(ver cluster-autoscaler platform-cluster-autoscaler-application.yml)" "$G/platform/cluster-autoscaler/values.yaml"
 render argocd argo/argo-cd "$(tfvar argocd_chart_version)"
 render argocd-apps argo/argocd-apps "$(tfvar argocd_apps_chart_version)"
+
+echo "==> argocd-server-internal selector matches upstream argocd-server Service"
+python3 - "$G/platform/argocd/service-internal-lb.yaml" "$OUT/upstream/argocd.yaml" <<'PY'
+import sys, yaml
+ours = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
+ours_sel = ours["spec"]["selector"]
+upstream_sel = None
+for doc in yaml.safe_load_all(open(sys.argv[2], encoding="utf-8")):
+    if isinstance(doc, dict) and doc.get("kind") == "Service" and doc.get("metadata", {}).get("name") == "argocd-server":
+        upstream_sel = doc["spec"]["selector"]
+        break
+assert upstream_sel, "argocd-server Service not found in upstream argo-cd render"
+assert ours_sel == upstream_sel, f"selector mismatch: ours={ours_sel} vs upstream={upstream_sel}"
+print("  ok   argocd-server-internal selector:", ours_sel)
+PY
 
 echo "==> kyverno CRDs: no empty labels/annotations map"
 # Map rỗng trong desired làm Argo CD (ServerSideApply/Server-Side Diff) đánh

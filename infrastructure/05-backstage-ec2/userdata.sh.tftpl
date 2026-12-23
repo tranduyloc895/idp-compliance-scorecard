@@ -74,12 +74,14 @@ ${compose}
 COMPOSE_EOF
 
 ENGINE_URL="$(require_ssm backstage/compliance-engine-url)"
+ARGOCD_URL="$(require_ssm backstage/argocd-url)"
+ARGOCD_TOKEN="$(require_ssm backstage/argocd-token)"
 GITHUB_OAUTH_CLIENT_ID="$(require_ssm backstage/github-client-id)"
 GITHUB_OAUTH_CLIENT_SECRET="$(require_ssm backstage/github-client-secret)"
 BACKSTAGE_SERVICE_TOKEN="$(require_ssm backstage/service-token)"
 GITHUB_SCAFFOLDER_TOKEN="$(optional_ssm backstage/scaffolder-token)"
 
-echo "[userdata] SSM params loaded: compliance-engine-url, github-client-id, github-client-secret, service-token (scaffolder-token: $([ -n "$GITHUB_SCAFFOLDER_TOKEN" ] && echo present || echo absent))"
+echo "[userdata] SSM params loaded: compliance-engine-url, argocd-url, argocd-token, github-client-id, github-client-secret, service-token (scaffolder-token: $([ -n "$GITHUB_SCAFFOLDER_TOKEN" ] && echo present || echo absent))"
 
 umask 077
 cat > "$APP_DIR/.env" <<ENV_EOF
@@ -88,6 +90,8 @@ BACKSTAGE_BASE_URL=$BASE_URL
 BACKSTAGE_AUTH_CONFIG=app-config.ec2.yaml
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 COMPLIANCE_ENGINE_URL=$ENGINE_URL
+ARGOCD_URL=$ARGOCD_URL
+ARGOCD_TOKEN=$ARGOCD_TOKEN
 GITHUB_OAUTH_CLIENT_ID=$GITHUB_OAUTH_CLIENT_ID
 GITHUB_OAUTH_CLIENT_SECRET=$GITHUB_OAUTH_CLIENT_SECRET
 BACKSTAGE_SERVICE_TOKEN=$BACKSTAGE_SERVICE_TOKEN

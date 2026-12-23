@@ -31,4 +31,5 @@ backend:
         accessRestrictions:
           - plugin: proxy
           - plugin: catalog
+          - plugin: backstage-community-argocd
 

@@ -35,6 +35,8 @@ services:
       - GITHUB_OAUTH_CLIENT_SECRET
       - GITHUB_SCAFFOLDER_TOKEN
       - BACKSTAGE_SERVICE_TOKEN
+      - ARGOCD_URL
+      - ARGOCD_TOKEN
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

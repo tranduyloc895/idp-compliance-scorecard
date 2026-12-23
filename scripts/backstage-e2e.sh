@@ -9,10 +9,12 @@
 #   3. API: proxy không token → 401; có token guest → 200 cho scores/workloads/
 #      infrastructure/findings?workload=/recommendation; kiểm điểm A/B/C và domain
 #      không ok có score null (audit 5.2); catalog System + 5 Component + Template.
-#   4. Playwright (packages/app/e2e-tests): ảnh chụp, console, request proxy.
-#   5. Lớp EC2 (app-config.ec2.yaml, giá trị giả): readiness 200, /api/auth/guest/refresh
-#      bị từ chối, /api/auth/github/start?env=production chuyển hướng 302 tới GitHub,
-#      proxy chấp nhận static token backend.auth.externalAccess (PR 2, audit #25).
+#   4. Playwright (packages/app/e2e-tests): ảnh chụp, console, request proxy (không có Argo CD).
+#   4b. Argo CD giả (scripts/fake-argocd-server.py) + app-config.argocd.yaml: kiểm API backend
+#       Argo CD và Playwright xác nhận Overview + CI/CD hiện Synced/Healthy (PR 3).
+#   5. Lớp EC2 (app-config.ec2.yaml, giá trị giả, không có Argo CD): readiness 200,
+#      /api/auth/guest/refresh bị từ chối, /api/auth/github/start?env=production chuyển hướng 302
+#      tới GitHub, proxy chấp nhận static token backend.auth.externalAccess (PR 2, audit #25).
 #
 #   BACKSTAGE_IMAGE=backstage:ci EVIDENCE_DIR=... bash scripts/backstage-e2e.sh
 #   Cần: docker, curl, python3; yarn install + playwright chromium trong backstage/.
@@ -35,7 +37,12 @@ log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$EVIDENCE_DIR/s
 t0=$(date +%s)
 step_time() { echo "$1=$(( $(date +%s) - t0 ))s" >> "$EVIDENCE_DIR/timings.txt"; }
 
+FAKE_ARGOCD_PID=""
 cleanup() {
+  if [ -n "$FAKE_ARGOCD_PID" ]; then
+    kill "$FAKE_ARGOCD_PID" >/dev/null 2>&1 || true
+    wait "$FAKE_ARGOCD_PID" >/dev/null 2>&1 || true
+  fi
   (cd "$BS_DIR" && docker compose logs --no-color > "$EVIDENCE_DIR/backstage-compose.log" 2>&1 || true)
   (cd "$ENGINE_DIR" && docker compose logs --no-color > "$EVIDENCE_DIR/engine-compose.log" 2>&1 || true)
   if [ "${KEEP_UP:-0}" != "1" ]; then
@@ -189,12 +196,58 @@ sys.exit(1 if fail else 0)
 PY
 step_time api_checks
 
-log "4. Playwright (screenshots, console, proxy requests)"
+log "4. Playwright (screenshots, console, proxy requests; backend running WITHOUT Argo CD config)"
 (cd "$BS_DIR" && CI=1 PLAYWRIGHT_URL="$BS" E2E_EVIDENCE_DIR="$EVIDENCE_DIR/screens" yarn test:e2e)
 step_time playwright
 
-log "5. EC2 auth layer (app-config.ec2.yaml): readiness 200, guest rejected, GitHub OAuth 302, static service token"
+log "4b. Argo CD plugin E2E (fake Argo CD server returning Synced/Healthy fixture)"
 (cd "$BS_DIR" && docker compose logs --no-color > "$EVIDENCE_DIR/backstage-compose-guest.log" 2>&1 || true)
+FAKE_ARGOCD_TOKEN="ci-dummy-argocd-token"
+FAKE_ARGOCD_PORT="18080"
+FAKE_ARGOCD_HOST="0.0.0.0" FAKE_ARGOCD_PORT="$FAKE_ARGOCD_PORT" FAKE_ARGOCD_TOKEN="$FAKE_ARGOCD_TOKEN" \
+  python3 "$ROOT/scripts/fake-argocd-server.py" > "$EVIDENCE_DIR/fake-argocd.log" 2>&1 &
+FAKE_ARGOCD_PID=$!
+for i in $(seq 1 20); do
+  if curl -fsS "http://127.0.0.1:${FAKE_ARGOCD_PORT}/healthz" >/dev/null 2>&1; then break; fi
+  [ "$i" -eq 20 ] && { log "fake-argocd-server not ready"; exit 1; }
+  sleep 1
+done
+
+(cd "$BS_DIR" && \
+  BACKSTAGE_AUTH_CONFIG="app-config.guest.yaml" \
+  ARGOCD_URL="http://host.docker.internal:${FAKE_ARGOCD_PORT}" \
+  ARGOCD_TOKEN="$FAKE_ARGOCD_TOKEN" \
+  docker compose up -d --no-build --force-recreate backstage)
+for i in $(seq 1 60); do
+  if curl -fsS "$BS/.backstage/health/v1/readiness" > "$EVIDENCE_DIR/argocd-readiness.json" 2>/dev/null; then break; fi
+  [ "$i" -eq 60 ] && { log "ArgoCD-mode Backstage not ready after 180s"; exit 1; }
+  sleep 3
+done
+
+curl -fsS "$BS/api/auth/guest/refresh" -H 'X-Requested-With: XMLHttpRequest' > "$EVIDENCE_DIR/.guest-argo.json"
+ARGO_GUEST_TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["backstageIdentity"]["token"])' "$EVIDENCE_DIR/.guest-argo.json")
+rm -f "$EVIDENCE_DIR/.guest-argo.json"
+curl -fsS -H "Authorization: Bearer $ARGO_GUEST_TOKEN" \
+  "$BS/api/backstage-community-argocd/find/name/retail-store-ui?expand=applications" \
+  > "$EVIDENCE_DIR/argocd-find-ui.json"
+python3 - "$EVIDENCE_DIR/argocd-find-ui.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+assert isinstance(data, list) and len(data) == 1, data
+apps = data[0].get("applications", [])
+assert len(apps) == 1 and apps[0]["metadata"]["name"] == "retail-store-ui", apps
+assert apps[0]["status"]["sync"]["status"] == "Synced", apps[0]["status"]["sync"]
+assert apps[0]["status"]["health"]["status"] == "Healthy", apps[0]["status"]["health"]
+print("PASS argocd backend API returned retail-store-ui Synced/Healthy")
+PY
+(cd "$BS_DIR" && CI=1 E2E_ARGOCD_ENABLED=1 PLAYWRIGHT_URL="$BS" E2E_EVIDENCE_DIR="$EVIDENCE_DIR/screens" yarn test:e2e -g "argocd")
+(cd "$BS_DIR" && docker compose logs --no-color > "$EVIDENCE_DIR/backstage-compose-argocd.log" 2>&1 || true)
+kill "$FAKE_ARGOCD_PID" >/dev/null 2>&1 || true
+wait "$FAKE_ARGOCD_PID" >/dev/null 2>&1 || true
+FAKE_ARGOCD_PID=""
+step_time argocd_e2e
+
+log "5. EC2 auth layer (app-config.ec2.yaml, WITHOUT Argo CD config): readiness 200, guest rejected, GitHub OAuth 302, static service token"
 EC2_CLIENT_ID="ci-dummy-github-client-id"
 EC2_SERVICE_TOKEN="ci-dummy-service-token-1234567890"
 (cd "$BS_DIR" && \

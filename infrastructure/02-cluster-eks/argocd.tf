@@ -28,6 +28,8 @@ resource "helm_release" "argocd" {
     configs = {
       params = { "server.insecure" = true }
       cm = {
+        # Account chỉ đọc (apiKey only, không login UI) cho Backstage Argo CD plugin (PR 3).
+        "accounts.backstage"                                     = "apiKey"
         "resource.customizations.health.argoproj.io_Application" = <<-EOT
           hs = {}
           hs.status = "Progressing"
@@ -41,6 +43,12 @@ resource "helm_release" "argocd" {
             end
           end
           return hs
+        EOT
+      }
+      rbac = {
+        "policy.csv" = <<-EOT
+          p, role:backstage-readonly, applications, get, */*, allow
+          g, backstage, role:backstage-readonly
         EOT
       }
     }

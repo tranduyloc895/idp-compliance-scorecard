@@ -1,0 +1,11 @@
+# Lớp cấu hình Argo CD (PR 3) — chỉ nạp khi ARGOCD_URL khác rỗng (xem Dockerfile).
+# Trên EC2, userdata.sh.tftpl đọc ARGOCD_URL và ARGOCD_TOKEN từ SSM Parameter Store
+# (do scripts/aws-up.sh ghi sau khi Argo CD Healthy).
+argocd:
+  appLocatorMethods:
+    - type: config
+      instances:
+        - name: main
+          url: ${ARGOCD_URL}
+          token: ${ARGOCD_TOKEN}
+
