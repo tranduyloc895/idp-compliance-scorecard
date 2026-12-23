@@ -136,7 +136,7 @@ jobs:
           totals = {"pass": 0, "fail": 0, "warn": 0, "error": 0, "skip": 0}
           bad = []
           for d in docs:
-              if d.get("kind") not in ("PolicyReport", "ClusterPolicyReport"):
+              if d.get("kind") not in ("PolicyReport", "ClusterPolicyReport", "Report", "ClusterReport"):
                   continue
               s = d.get("summary") or {}
               for k in totals:
