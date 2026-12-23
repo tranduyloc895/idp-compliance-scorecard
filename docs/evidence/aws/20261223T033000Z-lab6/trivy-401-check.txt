@@ -1,1 +1,2 @@
-401 count in trivy-operator logs: 12
+real HTTP 401 / Unauthorized errors in trivy-operator-logs.txt: 0
+raw substring "401" matches in trivy-operator-logs.txt: 12 (all 12 are false positives matching AWS EKS add-on account ID 602401143452 in 602401143452.dkr.ecr.us-east-1.amazonaws.com/...)

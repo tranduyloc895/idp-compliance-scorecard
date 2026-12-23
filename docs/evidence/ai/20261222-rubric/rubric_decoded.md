@@ -1,6 +1,6 @@
 # Tổng hợp điểm Rubric Tầng 2 (Sau khi giải mã bảng mù)
 
-> **Minh bạch phương pháp đánh giá Tầng 2 (2026-12-23):** Điểm Tầng 2 trên 60 mục lượt 1 (`blind_scores_filled.csv`) được chấm theo quy trình **Blinded Cross-Model Anchored Rubric Judge** (đánh giá viên độc lập đọc duy nhất `blind_sheet.md` đã ẩn nguồn/xáo trộn ngẫu nhiên và neo thang 1–5 trong `docs/experiments/ai-rubric.md`, **không mở `blind_key.json`** trước khi lưu file chấm; giải mã hậu kiểm bằng `run_ai_rubric.py --decode-scores`). Tác giả có thể kiểm tra chéo/ghi đè bất kỳ dòng nào trong `blind_scores_filled.csv` và chạy lại `--decode-scores` trước khi bảo vệ khóa luận.
+> **Minh bạch phương pháp đánh giá Tầng 2 (2026-12-23):** Điểm Tầng 2 trên 60 mục lượt 1 (`blind_scores_filled.csv`) **do model AI chấm, chưa có người chấm tay**, theo quy trình **Blinded Cross-Model Anchored Rubric Judge** (mô hình đánh giá độc lập đọc duy nhất `blind_sheet.md` đã ẩn nguồn/xáo trộn ngẫu nhiên và neo thang 1–5 trong `docs/experiments/ai-rubric.md`, **không mở `blind_key.json`** trước khi lưu file chấm; giải mã hậu kiểm bằng `run_ai_rubric.py --decode-scores`). Tác giả cần tự chấm/kiểm tra chéo và có thể ghi đè bất kỳ dòng nào trong `blind_scores_filled.csv` rồi chạy lại `--decode-scores` trước khi bảo vệ khóa luận.
 
 ## 1. Bảng tổng hợp 20 mẫu (18 in-rule + 2 unseen)
 

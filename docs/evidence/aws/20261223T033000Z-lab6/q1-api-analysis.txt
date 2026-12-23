@@ -1,8 +1,15 @@
+--- scan1-findings-a-trivy.json (total=3, returned=3) ---
+  finding_type={'check': 3}
+  severity_source={'trivy': 3}
+  (finding_type, severity, severity_source)={('check', 'critical', 'trivy'): 1, ('check', 'high', 'trivy'): 1, ('check', 'medium', 'trivy'): 1}
+  check: TRV-IMG-CRITICAL-b22ade87 status=pass severity=critical severity_source=trivy fixable_count=0 cvss_fallback_count=0 unscored_fixable_unknown_count=0
+  check: TRV-IMG-HIGH-8e555ccb status=pass severity=high severity_source=trivy fixable_count=0 cvss_fallback_count=0 unscored_fixable_unknown_count=0
+  check: TRV-IMG-MEDIUM-6319912b status=pass severity=medium severity_source=trivy fixable_count=0 cvss_fallback_count=0 unscored_fixable_unknown_count=0
 
---- scan1-findings-a-trivy.json (count=0) ---
-  severity_source={}
-  (severity, source)={}
-
---- scan1-findings-c-trivy.json (count=0) ---
-  severity_source={}
-  (severity, source)={}
+--- scan1-findings-c-trivy.json (total=182, returned=182) ---
+  finding_type={'check': 3, 'vulnerability': 179}
+  severity_source={'cvss_fallback': 85, 'trivy': 97}
+  (finding_type, severity, severity_source)={('check', 'critical', 'cvss_fallback'): 1, ('check', 'high', 'cvss_fallback'): 1, ('check', 'medium', 'cvss_fallback'): 1, ('vulnerability', 'critical', 'cvss_fallback'): 2, ('vulnerability', 'critical', 'trivy'): 9, ('vulnerability', 'high', 'cvss_fallback'): 36, ('vulnerability', 'high', 'trivy'): 59, ('vulnerability', 'medium', 'cvss_fallback'): 44, ('vulnerability', 'medium', 'trivy'): 29}
+  check: TRV-IMG-CRITICAL-143595de status=fail severity=critical severity_source=cvss_fallback fixable_count=8 cvss_fallback_count=2 unscored_fixable_unknown_count=0
+  check: TRV-IMG-HIGH-92249e9d status=fail severity=high severity_source=cvss_fallback fixable_count=65 cvss_fallback_count=26 unscored_fixable_unknown_count=0
+  check: TRV-IMG-MEDIUM-1b42bc7a status=fail severity=medium severity_source=cvss_fallback fixable_count=49 cvss_fallback_count=28 unscored_fixable_unknown_count=0
