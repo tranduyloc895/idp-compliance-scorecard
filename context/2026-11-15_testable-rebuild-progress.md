@@ -561,3 +561,15 @@ Bảng DoD buổi "điểm số đáng tin" (2026-12-10, phần 1 + 2):
   - Chi tiết: `context/2026-12-22_ai-recommender-tracking-rubric.md`.
 - **Tài nguyên AWS:** **không chạy bất kỳ lệnh tạo/đổi/huỷ AWS nào** trong cả buổi (chỉ còn lớp nền như kiểm tra 2026-12-15).
 - **Chưa làm (chuyển sang phần 3):** Chặng 4 — nạp key lên SSM (`ssm-put-secrets.sh`), Lab EKS (kiểm Q1 `score` trên `VulnerabilityReport` thật, kiểm AI + 0-token `/health` + CSV export, vòng khắc phục đầy đủ trên A rồi trả A về gốc, cập nhật bảng điểm thật trong `compliance-engine/README.md`, `aws-down.sh` + kiểm CLI độc lập), và giải mã điểm chấm tay Tầng 2 nếu người dùng đã chấm xong. Prompt tiếp theo: `docs/plans/lab-6-session-3-prompt.md`.
+
+## 2026-12-23 — buổi 6, phần 3 (Chặng 4: Lab EKS kiểm Q1 + AI + vòng khắc phục)
+
+Nhật ký lệnh AWS (WSL, `AWS_PROFILE=idp`, `us-east-1`; giờ UTC):
+
+| Thời điểm | Lệnh | Tạo/sửa tài nguyên | Chi phí | Kết quả |
+|---|---|---|---|---|
+| 2026-12-23 01:50 | `aws sts get-caller-identity`, kiểm chỉ đọc EKS/EC2/NAT/SSM/ECR, `ssm-put-secrets.sh --dry-run` | không | 0 | user IAM `idp` (`<account-id>`, người dùng xác nhận); 0 EKS/EC2/NAT; SSM 6 tham số (chưa có `gemini-api-key`); ECR có `compliance-engine:18f42a3`, `backstage:18f42a3`, `workload-b-excellent:9e71d7a-2` (2026-12-15) |
+| 2026-12-23 01:51 | `aws-up.sh --dry-run --with-backstage` | không | 0 | **exit 0**: preflight 8/8 image OK; Backstage `t3.medium`, port 7007 mở `/32`; `01-network` plan **19 add/0/0**; bỏ qua `02`/`05` (state 01 rỗng). Evidence `docs/evidence/aws/20261223T015121Z-up/` (đã che) |
+| 2026-12-23 02:01 | `bash scripts/ssm-put-secrets.sh` (người dùng đồng ý `a+b+c`) | thêm SSM SecureString `/idp/compliance/gemini-api-key` (giữ nguyên 6 tham số cũ) | 0 | **exit 0**: SSM hiện đủ **7 tham số** `/idp/...` |
+| 2026-12-23 02:01 | `gh workflow run ci-workload-b.yml --ref main` (run `51224017465`, người dùng đồng ý) | rebuild image B mới nhất lên ECR + commit digest vào GitOps | ~vài MB ECR | **PASS** (44s build + 6s update-gitops): 0 CVE CRITICAL/HIGH có bản sửa; image `retail-store/workload-b-excellent:61564db-3`, bot commit `6356851` |
+| **2026-12-23 ~02:05** | **`bash scripts/aws-up.sh --yes --with-backstage`** (người dùng đồng ý `a+b+c`; chạy nền trong WSL) | VPC + NAT + EIP, EKS 1.35 + 2× `t3.large`, Argo CD + 22 apps, internal Classic LB, Backstage EC2 `t3.medium` + EIP | **≈ \$0.40/giờ** tới khi `aws-down.sh` xong | đang chạy (cập nhật ở dòng dưới khi xong) |
