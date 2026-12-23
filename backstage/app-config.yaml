@@ -78,6 +78,12 @@ catalog:
 kubernetes:
   # Chưa dùng plugin Kubernetes.
 
+# Argo CD (PR 3): mặc định rỗng để backend khởi động được khi chưa cấu hình Argo CD
+# và frontend không lỗi Missing required config value trên EntityPage. Trên EC2 / E2E
+# Argo CD, Dockerfile nạp thêm app-config.argocd.yaml khi ARGOCD_URL khác rỗng.
+argocd:
+  appLocatorMethods: []
+
 permission:
   enabled: true
 

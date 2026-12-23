@@ -259,11 +259,11 @@ Cộng thêm: KMS key của mỗi lần dựng ($1/tháng, chờ xoá 7 ngày) v
 | Worker node | 2 × t3.large ON_DEMAND (`node_desired_size=2`, max 3) | $0.0832/h/node | 0.166 |
 | NAT Gateway | 1 (`single_nat_gateway=true`) | $0.045/h + $0.045/GB | 0.045 |
 | Public IPv4 | EIP của NAT | $0.005/h | 0.005 |
-| Internal Classic LB | `compliance-engine-internal` (LB duy nhất) | ~$0.025/h | 0.025 |
+| Internal Classic LB | 2 LB nội bộ: `compliance-engine-internal` + `argocd-server-internal` | ~$0.025/h/LB | 0.050 |
 | EBS gp3 | 2×30 GB node + ~51 GB PVC (Prometheus 20, Loki 10, Grafana 5, MariaDB 5, Postgres 5, compliance 2, Alertmanager 2, DynamoDB-local 1, Redis 1) ≈ 111 GB | $0.08/GB-tháng | ~0.012 |
 | CloudWatch Logs | control plane api/audit/authenticator, giữ 7 ngày | $0.50/GB ingest | biến đổi |
 | KMS key | 1 key/cluster (xoá sau 7 ngày) | $1/tháng | ~0.001 |
-| **Tổng (không Backstage)** | | | **≈ $0.35/giờ** (4 giờ lab ≈ $1.4) |
+| **Tổng (không Backstage)** | | | **≈ $0.375/giờ** (4 giờ lab ≈ $1.5) |
 | + Backstage EC2 (`--with-backstage`) | t3.small (mặc định) + 20 GB gp3 + EIP | $0.0208 + ~0.002 + 0.005 | +0.028 |
 | + Backstage EC2 với `TF_VAR_instance_type=t3.medium` (đã dùng 2026-12-07) | t3.medium + 20 GB gp3 + EIP | $0.0416 + ~0.002 + 0.005 | +0.049 |
 

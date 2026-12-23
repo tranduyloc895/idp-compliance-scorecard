@@ -389,3 +389,38 @@ test('entity compliance card matches engine workload score, maps catalog-svc, ha
   await expect(page.getByText(/Missing data: kyverno \(error\)/)).toBeVisible();
   await shot(page, '10-entity-invalid-scan');
 });
+
+test('argocd deployment summary and lifecycle render Synced/Healthy from fixture server', async ({
+  page,
+}) => {
+  test.skip(!process.env.E2E_ARGOCD_ENABLED, 'Run with E2E_ARGOCD_ENABLED=1 and fake Argo CD server');
+  test.setTimeout(120_000);
+
+  await page.goto('/');
+  const enter = page.getByRole('button', { name: 'Enter' });
+  await expect(enter).toBeVisible({ timeout: 60_000 });
+  await enter.click();
+  await expect(page.getByText('Retail Store Platform Catalog')).toBeVisible({ timeout: 30_000 });
+
+  // Overview: ArgocdDeploymentSummary hiện retail-store-ui Synced / Healthy
+  const argoRes = page.waitForResponse(
+    r =>
+      r.url().includes('/api/backstage-community-argocd/') &&
+      r.url().includes('retail-store-ui') &&
+      r.status() === 200,
+  );
+  await page.goto('/catalog/default/component/ui');
+  await argoRes;
+  await expect(page.getByText('Deployment Summary')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('retail-store-ui').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Synced').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Healthy').first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, '11-entity-ui-argocd-overview');
+
+  // CI/CD tab: ArgocdDeploymentLifecycle hiện Synced / Healthy
+  await page.goto('/catalog/default/component/ui/ci-cd');
+  await expect(page.getByText('retail-store-ui').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Synced').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Healthy').first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, '12-entity-ui-argocd-cicd');
+});

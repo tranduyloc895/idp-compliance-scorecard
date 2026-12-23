@@ -74,7 +74,8 @@ COPY --from=build --chown=node:node /app/packages/backend/dist/bundle/ ./
 
 # Config + dữ liệu catalog/template đọc từ file (đường dẫn trong app-config.production.yaml).
 # Hai lớp xác thực: app-config.guest.yaml (CI/local) và app-config.ec2.yaml (EC2 GitHub OAuth).
-COPY --chown=node:node app-config.yaml app-config.production.yaml app-config.guest.yaml app-config.ec2.yaml ./
+# Lớp Argo CD (app-config.argocd.yaml) chỉ được nạp khi ARGOCD_URL khác rỗng.
+COPY --chown=node:node app-config.yaml app-config.production.yaml app-config.guest.yaml app-config.ec2.yaml app-config.argocd.yaml ./
 COPY --chown=node:node catalog ./catalog
 COPY --chown=node:node templates ./templates
 
@@ -88,4 +89,4 @@ EXPOSE 7007
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=5 \
   CMD curl -fsS http://localhost:7007/.backstage/health/v1/readiness || exit 1
 
-CMD ["sh", "-c", "exec node packages/backend --config app-config.yaml --config app-config.production.yaml --config \"${BACKSTAGE_AUTH_CONFIG:-app-config.guest.yaml}\""]
+CMD ["sh", "-c", "set -- --config app-config.yaml --config app-config.production.yaml --config \"${BACKSTAGE_AUTH_CONFIG:-app-config.guest.yaml}\"; [ -n \"${ARGOCD_URL:-}\" ] && set -- \"$@\" --config app-config.argocd.yaml; exec node packages/backend \"$@\""]

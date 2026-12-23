@@ -190,7 +190,7 @@ done
 echo "$table" > "$EVIDENCE_DIR/argocd-apps.txt"
 timing argocd_healthy
 
-# ── 4. URL engine cho Backstage (internal LB) ───────────────────────────────
+# ── 4. URL engine & Argo CD cho Backstage (internal LBs + token account backstage) ──
 lb=""
 for _ in $(seq 1 30); do
   lb="$(kc -n compliance get svc compliance-engine-internal -o jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)"
@@ -204,9 +204,78 @@ else
   warn "Internal LB chưa có hostname (Backstage EC2 chưa gọi được engine)."
 fi
 
+argo_lb=""
+for _ in $(seq 1 30); do
+  argo_lb="$(kc -n argocd get svc argocd-server-internal -o jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)"
+  [ -n "$argo_lb" ] && break; sleep 10
+done
+if [ -n "$argo_lb" ]; then
+  aws ssm put-parameter --name "$SSM_PREFIX/backstage/argocd-url" --type String \
+    --value "http://$argo_lb" --overwrite >/dev/null
+  log "SSM $SSM_PREFIX/backstage/argocd-url = http://$argo_lb"
+else
+  warn "Internal LB argocd-server-internal chưa có hostname (Backstage EC2 chưa gọi được Argo CD)."
+fi
+
+# Sinh token cho account `backstage` (read-only applications, get) qua Argo CD REST API
+# (port-forward ngắn hạn tới svc/argocd-server, không in mật khẩu hay token ra log).
+generate_argocd_backstage_token() {
+  [ "$KC_MODE" = "native" ] || die "Sinh token Argo CD cần kubectl native để port-forward tới svc/argocd-server."
+  local pw pf_pid pf_port="${ARGOCD_PF_PORT:-18088}" argo_token=""
+  pw="$(kc -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' 2>/dev/null | base64 -d 2>/dev/null || true)"
+  [ -n "$pw" ] || die "Không đọc được argocd-initial-admin-secret để sinh token cho account backstage."
+
+  kubectl -n argocd port-forward svc/argocd-server "${pf_port}:80" >/dev/null 2>&1 &
+  pf_pid=$!
+  for _ in $(seq 1 20); do
+    if curl -fsS --max-time 2 "http://127.0.0.1:${pf_port}/healthz" >/dev/null 2>&1; then break; fi
+    sleep 1
+  done
+
+  argo_token="$(ARGOCD_ADMIN_PW="$pw" ARGOCD_PF_PORT="$pf_port" python3 - <<'PY' || true
+import json, os, urllib.request
+
+base = f"http://127.0.0.1:{os.environ['ARGOCD_PF_PORT']}"
+pw = os.environ["ARGOCD_ADMIN_PW"]
+
+req = urllib.request.Request(
+    f"{base}/api/v1/session",
+    data=json.dumps({"username": "admin", "password": pw}).encode("utf-8"),
+    headers={"Content-Type": "application/json"},
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=15) as r:
+    session_token = json.loads(r.read().decode("utf-8"))["token"]
+
+req2 = urllib.request.Request(
+    f"{base}/api/v1/account/backstage/token",
+    data=json.dumps({"expiresIn": 86400}).encode("utf-8"),
+    headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {session_token}",
+    },
+    method="POST",
+)
+with urllib.request.urlopen(req2, timeout=15) as r:
+    print(json.loads(r.read().decode("utf-8"))["token"], end="")
+PY
+)"
+  kill "$pf_pid" >/dev/null 2>&1 || true
+  wait "$pf_pid" >/dev/null 2>&1 || true
+  unset pw
+
+  [ -n "$argo_token" ] || die "Không sinh được API token cho account Argo CD 'backstage' (kiểm accounts.backstage trong argocd-cm)."
+  aws ssm put-parameter --name "$SSM_PREFIX/backstage/argocd-token" --type SecureString \
+    --value "$argo_token" --overwrite >/dev/null
+  unset argo_token
+  log "SSM $SSM_PREFIX/backstage/argocd-token (SecureString, account backstage, hạn 24h) — đã ghi"
+}
+
 # ── 5. Backstage EC2 (tuỳ chọn) ─────────────────────────────────────────────
 if [ "$WITH_BACKSTAGE" = "1" ]; then
   [ -n "$lb" ] || die "Backstage EC2 cần URL engine trong SSM (internal LB chưa có hostname)."
+  [ -n "$argo_lb" ] || die "Backstage EC2 cần URL Argo CD trong SSM (argocd-server-internal chưa có hostname)."
+  generate_argocd_backstage_token
   tf_apply_or_plan 05-backstage-ec2
   timing backstage_ec2
   bs_instance_id="$(tf_output 05-backstage-ec2 instance_id)"

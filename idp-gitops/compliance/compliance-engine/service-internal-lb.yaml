@@ -1,7 +1,8 @@
 # Đường đi Backstage EC2 -> Compliance Engine (audit #24).
 # Internal Classic LB (legacy cloud provider của EKS, không cần AWS LB Controller),
-# chỉ truy cập được trong VPC. Đây là LoadBalancer DUY NHẤT của hệ thống;
-# scripts/aws-down.sh xoá nó (cascade) và kiểm tra không còn ELB trước khi destroy VPC.
+# chỉ truy cập được trong VPC. Hệ thống dùng 2 internal Classic LB (service này và
+# argocd-server-internal ở namespace argocd); scripts/aws-down.sh xoá cả hai (cascade
+# + quét Service LoadBalancer) và kiểm tra không còn ELB trước khi destroy VPC.
 # aws-up ghi DNS của LB vào SSM /idp/backstage/compliance-engine-url cho Backstage.
 apiVersion: v1
 kind: Service

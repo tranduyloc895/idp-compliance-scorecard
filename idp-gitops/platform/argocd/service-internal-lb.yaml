@@ -1,0 +1,24 @@
+# Đường đi Backstage EC2 -> Argo CD API server (PR 3).
+# Internal Classic LB trong VPC (~$0.025/giờ), cùng với compliance-engine-internal
+# tạo thành 2 internal LB của hệ thống. scripts/aws-down.sh xoá mọi Service LoadBalancer
+# trước khi destroy VPC. aws-up ghi URL LB vào SSM /idp/backstage/argocd-url.
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-server-internal
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-server-internal
+    app.kubernetes.io/part-of: idp-platform
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-internal: "true"
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: argocd-server
+    app.kubernetes.io/instance: argocd
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+
