@@ -4,7 +4,7 @@ output "instance_id" {
 }
 
 output "elastic_ip" {
-  description = "Elastic IP address assigned to Backstage (use this for OAuth callback URL)"
+  description = "Elastic IP address assigned to Backstage EC2 (outbound/reference; UI accessed via SSM tunnel)"
   value       = aws_eip.backstage.public_ip
 }
 
@@ -14,13 +14,18 @@ output "public_ip" {
 }
 
 output "backstage_url" {
-  description = "URL to access the Backstage UI"
-  value       = "http://${aws_eip.backstage.public_ip}:7007"
+  description = "URL to access the Backstage UI (via SSM port-forwarding tunnel — D5)"
+  value       = var.backstage_base_url
 }
 
 output "github_oauth_callback_url" {
-  description = "GitHub OAuth App callback URL — use this when creating the OAuth App"
-  value       = "http://${aws_eip.backstage.public_ip}:7007/api/auth/github/handler/frame"
+  description = "Fixed GitHub OAuth App redirect/callback URL (via SSM tunnel — D5)"
+  value       = "${var.backstage_base_url}/api/auth/github/handler/frame"
+}
+
+output "ssm_tunnel_command" {
+  description = "Command to open local SSM port-forwarding tunnel to Backstage"
+  value       = "bash scripts/backstage-tunnel.sh"
 }
 
 output "security_group_id" {

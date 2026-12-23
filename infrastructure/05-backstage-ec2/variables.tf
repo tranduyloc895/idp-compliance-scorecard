@@ -52,11 +52,19 @@ variable "state_bucket" {
 }
 
 variable "allowed_http_cidrs" {
-  # Đăng nhập là guest provider (chỉ cho lab): KHÔNG mở 0.0.0.0/0.
-  # scripts/aws-up.sh --with-backstage đặt IP public của người chạy /32.
-  description = "CIDR được truy cập Backstage port 7007 (IP của bạn /32). Rỗng = không mở port 7007."
+  # Quyết định D5: mặc định rỗng (KHÔNG mở port 7007 ra Internet); truy cập Backstage
+  # qua SSM port-forwarding tunnel (scripts/backstage-tunnel.sh -> http://localhost:7007).
+  description = "CIDR được truy cập Backstage port 7007. Mặc định rỗng = đóng port 7007 (dùng SSM tunnel)."
   type        = list(string)
   default     = []
+}
+
+variable "backstage_base_url" {
+  # Quyết định D5: truy cập qua SSM tunnel nên URL cố định http://localhost:7007,
+  # callback OAuth không đổi khi Elastic IP thay đổi giữa các buổi lab.
+  description = "BACKSTAGE_BASE_URL cho frontend/backend và GitHub OAuth callback"
+  type        = string
+  default     = "http://localhost:7007"
 }
 
 variable "backstage_image" {

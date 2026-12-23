@@ -10,6 +10,9 @@
 #      infrastructure/findings?workload=/recommendation; kiểm điểm A/B/C và domain
 #      không ok có score null (audit 5.2); catalog System + 5 Component + Template.
 #   4. Playwright (packages/app/e2e-tests): ảnh chụp, console, request proxy.
+#   5. Lớp EC2 (app-config.ec2.yaml, giá trị giả): readiness 200, /api/auth/guest/refresh
+#      bị từ chối, /api/auth/github/start?env=production chuyển hướng 302 tới GitHub,
+#      proxy chấp nhận static token backend.auth.externalAccess (PR 2, audit #25).
 #
 #   BACKSTAGE_IMAGE=backstage:ci EVIDENCE_DIR=... bash scripts/backstage-e2e.sh
 #   Cần: docker, curl, python3; yarn install + playwright chromium trong backstage/.
@@ -23,6 +26,7 @@ BS="${BS_URL:-http://localhost:7007}"
 NS_TEST="compliance-test"
 export BACKSTAGE_IMAGE="${BACKSTAGE_IMAGE:?set BACKSTAGE_IMAGE (image already built)}"
 export BACKSTAGE_BASE_URL="$BS"
+export BACKSTAGE_AUTH_CONFIG="app-config.guest.yaml"
 export COMPLIANCE_ENGINE_URL="http://host.docker.internal:8000"
 export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
 mkdir -p "$EVIDENCE_DIR"
@@ -188,4 +192,48 @@ step_time api_checks
 log "4. Playwright (screenshots, console, proxy requests)"
 (cd "$BS_DIR" && CI=1 PLAYWRIGHT_URL="$BS" E2E_EVIDENCE_DIR="$EVIDENCE_DIR/screens" yarn test:e2e)
 step_time playwright
+
+log "5. EC2 auth layer (app-config.ec2.yaml): readiness 200, guest rejected, GitHub OAuth 302, static service token"
+(cd "$BS_DIR" && docker compose logs --no-color > "$EVIDENCE_DIR/backstage-compose-guest.log" 2>&1 || true)
+EC2_CLIENT_ID="ci-dummy-github-client-id"
+EC2_SERVICE_TOKEN="ci-dummy-service-token-1234567890"
+(cd "$BS_DIR" && \
+  BACKSTAGE_AUTH_CONFIG="app-config.ec2.yaml" \
+  GITHUB_OAUTH_CLIENT_ID="$EC2_CLIENT_ID" \
+  GITHUB_OAUTH_CLIENT_SECRET="ci-dummy-github-client-secret" \
+  GITHUB_SCAFFOLDER_TOKEN="ci-dummy-scaffolder-token" \
+  BACKSTAGE_SERVICE_TOKEN="$EC2_SERVICE_TOKEN" \
+  docker compose up -d --no-build --force-recreate backstage)
+
+for i in $(seq 1 60); do
+  if curl -fsS "$BS/.backstage/health/v1/readiness" > "$EVIDENCE_DIR/ec2-readiness.json" 2>/dev/null; then break; fi
+  [ "$i" -eq 60 ] && { log "EC2-mode Backstage not ready after 180s"; exit 1; }
+  sleep 3
+done
+
+ec2_guest_code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Requested-With: XMLHttpRequest' "$BS/api/auth/guest/refresh")
+ec2_gh_headers=$(curl -s -D - -o /dev/null "$BS/api/auth/github/start?env=production" | tr -d '\r')
+ec2_gh_code=$(printf '%s\n' "$ec2_gh_headers" | awk 'NR==1 {print $2}')
+ec2_gh_location=$(printf '%s\n' "$ec2_gh_headers" | awk 'tolower($1)=="location:" {print $2; exit}')
+ec2_proxy_noauth=$(curl -s -o /dev/null -w '%{http_code}' "$BS/api/proxy/compliance-engine/scores")
+ec2_proxy_svc=$(curl -s -o "$EVIDENCE_DIR/ec2-proxy-scores.json" -w '%{http_code}' \
+  -H "Authorization: Bearer $EC2_SERVICE_TOKEN" "$BS/api/proxy/compliance-engine/scores")
+
+{
+  echo "ec2 readiness: 200"
+  echo "ec2 guest/refresh -> HTTP $ec2_guest_code"
+  echo "ec2 github/start?env=production -> HTTP $ec2_gh_code Location=${ec2_gh_location%%\?*}"
+  echo "ec2 proxy no-token -> HTTP $ec2_proxy_noauth"
+  echo "ec2 proxy static-service-token -> HTTP $ec2_proxy_svc"
+} | tee "$EVIDENCE_DIR/ec2-auth-checks.txt"
+
+[ "$ec2_guest_code" != "200" ] || { log "FAIL: guest/refresh must be rejected in EC2 mode, got 200"; exit 1; }
+[ "$ec2_gh_code" = "302" ] || { log "FAIL: github/start must redirect 302, got $ec2_gh_code"; exit 1; }
+case "$ec2_gh_location" in
+  https://github.com/login/oauth/authorize*client_id="$EC2_CLIENT_ID"*) ;;
+  *) log "FAIL: unexpected GitHub OAuth Location: $ec2_gh_location"; exit 1 ;;
+esac
+[ "$ec2_proxy_noauth" = "401" ] || { log "FAIL: proxy without token must be 401 in EC2 mode, got $ec2_proxy_noauth"; exit 1; }
+[ "$ec2_proxy_svc" = "200" ] || { log "FAIL: proxy with static service token must be 200 in EC2 mode, got $ec2_proxy_svc"; exit 1; }
+step_time ec2_auth_checks
 log "backstage-e2e PASS"

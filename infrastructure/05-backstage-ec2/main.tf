@@ -44,12 +44,13 @@ resource "aws_security_group" "backstage" {
   description = "Security group for Backstage IDP Portal EC2 instance"
   vpc_id      = local.vpc_id
 
-  # Backstage production build: backend phục vụ cả frontend trên MỘT port 7007
-  # (audit #23 — trước đây publish 3000:7007 nhưng URL/callback dùng 7007).
+  # Backstage production build: backend phục vụ cả frontend trên MỘT port 7007 (audit #23).
+  # Quyết định D5: allowed_http_cidrs mặc định rỗng — không mở port 7007 ra Internet,
+  # truy cập qua SSM port-forwarding tunnel (scripts/backstage-tunnel.sh).
   dynamic "ingress" {
     for_each = length(var.allowed_http_cidrs) > 0 ? [1] : []
     content {
-      description = "Backstage (frontend + backend), guest auth: chi IP duoc phep"
+      description = "Backstage (frontend + backend), chi IP duoc phep"
       from_port   = 7007
       to_port     = 7007
       protocol    = "tcp"
@@ -140,11 +141,11 @@ resource "aws_instance" "backstage" {
   key_name                    = var.key_name != "" ? var.key_name : null
   associate_public_ip_address = true
 
-  # Userdata: Docker + compose, pull image từ ECR, .env từ SSM + EIP, `docker compose up --no-build`.
-  # Đổi image/IP thì instance được tạo lại (user_data_replace_on_change).
+  # Userdata: Docker + compose, pull image từ ECR, .env từ SSM (GitHub OAuth, tắt guest),
+  # BACKSTAGE_BASE_URL=http://localhost:7007 (SSM tunnel — D5), `docker compose up --no-build`.
   user_data = templatefile("${path.module}/userdata.sh.tftpl", {
     backstage_image = var.backstage_image
-    base_url        = "http://${aws_eip.backstage.public_ip}:7007"
+    base_url        = var.backstage_base_url
     aws_region      = var.aws_region
     ssm_prefix      = var.ssm_prefix
     compose         = file("${path.module}/../../backstage/docker-compose.yml")
