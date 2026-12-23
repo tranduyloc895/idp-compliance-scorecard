@@ -60,6 +60,16 @@ preflight() {
     check_image workload-b-excellent "${b_ref##*:}" || ok=0
   fi
 
+  # Golden Path services dưới idp-gitops/golden/<name>/values.yaml (ECR prefix golden/*)
+  local gvf gsvc gtag
+  shopt -s nullglob
+  for gvf in "$ROOT"/idp-gitops/golden/*/values.yaml; do
+    gsvc="$(basename "$(dirname "$gvf")")"
+    gtag="$(awk '/^  tag:/ {gsub(/"/,"",$2); print $2; exit}' "$gvf")"
+    check_ecr_image "golden/$gsvc" "$gtag" || ok=0
+  done
+  shopt -u nullglob
+
   if [ "$WITH_BACKSTAGE" = "1" ]; then
     backstage_preflight || ok=0
   fi
@@ -128,15 +138,20 @@ ssm_run_ec2() { # ssm_run_ec2 <instance-id> <comment> <command> -> in stdout, re
   [ "$status" = "Success" ]
 }
 
-check_image() { # check_image <svc> <tag>
-  if [ -z "$2" ] || [ "$2" = "not-built" ]; then
-    warn "image $1: tag chưa được CI ghi (not-built)"; return 1
+check_ecr_image() { # check_ecr_image <repo> <tag>
+  local repo="$1" tag="$2"
+  if [ -z "$tag" ] || [ "$tag" = "not-built" ] || [ "$tag" = "bootstrap" ]; then
+    warn "image $repo: tag chưa được CI ghi (${tag:-rỗng})"; return 1
   fi
-  if aws ecr describe-images --repository-name "retail-store/$1" --image-ids "imageTag=$2" >/dev/null 2>&1; then
-    log "image ok  retail-store/$1:$2"
+  if aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$tag" >/dev/null 2>&1; then
+    log "image ok  $repo:$tag"
   else
-    warn "image retail-store/$1:$2 không có trong ECR"; return 1
+    warn "image $repo:$tag không có trong ECR"; return 1
   fi
+}
+
+check_image() { # check_image <svc> <tag>
+  check_ecr_image "retail-store/$1" "$2"
 }
 
 if ! preflight; then

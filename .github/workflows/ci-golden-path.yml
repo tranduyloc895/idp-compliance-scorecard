@@ -1,0 +1,158 @@
+# CI — Golden Path (quyết định D1/D2/D3, audit #27):
+# Workflow dùng chung cho mọi service sinh ra từ Backstage Golden Path Template
+# dưới `idp-microservices/golden/<name>/` (PR của template không cần quyền Workflows).
+#
+# Luồng:
+#   1. discover: tìm các service đổi (hoặc toàn bộ / 1 service khi workflow_dispatch)
+#   2. ensure-ecr: tạo ECR repo `golden/<name>` nếu chưa có + đặt lifecycle policy
+#   3. build: gọi reusable `_build-push.yml` (ecr_prefix=golden, Trivy gate CRITICAL+HIGH,
+#             push ECR, cập nhật `idp-gitops/golden/<name>/values.yaml` + `apps/image-registry.yaml`)
+name: "CI — Golden Path"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "idp-microservices/golden/**"
+      - ".github/workflows/ci-golden-path.yml"
+      - ".github/workflows/_build-push.yml"
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Tên service dưới idp-microservices/golden/<name> (để trống = build tất cả)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  id-token: write
+  contents: write
+  security-events: write
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  discover:
+    name: Discover Golden Path services
+    runs-on: ubuntu-24.04
+    outputs:
+      services: ${{ steps.find.outputs.services }}
+      has_services: ${{ steps.find.outputs.has_services }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Detect Golden Path services to build
+        id: find
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SERVICE: ${{ inputs.service }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, pathlib, re, subprocess, sys
+
+          NAME_RE = re.compile(r"^[a-z][a-z0-9-]{0,28}[a-z0-9]$")
+          golden_root = pathlib.Path("idp-microservices/golden")
+          event = os.environ["EVENT_NAME"]
+          selected = []
+
+          def has_dockerfile(svc: str) -> bool:
+              return bool(NAME_RE.match(svc)) and (golden_root / svc / "Dockerfile").is_file()
+
+          if event == "workflow_dispatch":
+              req = os.environ.get("INPUT_SERVICE", "").strip()
+              if req:
+                  if not has_dockerfile(req):
+                      sys.exit(f"ERROR: invalid or missing service idp-microservices/golden/{req}/Dockerfile")
+                  selected = [req]
+              elif golden_root.is_dir():
+                  selected = sorted(p.name for p in golden_root.iterdir() if p.is_dir() and has_dockerfile(p.name))
+          else:
+              before = os.environ.get("BEFORE_SHA", "")
+              head = os.environ.get("HEAD_SHA", "HEAD")
+              changed = []
+              if before and set(before) != {"0"}:
+                  out = subprocess.check_output(
+                      ["git", "diff", "--name-only", before, head, "--", "idp-microservices/golden/"],
+                      text=True,
+                  )
+                  changed = [line.strip() for line in out.splitlines() if line.strip()]
+              elif golden_root.is_dir():
+                  changed = [str(p) for p in golden_root.rglob("Dockerfile")]
+
+              names = set()
+              for path in changed:
+                  parts = pathlib.PurePosixPath(path).parts
+                  if len(parts) >= 3 and parts[0] == "idp-microservices" and parts[1] == "golden":
+                      svc = parts[2]
+                      if has_dockerfile(svc):
+                          names.add(svc)
+              selected = sorted(names)
+
+          print(f"services={json.dumps(selected)}")
+          print(f"has_services={'true' if selected else 'false'}")
+          sys.stderr.write(f"Discovered Golden Path services: {selected}\n")
+          PY
+
+  ensure-ecr:
+    name: Ensure ECR repos (golden/*)
+    needs: discover
+    if: needs.discover.outputs.has_services == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4.0.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Create missing ECR repositories and apply lifecycle policy
+        env:
+          SERVICES_JSON: ${{ needs.discover.outputs.services }}
+        run: |
+          set -euo pipefail
+          LIFECYCLE_POLICY='{"rules":[{"rulePriority":1,"description":"Remove untagged images after 1 day","selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countUnit":"days","countNumber":1},"action":{"type":"expire"}},{"rulePriority":2,"description":"Keep only the last 10 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":10},"action":{"type":"expire"}}]}'
+
+          for svc in $(python3 -c 'import json,os; print("\n".join(json.loads(os.environ["SERVICES_JSON"])))'); do
+            repo="golden/${svc}"
+            if aws ecr describe-repositories --repository-names "$repo" >/dev/null 2>&1; then
+              echo "ECR repository already exists: $repo"
+            else
+              echo "Creating ECR repository: $repo"
+              aws ecr create-repository \
+                --repository-name "$repo" \
+                --image-tag-mutability MUTABLE \
+                --image-scanning-configuration scanOnPush=true \
+                --encryption-configuration encryptionType=AES256 \
+                --tags Key=Project,Value=idp-compliance-scorecard Key=ManagedBy,Value=ci-golden-path >/dev/null
+            fi
+            aws ecr put-lifecycle-policy \
+              --repository-name "$repo" \
+              --lifecycle-policy-text "$LIFECYCLE_POLICY" >/dev/null
+            echo "Lifecycle policy ensured: $repo"
+          done
+
+  build:
+    name: "golden/${{ matrix.service }}"
+    needs: [discover, ensure-ecr]
+    if: needs.discover.outputs.has_services == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.discover.outputs.services) }}
+    uses: ./.github/workflows/_build-push.yml
+    with:
+      service: ${{ matrix.service }}
+      context: idp-microservices/golden/${{ matrix.service }}
+      ecr_prefix: golden
+      trivy_gate: true
+      trivy_severity: "CRITICAL,HIGH"
+      update_gitops: true
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}

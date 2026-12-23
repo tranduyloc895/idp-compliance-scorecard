@@ -6,3 +6,11 @@ auth:
     guest:
       dangerouslyAllowOutsideDevelopment: true
 
+# Tuỳ chọn: khi GITHUB_SCAFFOLDER_TOKEN được đặt (vd token giả trong CI dry-run),
+# cho phép publish:github:pull-request chạy chế độ dry-run mà không gọi GitHub.
+# Khi biến môi trường chưa đặt (undefined), Backstage bỏ qua khoá token.
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_SCAFFOLDER_TOKEN}
+

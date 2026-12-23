@@ -35,6 +35,23 @@ if grep -A3 'kind: Service' "$OUT/ours/svc-ui.yaml" | grep -q 'type: LoadBalance
   echo "FAIL: ui Service must not be LoadBalancer"; exit 1
 fi
 
+echo "==> helm lint + template: Golden Path services (idp-gitops/golden/*)"
+shopt -s nullglob
+golden_count=0
+for vf in "$G"/golden/*/values.yaml; do
+  svc="$(basename "$(dirname "$vf")")"
+  helm lint "$G/charts/microservice" -f "$G/apps/image-registry.yaml" -f "$vf" --quiet
+  helm template "$svc" "$G/charts/microservice" \
+    -f "$G/apps/image-registry.yaml" -f "$vf" > "$OUT/ours/golden-$svc.yaml"
+  if grep -A3 'kind: Service' "$OUT/ours/golden-$svc.yaml" | grep -q 'type: LoadBalancer'; then
+    echo "FAIL: golden/$svc Service must not be LoadBalancer"; exit 1
+  fi
+  echo "  ok   golden/$svc"
+  golden_count=$((golden_count + 1))
+done
+shopt -u nullglob
+[ "$golden_count" -eq 0 ] && echo "  (chưa có service trong idp-gitops/golden/)"
+
 echo "==> kustomize build"
 kustomize build "$G/compliance/compliance-engine" > "$OUT/ours/compliance-engine.yaml"
 kustomize build "$G/platform/monitoring/dashboards" > "$OUT/ours/dashboards.yaml"

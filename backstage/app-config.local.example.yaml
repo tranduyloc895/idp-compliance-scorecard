@@ -1,0 +1,36 @@
+# Mẫu cấu hình chạy thử thật ở WSL (`yarn start`, Bước 5) — sao chép thành
+# `backstage/app-config.local.yaml` (file đó đã nằm trong backstage/.gitignore).
+#
+# Cách chạy trong WSL:
+#   set -a; source ../scripts/secrets.env; set +a
+#   yarn start
+#
+# Frontend chạy ở http://localhost:3000, backend ở http://localhost:7007
+# → callback OAuth trùng hệt EC2: http://localhost:7007/api/auth/github/handler/frame.
+# Không có Compliance Engine / Argo CD local nên hai card đó báo chưa có dữ liệu là đúng.
+
+auth:
+  environment: development
+  providers:
+    github:
+      development:
+        clientId: ${GITHUB_OAUTH_CLIENT_ID}
+        clientSecret: ${GITHUB_OAUTH_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: usernameMatchingUserEntityName
+
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_SCAFFOLDER_TOKEN}
+
+# Mảng locations ở lớp sau THAY THẾ lớp trước → phải ghi lại location gốc (tính từ packages/backend).
+catalog:
+  locations:
+    - type: file
+      target: ../../catalog/all.yaml
+    - type: url
+      target: https://github.com/tranduyloc895/idp-compliance-scorecard/blob/main/idp-microservices/golden/*/catalog-info.yaml
+      rules:
+        - allow: [Component]
