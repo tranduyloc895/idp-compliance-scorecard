@@ -1,0 +1,55 @@
+{
+  "metadata": {
+    "namespace": "default",
+    "annotations": {
+      "backstage.io/managed-by-location": "url:https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/golden/demo/catalog-info.yaml",
+      "backstage.io/managed-by-origin-location": "url:https://github.com/tranduyloc895/idp-compliance-scorecard/blob/main/idp-microservices/golden/*/catalog-info.yaml",
+      "backstage.io/view-url": "https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/golden/demo/catalog-info.yaml",
+      "backstage.io/edit-url": "https://github.com/tranduyloc895/idp-compliance-scorecard/edit/main/idp-microservices/golden/demo/catalog-info.yaml",
+      "backstage.io/source-location": "url:https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/golden/demo/",
+      "github.com/project-slug": "tranduyloc895/idp-compliance-scorecard",
+      "github.com/workflows": "ci-golden-path.yml",
+      "argocd/app-name": "golden-demo",
+      "idp.compliance/workload": "golden-path/demo"
+    },
+    "name": "demo",
+    "title": "demo",
+    "description": "Go microservice scaffolded via IDP Golden Path",
+    "tags": [
+      "go",
+      "golden-path"
+    ],
+    "links": [
+      {
+        "url": "https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/golden/demo",
+        "title": "Source Code",
+        "icon": "github"
+      },
+      {
+        "url": "https://github.com/tranduyloc895/idp-compliance-scorecard/actions/workflows/ci-golden-path.yml",
+        "title": "CI Pipeline",
+        "icon": "github"
+      }
+    ],
+    "uid": "5ce70298-7d91-4e32-acb7-9e04c8423e0a",
+    "etag": "826f6dd1215bcb8a2188405567ab5ebe48026875"
+  },
+  "apiVersion": "backstage.io/v1alpha1",
+  "kind": "Component",
+  "spec": {
+    "type": "service",
+    "lifecycle": "experimental",
+    "owner": "group:default/platform-team",
+    "system": "retail-store"
+  },
+  "relations": [
+    {
+      "type": "ownedBy",
+      "targetRef": "group:default/platform-team"
+    },
+    {
+      "type": "partOf",
+      "targetRef": "system:default/retail-store"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "guest_refresh_http_status": 403,
+  "catalog_components": [
+    "cart",
+    "catalog-svc",
+    "checkout",
+    "demo",
+    "orders",
+    "ui"
+  ],
+  "argocd_plugin_apps": {
+    "retail-store-ui": {
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    "retail-store-cart": {
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    "retail-store-catalog": {
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    "retail-store-checkout": {
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    "retail-store-orders": {
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    "golden-demo": {
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  }
+}

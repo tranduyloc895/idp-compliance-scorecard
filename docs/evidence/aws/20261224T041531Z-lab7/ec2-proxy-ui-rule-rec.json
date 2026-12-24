@@ -1,0 +1,11 @@
+{
+  "finding_id": "TRV-IMG-CRITICAL-4cb572e7",
+  "type": "rule_based",
+  "rule_id": "SC-002",
+  "title": "Container image has fixable CRITICAL vulnerabilities",
+  "fix_description": "Upgrade the base image or vulnerable OS/application packages in the Dockerfile immediately (target SLA: 24h), rebuild via CI with the Trivy CRITICAL gate enabled, and deploy the new immutable image tag/digest. Changing only the tag name without rebuilding will not fix CVEs.",
+  "yaml_fix": "# Fix Template: Trivy image vulnerability check (CRITICAL)\n# Reference: NIST NVD CVE Database | NIST SP 800-190 Section 4.1 | NSA/CISA Kubernetes Hardening Guide v1.2\n# Target: Deployment/ui (namespace: retail-store, container: ui)\n# Current image: retail-store/ui:6acf54b\n# Fixable CRITICAL CVEs (6): CVE-2026-40477, CVE-2026-40478, CVE-2026-41901, CVE-2026-47890, CVE-2026-47892, CVE-2026-75595\n#\n# Remediation steps:\n# 1. Inspect fixed package versions:\n#    trivy image --severity CRITICAL --ignore-unfixed retail-store/ui:6acf54b\n# 2. Upgrade base image / OS packages in Dockerfile (e.g., apk upgrade or apt-get upgrade)\n#    and rebuild through CI so Trivy gate verifies 0 fixable CRITICAL CVEs.\n# 3. Update the workload manifest to the newly built patched image tag or @sha256 digest:\n\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ui\n  namespace: retail-store\nspec:\n  template:\n    spec:\n      containers:\n        - name: ui\n          image: \"retail-store/ui:patched\"\n",
+  "reference": "NIST NVD CVE Database | NIST SP 800-190 Section 4.1 | NSA/CISA Kubernetes Hardening Guide v1.2",
+  "generated_at": "2026-12-24T05:15:44.914404",
+  "latency_ms": 0.292
+}

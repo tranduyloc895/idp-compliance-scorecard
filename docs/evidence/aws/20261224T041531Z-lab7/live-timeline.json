@@ -1,0 +1,13 @@
+{
+  "t_create_utc": "2026-12-24T05:15:10Z",
+  "t_pr_opened_utc": "2026-12-24T05:15:40Z",
+  "t_pr_ci_pass_utc": "2026-12-24T05:22:51Z",
+  "t_merge_utc": "2026-12-24T06:21:50Z",
+  "t_ci_done_utc": "2026-12-24T06:24:09Z",
+  "t_argo_app_seen_utc": "2026-12-24T06:24:52Z",
+  "t_argo_synced_healthy_utc": "2026-12-24T06:27:18Z",
+  "t_pod_ready_utc": "2026-12-24T06:27:21Z",
+  "t_reports_ready_utc": "2026-12-24T06:27:39Z",
+  "t_scored_utc": "2026-12-24T06:28:07Z",
+  "t_backstage_visible_utc": "2026-12-24T06:28:08Z"
+}

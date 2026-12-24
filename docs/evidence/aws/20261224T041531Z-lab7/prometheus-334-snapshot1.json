@@ -1,0 +1,2162 @@
+{
+  "node_cpu_pct_now": [
+    {
+      "metric": {
+        "instance": "10.0.2.106:9100"
+      },
+      "value": [
+        1798089342.825,
+        "11.235185185185188"
+      ]
+    },
+    {
+      "metric": {
+        "instance": "10.0.1.36:9100"
+      },
+      "value": [
+        1798089342.825,
+        "20.548148148148115"
+      ]
+    }
+  ],
+  "node_cpu_pct_avg_30m": [
+    {
+      "metric": {
+        "instance": "10.0.2.106:9100"
+      },
+      "value": [
+        1798089343.578,
+        "44.06100104277194"
+      ]
+    },
+    {
+      "metric": {
+        "instance": "10.0.1.36:9100"
+      },
+      "value": [
+        1798089343.578,
+        "32.61476363129253"
+      ]
+    },
+    {
+      "metric": {
+        "instance": "10.0.2.53:9100"
+      },
+      "value": [
+        1798089343.578,
+        "57.08143074087302"
+      ]
+    }
+  ],
+  "node_cpu_pct_max_30m": [
+    {
+      "metric": {
+        "instance": "10.0.2.106:9100"
+      },
+      "value": [
+        1798089344.35,
+        "90.33333333333333"
+      ]
+    },
+    {
+      "metric": {
+        "instance": "10.0.1.36:9100"
+      },
+      "value": [
+        1798089344.35,
+        "93.37407407407407"
+      ]
+    },
+    {
+      "metric": {
+        "instance": "10.0.2.53:9100"
+      },
+      "value": [
+        1798089344.35,
+        "98.40065225000001"
+      ]
+    }
+  ],
+  "node_mem_used_pct_now": [
+    {
+      "metric": {
+        "container": "node-exporter",
+        "endpoint": "http-metrics",
+        "instance": "10.0.2.106:9100",
+        "job": "node-exporter",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-kl6jk",
+        "service": "kps-prometheus-node-exporter"
+      },
+      "value": [
+        1798089345.091,
+        "26.411715802263856"
+      ]
+    },
+    {
+      "metric": {
+        "container": "node-exporter",
+        "endpoint": "http-metrics",
+        "instance": "10.0.1.36:9100",
+        "job": "node-exporter",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-74hvt",
+        "service": "kps-prometheus-node-exporter"
+      },
+      "value": [
+        1798089345.091,
+        "49.90652179126431"
+      ]
+    }
+  ],
+  "node_mem_used_mib_now": [
+    {
+      "metric": {
+        "container": "node-exporter",
+        "endpoint": "http-metrics",
+        "instance": "10.0.2.106:9100",
+        "job": "node-exporter",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-kl6jk",
+        "service": "kps-prometheus-node-exporter"
+      },
+      "value": [
+        1798089345.825,
+        "2065"
+      ]
+    },
+    {
+      "metric": {
+        "container": "node-exporter",
+        "endpoint": "http-metrics",
+        "instance": "10.0.1.36:9100",
+        "job": "node-exporter",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-74hvt",
+        "service": "kps-prometheus-node-exporter"
+      },
+      "value": [
+        1798089345.825,
+        "3901.94140625"
+      ]
+    }
+  ],
+  "node_mem_total_mib": [
+    {
+      "metric": {
+        "container": "node-exporter",
+        "endpoint": "http-metrics",
+        "instance": "10.0.2.106:9100",
+        "job": "node-exporter",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-kl6jk",
+        "service": "kps-prometheus-node-exporter"
+      },
+      "value": [
+        1798089346.589,
+        "7818.5"
+      ]
+    },
+    {
+      "metric": {
+        "container": "node-exporter",
+        "endpoint": "http-metrics",
+        "instance": "10.0.1.36:9100",
+        "job": "node-exporter",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-74hvt",
+        "service": "kps-prometheus-node-exporter"
+      },
+      "value": [
+        1798089346.589,
+        "7818.5"
+      ]
+    }
+  ],
+  "pod_ready_ratio_30m": [
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-grafana-7df65c4676-btrj2",
+        "service": "kps-kube-state-metrics",
+        "uid": "c6d8b2a4-d935-477c-a8f3-59ddb58adb16"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-notifications-controller-5b5b984955-qr9w2",
+        "service": "kps-kube-state-metrics",
+        "uid": "0a1fc422-83d3-45b0-9a15-59c5c334b25e"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-reports-controller-598468cc94-8spwr",
+        "service": "kps-kube-state-metrics",
+        "uid": "6575933a-d202-44a2-985e-8478b4e661b8"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-applicationset-controller-7dc64db766-qbtcn",
+        "service": "kps-kube-state-metrics",
+        "uid": "a6b665da-ed2d-400a-9d37-da5c1d785462"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-cleanup-controller-5c686c55b4-jhhlf",
+        "service": "kps-kube-state-metrics",
+        "uid": "d345e111-da3d-454f-9377-ed41b73fc476"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "checkout-redis-655f4db7c4-8tv7t",
+        "service": "kps-kube-state-metrics",
+        "uid": "4d4290fe-3cdd-4920-a299-61e149ebeae7"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-application-controller-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "35f6e86c-e89a-4c66-8a97-61b8e70467e5"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "trivy-operator-6dbb45bb8b-qbp42",
+        "service": "kps-kube-state-metrics",
+        "uid": "7c711062-9e6c-4274-b6ef-bf1b9631caf1"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "prometheus-kps-kube-prometheus-stack-prometheus-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "bd988212-a4b4-4e1d-be80-0bfd8011a255"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-redis-8666454dfd-whbc8",
+        "service": "kps-kube-state-metrics",
+        "uid": "b0bc8fec-5eab-409a-990d-75c7f78bfb51"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-admission-controller-7f9968fd84-fnqvc",
+        "service": "kps-kube-state-metrics",
+        "uid": "606e538a-6c51-4fbe-aa92-5a41a6ffc844"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-repo-server-55648f676c-p56ch",
+        "service": "kps-kube-state-metrics",
+        "uid": "f9c2e7a9-f7e8-4121-a20a-5b268d5c5756"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-redis-77cd58bb99-r4dlq",
+        "service": "kps-kube-state-metrics",
+        "uid": "ae03f601-df1f-4114-bd9f-d091c9714231"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-postgres-57b8b77b4c-sfj7v",
+        "service": "kps-kube-state-metrics",
+        "uid": "6c6b68e1-b4b5-4430-bc58-8db54c8a31c3"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-kl6jk",
+        "service": "kps-kube-state-metrics",
+        "uid": "69456086-ac5b-4c42-8557-a7f17316ba68"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-server-7cfc48f49d-h65r9",
+        "service": "kps-kube-state-metrics",
+        "uid": "bac162e0-6477-4bea-a962-c5a0778d0e45"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-kube-state-metrics-5548b6b969-5s2l6",
+        "service": "kps-kube-state-metrics",
+        "uid": "ac7b3980-864a-4973-a8c6-388c1fd05b6b"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "orders-postgres-d6f56d47d-4kmhf",
+        "service": "kps-kube-state-metrics",
+        "uid": "c9bc2aba-2d3a-4109-ad3d-31847fef97bc"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-74hvt",
+        "service": "kps-kube-state-metrics",
+        "uid": "99b7d445-a589-401e-b92a-7c2ee663528d"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-background-controller-df9fcd5c9-lw9w7",
+        "service": "kps-kube-state-metrics",
+        "uid": "ba545802-21d9-47ac-9699-5f976cfb857e"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "catalog-mysql-5477fbbc5f-7szng",
+        "service": "kps-kube-state-metrics",
+        "uid": "5c520c81-b31d-4811-8759-a105b8a42d01"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "cart-dynamodb-695c89775f-8pgk5",
+        "service": "kps-kube-state-metrics",
+        "uid": "f5ea4b91-b9a8-416c-ab77-f90d81ea0355"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "alertmanager-kps-kube-prometheus-stack-alertmanager-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "cfc2cb0d-f48a-4eaa-9eaf-9f87ef726f3c"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-kube-prometheus-stack-operator-776bf4447f-gx8dt",
+        "service": "kps-kube-state-metrics",
+        "uid": "b672653b-4998-45da-a26b-ab103cf06493"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-engine-77d9b5fc66-np827",
+        "service": "kps-kube-state-metrics",
+        "uid": "62cf5dab-c124-4682-8e29-ee2427c1939b"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-migrate-resources-l66s2",
+        "service": "kps-kube-state-metrics",
+        "uid": "bb606a59-cc53-485c-a638-6320afba6b04"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "checkout-5cbf66678f-pqlzw",
+        "service": "kps-kube-state-metrics",
+        "uid": "4ae56273-c071-4cfb-abc3-937ef887ea17"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "ui-d8f85b9f8-kk2wz",
+        "service": "kps-kube-state-metrics",
+        "uid": "5e71d5ea-f136-4248-851b-9a86ac1d337a"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "catalog-855c4f7c66-5xz96",
+        "service": "kps-kube-state-metrics",
+        "uid": "277695b8-da40-4e31-94fe-619d5aebb960"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "loki-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "d76353fe-4537-4b16-892d-2f90ac36e171"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "loki-gateway-794c4fdccc-t72rw",
+        "service": "kps-kube-state-metrics",
+        "uid": "35960f24-f69d-4937-b98e-751a61812d7d"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "orders-5fd689ffc6-tqrjv",
+        "service": "kps-kube-state-metrics",
+        "uid": "5e1b4518-b0df-40a8-adcd-fdedf482eb96"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "cart-74b649dc7b-k5k8n",
+        "service": "kps-kube-state-metrics",
+        "uid": "edb4bbcc-2ebc-4a29-8f60-cefc4e22f23b"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "promtail-c626b",
+        "service": "kps-kube-state-metrics",
+        "uid": "d018c0f6-29d3-45cb-a75a-6fbdd21c1dee"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "golden-path",
+        "pod": "demo-869db76f7-qgjkx",
+        "service": "kps-kube-state-metrics",
+        "uid": "129ec005-8c47-4194-b4bf-e90274034a9d"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "promtail-nqvxq",
+        "service": "kps-kube-state-metrics",
+        "uid": "5dc18e11-8efc-4941-8613-4a4368f76233"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-7759bd949-dfjdn",
+        "service": "kps-kube-state-metrics",
+        "uid": "195a89e2-17e1-46ad-89b8-fc84c9bd42ff"
+      },
+      "value": [
+        1798089347.323,
+        "0.5"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-76db8c76b7-hv729",
+        "service": "kps-kube-state-metrics",
+        "uid": "05f7df0e-2a40-432d-9138-52b390a89e32"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-cfc5954cf-5wzkv",
+        "service": "kps-kube-state-metrics",
+        "uid": "9485600a-db65-4676-a167-334c8501badd"
+      },
+      "value": [
+        1798089347.323,
+        "0.8"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-547d44c887-hf64t",
+        "service": "kps-kube-state-metrics",
+        "uid": "68f2bec8-2466-463d-9e39-85071d1b1e84"
+      },
+      "value": [
+        1798089347.323,
+        "0.5"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-74b8775cd6-h5m6t",
+        "service": "kps-kube-state-metrics",
+        "uid": "eaf0e361-aede-49a8-8569-66ccd5c5e1c4"
+      },
+      "value": [
+        1798089347.323,
+        "0.6666666666666666"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-689c86dd64-6c64f",
+        "service": "kps-kube-state-metrics",
+        "uid": "f32415a7-bb1c-4bae-b6da-b02cb41a99b5"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-b5965bb54-jk64m",
+        "service": "kps-kube-state-metrics",
+        "uid": "783f922e-0391-4068-89e5-bce2910aaa1e"
+      },
+      "value": [
+        1798089347.323,
+        "0.75"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-87f68b874-97d94",
+        "service": "kps-kube-state-metrics",
+        "uid": "8ce758f3-7506-4212-a4d4-ddd57daa6da2"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-c767bc7c9-pp94f",
+        "service": "kps-kube-state-metrics",
+        "uid": "b95444ca-782a-4fd0-b635-69f3f9aadeb9"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-678f85b699-nq4fs",
+        "service": "kps-kube-state-metrics",
+        "uid": "3603d76e-abd5-4448-8e17-1cf5b72eecae"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kube-bench-smoke-1798087756-5vgb2",
+        "service": "kps-kube-state-metrics",
+        "uid": "c00366e8-fb96-4375-bce5-a171c3ac4760"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-65cd458f97-cfrmr",
+        "service": "kps-kube-state-metrics",
+        "uid": "49d9f18c-f3ed-4545-9896-b0db37f5f95e"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-59f5dc75cc-mjkvl",
+        "service": "kps-kube-state-metrics",
+        "uid": "b9e68032-c1c1-4725-a0c6-2786db5d7b98"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-5995dd7966-6m2qf",
+        "service": "kps-kube-state-metrics",
+        "uid": "b0ddd40c-3b40-4124-b714-bdf0f5b47322"
+      },
+      "value": [
+        1798089347.323,
+        "0.5"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-565fc548bd-fs4jb",
+        "service": "kps-kube-state-metrics",
+        "uid": "d3724eec-5c9a-463e-8e14-606aeb2c1573"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-8tmf5",
+        "service": "kps-kube-state-metrics",
+        "uid": "80ac27b2-f135-4040-a9ea-df06b205839a"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "promtail-8csgj",
+        "service": "kps-kube-state-metrics",
+        "uid": "f7012830-84f1-4050-b3ea-057907c483b4"
+      },
+      "value": [
+        1798089347.323,
+        "0.96"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-67bc5d999-nr6gn",
+        "service": "kps-kube-state-metrics",
+        "uid": "cc1e07fc-542d-44f1-8547-9e2c39509e63"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-6cbdfdb945-lnz2h",
+        "service": "kps-kube-state-metrics",
+        "uid": "ad3c7f06-4bf5-41b7-b9ab-87594f42fceb"
+      },
+      "value": [
+        1798089347.323,
+        "0.5"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-7b59f85f4d-5sx68",
+        "service": "kps-kube-state-metrics",
+        "uid": "eb272e7d-b346-4546-bd55-62c8ac0f2a57"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-79784cd7ff-q8q85",
+        "service": "kps-kube-state-metrics",
+        "uid": "2a676ce4-8dde-4ee7-969f-485e879356a9"
+      },
+      "value": [
+        1798089347.323,
+        "0.8571428571428571"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-6c54988594-s96xq",
+        "service": "kps-kube-state-metrics",
+        "uid": "91323436-0822-4dd2-b058-76dff52e4b0b"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-545986f57f-cn4mk",
+        "service": "kps-kube-state-metrics",
+        "uid": "789d960e-4ed4-43d5-bf19-e66040bcf82a"
+      },
+      "value": [
+        1798089347.323,
+        "0.5714285714285714"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-64897fbcd5-2wpxz",
+        "service": "kps-kube-state-metrics",
+        "uid": "b98bc816-f8c3-45f4-b71b-b13460e8524c"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-5549996f96-jchjv",
+        "service": "kps-kube-state-metrics",
+        "uid": "d9babce6-b374-454a-b599-777f054144bf"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-5c45bc56fd-wbpd8",
+        "service": "kps-kube-state-metrics",
+        "uid": "fe8f30b8-cd2d-4a7f-88d4-08777bf21271"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-65cd458f97-58889",
+        "service": "kps-kube-state-metrics",
+        "uid": "f4857fe2-285d-4c45-8ad9-c3de25e0174b"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-5dc5cb4447-5jm7p",
+        "service": "kps-kube-state-metrics",
+        "uid": "67e43c01-337b-4cbc-97f5-9794721cd9ce"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-978494f65-nd4qm",
+        "service": "kps-kube-state-metrics",
+        "uid": "fff7f8e6-2248-4584-a0aa-5eb24d088a8f"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-6d9d944f79-f5zb8",
+        "service": "kps-kube-state-metrics",
+        "uid": "c8a701bc-86c7-4f9d-b715-b48a588021f2"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-584ff48f5f-fmcbk",
+        "service": "kps-kube-state-metrics",
+        "uid": "888fe35b-652e-4a0b-81c3-fcb757d6697d"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-5b8964f87c-fl9p4",
+        "service": "kps-kube-state-metrics",
+        "uid": "42dc4551-1058-4991-a5d2-80786a2632bb"
+      },
+      "value": [
+        1798089347.323,
+        "0.6666666666666666"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-6b7fd8b468-zlrqp",
+        "service": "kps-kube-state-metrics",
+        "uid": "5648ce0c-4cec-4c94-a617-f84ab9e2b599"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-5f549c787d-dcdx4",
+        "service": "kps-kube-state-metrics",
+        "uid": "f820b2be-6120-41f2-b938-6d2d15d51ead"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-77bd76d9cf-2dzx2",
+        "service": "kps-kube-state-metrics",
+        "uid": "fd06aa14-0ca8-4bbc-b36c-c31805fbe311"
+      },
+      "value": [
+        1798089347.323,
+        "0.3333333333333333"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-scan-29968140-64kjp",
+        "service": "kps-kube-state-metrics",
+        "uid": "a4b5a66b-2458-4b8b-b89a-e808feb00474"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kube-bench-29968140-4rxvk",
+        "service": "kps-kube-state-metrics",
+        "uid": "9b399880-3f7c-49d9-a60a-4116c62a1d01"
+      },
+      "value": [
+        1798089347.323,
+        "0.03125"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-565fc548bd-7x9v8",
+        "service": "kps-kube-state-metrics",
+        "uid": "ff25661c-0a11-40ca-bf8a-edb2c8333e9c"
+      },
+      "value": [
+        1798089347.323,
+        "1"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-7b59f85f4d-zctsh",
+        "service": "kps-kube-state-metrics",
+        "uid": "5e4a265c-96da-4121-9b1a-1fb8f2869ebf"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-65cd458f97-z7nwh",
+        "service": "kps-kube-state-metrics",
+        "uid": "6baa78f8-3b58-4eb4-801c-766bc1035cab"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "condition": "true",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "scan-vulnerabilityreport-7b59f85f4d-5nctl",
+        "service": "kps-kube-state-metrics",
+        "uid": "6afe9f9f-974b-48ce-b408-5d4df1ba8e8d"
+      },
+      "value": [
+        1798089347.323,
+        "0"
+      ]
+    }
+  ],
+  "pod_restarts_by_ns": [
+    {
+      "metric": {
+        "namespace": "monitoring"
+      },
+      "value": [
+        1798089348.303,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "argocd"
+      },
+      "value": [
+        1798089348.303,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "kyverno"
+      },
+      "value": [
+        1798089348.303,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "retail-store"
+      },
+      "value": [
+        1798089348.303,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "trivy-system"
+      },
+      "value": [
+        1798089348.303,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "compliance"
+      },
+      "value": [
+        1798089348.303,
+        "2"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "golden-path"
+      },
+      "value": [
+        1798089348.303,
+        "0"
+      ]
+    }
+  ],
+  "pod_uptime_seconds": [
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-grafana-7df65c4676-btrj2",
+        "service": "kps-kube-state-metrics",
+        "uid": "c6d8b2a4-d935-477c-a8f3-59ddb58adb16"
+      },
+      "value": [
+        1798089349.055,
+        "2134.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-notifications-controller-5b5b984955-qr9w2",
+        "service": "kps-kube-state-metrics",
+        "uid": "0a1fc422-83d3-45b0-9a15-59c5c334b25e"
+      },
+      "value": [
+        1798089349.055,
+        "2363.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-reports-controller-598468cc94-8spwr",
+        "service": "kps-kube-state-metrics",
+        "uid": "6575933a-d202-44a2-985e-8478b4e661b8"
+      },
+      "value": [
+        1798089349.055,
+        "2252.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-applicationset-controller-7dc64db766-qbtcn",
+        "service": "kps-kube-state-metrics",
+        "uid": "a6b665da-ed2d-400a-9d37-da5c1d785462"
+      },
+      "value": [
+        1798089349.055,
+        "2362.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-cleanup-controller-5c686c55b4-jhhlf",
+        "service": "kps-kube-state-metrics",
+        "uid": "d345e111-da3d-454f-9377-ed41b73fc476"
+      },
+      "value": [
+        1798089349.055,
+        "2252.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "checkout-redis-655f4db7c4-8tv7t",
+        "service": "kps-kube-state-metrics",
+        "uid": "4d4290fe-3cdd-4920-a299-61e149ebeae7"
+      },
+      "value": [
+        1798089349.055,
+        "2305.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-application-controller-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "35f6e86c-e89a-4c66-8a97-61b8e70467e5"
+      },
+      "value": [
+        1798089349.055,
+        "2362.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "trivy-system",
+        "pod": "trivy-operator-6dbb45bb8b-qbp42",
+        "service": "kps-kube-state-metrics",
+        "uid": "7c711062-9e6c-4274-b6ef-bf1b9631caf1"
+      },
+      "value": [
+        1798089349.055,
+        "2304.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "prometheus-kps-kube-prometheus-stack-prometheus-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "bd988212-a4b4-4e1d-be80-0bfd8011a255"
+      },
+      "value": [
+        1798089349.055,
+        "2118.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-redis-8666454dfd-whbc8",
+        "service": "kps-kube-state-metrics",
+        "uid": "b0bc8fec-5eab-409a-990d-75c7f78bfb51"
+      },
+      "value": [
+        1798089349.055,
+        "2363.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-admission-controller-7f9968fd84-fnqvc",
+        "service": "kps-kube-state-metrics",
+        "uid": "606e538a-6c51-4fbe-aa92-5a41a6ffc844"
+      },
+      "value": [
+        1798089349.055,
+        "2252.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-repo-server-55648f676c-p56ch",
+        "service": "kps-kube-state-metrics",
+        "uid": "f9c2e7a9-f7e8-4121-a20a-5b268d5c5756"
+      },
+      "value": [
+        1798089349.055,
+        "2362.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-redis-77cd58bb99-r4dlq",
+        "service": "kps-kube-state-metrics",
+        "uid": "ae03f601-df1f-4114-bd9f-d091c9714231"
+      },
+      "value": [
+        1798089349.055,
+        "2199.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-postgres-57b8b77b4c-sfj7v",
+        "service": "kps-kube-state-metrics",
+        "uid": "6c6b68e1-b4b5-4430-bc58-8db54c8a31c3"
+      },
+      "value": [
+        1798089349.055,
+        "2196.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-kl6jk",
+        "service": "kps-kube-state-metrics",
+        "uid": "69456086-ac5b-4c42-8557-a7f17316ba68"
+      },
+      "value": [
+        1798089349.055,
+        "2138.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "argocd",
+        "pod": "argocd-server-7cfc48f49d-h65r9",
+        "service": "kps-kube-state-metrics",
+        "uid": "bac162e0-6477-4bea-a962-c5a0778d0e45"
+      },
+      "value": [
+        1798089349.055,
+        "2362.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-kube-state-metrics-5548b6b969-5s2l6",
+        "service": "kps-kube-state-metrics",
+        "uid": "ac7b3980-864a-4973-a8c6-388c1fd05b6b"
+      },
+      "value": [
+        1798089349.055,
+        "2137.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "orders-postgres-d6f56d47d-4kmhf",
+        "service": "kps-kube-state-metrics",
+        "uid": "c9bc2aba-2d3a-4109-ad3d-31847fef97bc"
+      },
+      "value": [
+        1798089349.055,
+        "2305.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-prometheus-node-exporter-74hvt",
+        "service": "kps-kube-state-metrics",
+        "uid": "99b7d445-a589-401e-b92a-7c2ee663528d"
+      },
+      "value": [
+        1798089349.055,
+        "2138.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-background-controller-df9fcd5c9-lw9w7",
+        "service": "kps-kube-state-metrics",
+        "uid": "ba545802-21d9-47ac-9699-5f976cfb857e"
+      },
+      "value": [
+        1798089349.055,
+        "2252.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "catalog-mysql-5477fbbc5f-7szng",
+        "service": "kps-kube-state-metrics",
+        "uid": "5c520c81-b31d-4811-8759-a105b8a42d01"
+      },
+      "value": [
+        1798089349.055,
+        "2305.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "cart-dynamodb-695c89775f-8pgk5",
+        "service": "kps-kube-state-metrics",
+        "uid": "f5ea4b91-b9a8-416c-ab77-f90d81ea0355"
+      },
+      "value": [
+        1798089349.055,
+        "2305.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "alertmanager-kps-kube-prometheus-stack-alertmanager-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "cfc2cb0d-f48a-4eaa-9eaf-9f87ef726f3c"
+      },
+      "value": [
+        1798089349.055,
+        "2128.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kps-kube-prometheus-stack-operator-776bf4447f-gx8dt",
+        "service": "kps-kube-state-metrics",
+        "uid": "b672653b-4998-45da-a26b-ab103cf06493"
+      },
+      "value": [
+        1798089349.055,
+        "2137.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-engine-77d9b5fc66-np827",
+        "service": "kps-kube-state-metrics",
+        "uid": "62cf5dab-c124-4682-8e29-ee2427c1939b"
+      },
+      "value": [
+        1798089349.055,
+        "2199.055000066757"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "kyverno",
+        "pod": "kyverno-migrate-resources-l66s2",
+        "service": "kps-kube-state-metrics",
+        "uid": "bb606a59-cc53-485c-a638-6320afba6b04"
+      },
+      "value": [
+        1798089349.055,
+        "2008.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "checkout-5cbf66678f-pqlzw",
+        "service": "kps-kube-state-metrics",
+        "uid": "4ae56273-c071-4cfb-abc3-937ef887ea17"
+      },
+      "value": [
+        1798089349.055,
+        "1990.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "ui-d8f85b9f8-kk2wz",
+        "service": "kps-kube-state-metrics",
+        "uid": "5e71d5ea-f136-4248-851b-9a86ac1d337a"
+      },
+      "value": [
+        1798089349.055,
+        "1989.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "catalog-855c4f7c66-5xz96",
+        "service": "kps-kube-state-metrics",
+        "uid": "277695b8-da40-4e31-94fe-619d5aebb960"
+      },
+      "value": [
+        1798089349.055,
+        "1988.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "loki-0",
+        "service": "kps-kube-state-metrics",
+        "uid": "d76353fe-4537-4b16-892d-2f90ac36e171"
+      },
+      "value": [
+        1798089349.055,
+        "1972.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "loki-gateway-794c4fdccc-t72rw",
+        "service": "kps-kube-state-metrics",
+        "uid": "35960f24-f69d-4937-b98e-751a61812d7d"
+      },
+      "value": [
+        1798089349.055,
+        "1977.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "orders-5fd689ffc6-tqrjv",
+        "service": "kps-kube-state-metrics",
+        "uid": "5e1b4518-b0df-40a8-adcd-fdedf482eb96"
+      },
+      "value": [
+        1798089349.055,
+        "1990.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "retail-store",
+        "pod": "cart-74b649dc7b-k5k8n",
+        "service": "kps-kube-state-metrics",
+        "uid": "edb4bbcc-2ebc-4a29-8f60-cefc4e22f23b"
+      },
+      "value": [
+        1798089349.055,
+        "1989.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "promtail-c626b",
+        "service": "kps-kube-state-metrics",
+        "uid": "d018c0f6-29d3-45cb-a75a-6fbdd21c1dee"
+      },
+      "value": [
+        1798089349.055,
+        "1873.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "golden-path",
+        "pod": "demo-869db76f7-qgjkx",
+        "service": "kps-kube-state-metrics",
+        "uid": "129ec005-8c47-4194-b4bf-e90274034a9d"
+      },
+      "value": [
+        1798089349.055,
+        "1878.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "promtail-nqvxq",
+        "service": "kps-kube-state-metrics",
+        "uid": "5dc18e11-8efc-4941-8613-4a4368f76233"
+      },
+      "value": [
+        1798089349.055,
+        "1865.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "compliance",
+        "pod": "compliance-scan-29968140-64kjp",
+        "service": "kps-kube-state-metrics",
+        "uid": "a4b5a66b-2458-4b8b-b89a-e808feb00474"
+      },
+      "value": [
+        1798089349.055,
+        "949.0550000667572"
+      ]
+    },
+    {
+      "metric": {
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.0.2.239:8080",
+        "job": "kube-state-metrics",
+        "namespace": "monitoring",
+        "pod": "kube-bench-29968140-4rxvk",
+        "service": "kps-kube-state-metrics",
+        "uid": "9b399880-3f7c-49d9-a60a-4116c62a1d01"
+      },
+      "value": [
+        1798089349.055,
+        "949.0550000667572"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "overall_assessment": "The production cluster exhibits a critically poor security posture with a score of 8.0/100, driven primarily by severe workload security and supply chain failures. Immediate remediation is required to address high-severity Kyverno policy violations regarding privilege escalation and container capabilities.",
+  "risk_level": "critical",
+  "top_priorities": [
+    {
+      "finding_id": "KYV-disallow-privilege-escalation-e4fdd361",
+      "title": "Disallow Privilege Escalation",
+      "severity": "HIGH",
+      "fix_summary": "Configure allowPrivilegeEscalation to false in container securityContext.",
+      "estimated_effort": "30 min"
+    },
+    {
+      "finding_id": "KYV-drop-all-capabilities-fd8d11bf",
+      "title": "Drop All Capabilities",
+      "severity": "HIGH",
+      "fix_summary": "Add ALL to drop capabilities under securityContext.",
+      "estimated_effort": "30 min"
+    },
+    {
+      "finding_id": "KYV-require-run-as-non-root-e4868f09",
+      "title": "Require Run As Non-Root",
+      "severity": "HIGH",
+      "fix_summary": "Ensure runAsNonRoot is set to true for all workloads.",
+      "estimated_effort": "1 hour"
+    }
+  ],
+  "remediation_phases": [
+    {
+      "phase": "immediate",
+      "description": "Fix critical issues and high-priority privilege escalation violations today.",
+      "finding_ids": [
+        "KYV-disallow-privilege-escalation-e4fdd361",
+        "KYV-drop-all-capabilities-fd8d11bf",
+        "KYV-require-run-as-non-root-e4868f09",
+        "KYV-disallow-privilege-escalation-37501b43",
+        "KYV-drop-all-capabilities-4e1b53df"
+      ],
+      "total_estimated_effort": "4 hours"
+    },
+    {
+      "phase": "this_sprint",
+      "description": "Address medium-severity vulnerabilities and configuration policy violations this week.",
+      "finding_ids": [
+        "TRV-CVE-2026-125700-555acda2",
+        "KYV-require-read-only-rootfs-43bf17af",
+        "KYV-require-probes-dd981916"
+      ],
+      "total_estimated_effort": "1 day"
+    },
+    {
+      "phase": "backlog",
+      "description": "Schedule low-severity compliance and labeling fixes into the standard backlog.",
+      "finding_ids": [
+        "KYV-require-labels-0dd56a4d",
+        "KYV-require-labels-e99fac60"
+      ],
+      "total_estimated_effort": "2 hours"
+    }
+  ],
+  "trend_prediction": "declining",
+  "generated_at": "2026-03-30T00:00:00Z",
+  "latency_ms": 2857.52,
+  "model": "gemini-3.5-flash-lite",
+  "input_tokens": 2004,
+  "output_tokens": 845,
+  "estimated_cost_usd": 0.0027137
+}

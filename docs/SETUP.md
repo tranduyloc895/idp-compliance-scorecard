@@ -4,10 +4,10 @@ Runbook xoay quanh script. Hạ tầng có hai lớp:
 
 | Lớp | Gồm | Vòng đời | Script |
 |---|---|---|---|
-| **Nền** | S3 state bucket, ECR (6 repo), GitHub OIDC + IAM role CI, SSM Parameter Store | tạo một lần, **không** destroy | `scripts/aws-foundation-up.sh` |
-| **Tạo-huỷ** | VPC + NAT, EKS + node group, Argo CD + root app, (tuỳ chọn) Backstage EC2 | mỗi buổi lab | `scripts/aws-up.sh` / `scripts/aws-down.sh` |
+| **Nền** | S3 state bucket, ECR (8 repo + `golden/*` do CI tạo), GitHub OIDC + IAM role CI (`retail-store/*` + `golden/*`), SSM Parameter Store | tạo một lần, **không** destroy | `scripts/aws-foundation-up.sh` |
+| **Tạo-huỷ** | VPC + NAT, EKS + node group, Argo CD + root app, 2 internal LB (`compliance-engine`, `argocd-server`), (tuỳ chọn) Backstage EC2 | mỗi buổi lab | `scripts/aws-up.sh` / `scripts/aws-down.sh` |
 
-> Trạng thái: các bước dưới đây đã kiểm tĩnh (validate-local). Chưa chạy trên AWS và chưa chạy CI. Mục nào chưa kiểm chứng thì ghi rõ. Danh sách lệch gốc: `docs/PROJECT_CONTEXT_AND_SETUP_AUDIT.md`. Tiến độ: `context/2026-11-15_testable-rebuild-progress.md`.
+> Trạng thái: đã kiểm chứng trọn vẹn trên AWS thật qua 7 buổi lab (2026-11-16 → 2026-12-24), bao gồm IDP Core (GitHub OAuth, Argo CD/GitHub Actions plugins, Golden Path Go distroless), Compliance Scorecard (P2 + Q1c CVSS fallback + vòng khắc phục 3.3.3), AI Recommender (Gemini) và giám sát Prometheus (3.3.4). Danh sách lệch gốc: `docs/PROJECT_CONTEXT_AND_SETUP_AUDIT.md`. Tiến độ: `context/2026-11-15_testable-rebuild-progress.md`.
 
 ## 1. Prerequisites
 
@@ -111,7 +111,12 @@ bash scripts/aws-up.sh
 
 ### Backstage trên EC2 (`--with-backstage`)
 
-Các lệnh trong mục này đã chạy thật ngày 2026-12-07. Image Backstage do workflow `CI — backstage` build khi `backstage/**` đổi trên `main`, qua Trivy gate rồi push lên ECR `retail-store/backstage`. EC2 chỉ pull, không build.
+Cấu hình hiện hành (từ Buổi 7 / Lab 7 ngày 2026-12-24, các quyết định D1–D5 trong `docs/plans/idp-core-completion.md`): Backstage trên EC2 chạy lớp cấu hình production `app-config.ec2.yaml` (**bắt buộc GitHub OAuth, tắt guest** — D4), **không mở port 7007 ra Internet** (`allowed_http_cidrs=[]`), truy cập từ máy dev qua **AWS SSM port-forwarding tunnel** (`http://localhost:7007` — D5). Image Backstage do `CI — backstage` build khi `backstage/**` đổi trên `main`, qua Trivy gate rồi push lên ECR `retail-store/backstage`; EC2 chỉ pull.
+
+Chuẩn bị một lần (xem chi tiết tại [`backstage/scripts/setup-oauth.md`](../backstage/scripts/setup-oauth.md)):
+1. Tạo GitHub OAuth App với homepage `http://localhost:7007`, callback `http://localhost:7007/api/auth/github/handler/frame` và Fine-grained PAT chỉ cho monorepo (`Contents` + `Pull requests` Read/Write, **không** cấp `Workflows`).
+2. Điền `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_SCAFFOLDER_TOKEN` vào `scripts/secrets.env` (git ignore) rồi chạy `bash scripts/ssm-put-secrets.sh` (tự sinh thêm `/idp/backstage/service-token`).
+3. Cài `session-manager-plugin` trong WSL (`~/tools/bin`) để mở SSM tunnel.
 
 ```bash
 bash scripts/aws-up.sh --dry-run --with-backstage
@@ -121,17 +126,20 @@ bash scripts/aws-up.sh --dry-run --with-backstage
 bash scripts/aws-up.sh --yes --with-backstage
 ```
 
-- **Preflight:** kiểm image `retail-store/backstage` (tag mới nhất trong ECR, hoặc `BACKSTAGE_TAG=<tag>`), rồi lấy IP public của máy chạy script làm CIDR duy nhất được vào port 7007. Tự đặt bằng `BACKSTAGE_ALLOWED_CIDR=<ip>/32`.
+- **Preflight:** kiểm mọi image trong ECR (5 Retail Store, `compliance-engine`, `workload-b-excellent`, mọi service Golden Path dưới `idp-gitops/golden/*/values.yaml` với prefix `golden/*`, và `retail-store/backstage`), kiểm đủ các tham số SSM bắt buộc (`backstage/github-client-id`, `github-client-secret`, `service-token`, tuỳ chọn `scaffolder-token`), và khoá `TF_VAR_allowed_http_cidrs="[]"`, `TF_VAR_backstage_base_url="http://localhost:7007"`.
 - **Dry-run** dừng sau `01-network` khi lớp tạo-huỷ chưa dựng, nên không plan được `02-cluster-eks` và `05-backstage-ec2`.
-- **Sau khi mọi app Argo CD Healthy:** script ghi URL internal LB của engine vào SSM, apply `05-backstage-ec2` (EC2, Elastic IP, security group, IAM role), chờ `http://<eip>:7007/.backstage/health/v1/readiness` trả 200, rồi kiểm proxy bằng token guest.
-- **Userdata trên EC2:** swap 2 GB, Docker và compose, SSM agent, login ECR, pull image, ghi `/opt/backstage/.env` (URL engine từ SSM, mật khẩu Postgres tự sinh), `docker compose up`. Từ lúc apply xong tới lúc ready mất 2 phút 15 giây ở cả hai lần dựng.
-- **Loại instance:** `aws-up.sh` đặt mặc định `TF_VAR_instance_type=t3.medium` (đã dùng ở lab 4 và 5; ghi đè qua biến môi trường nếu cần). Mặc định trong Terraform là `t3.small` (2 GB RAM + 2 GB swap), chưa thử với AWS thật.
+- **Sau khi mọi app Argo CD Healthy:** script ghi URL 2 internal LB (`compliance-engine-internal:8000` và `argocd-server-internal`) vào SSM, sinh API token read-only hạn 24h cho account Argo CD `backstage` (`applications, get`) lưu vào SSM SecureString `/idp/backstage/argocd-token`, apply `05-backstage-ec2`, rồi kiểm qua **SSM Run Command** (vì port 7007 đóng): readiness 200, `/api/auth/guest/refresh` bị từ chối (HTTP 403), và proxy → engine bằng static token `backend.auth.externalAccess`.
+- **Userdata trên EC2:** swap 2 GB, Docker và compose, `amazon-ssm-agent`, login ECR, pull image, đọc các tham số SSM vào `/opt/backstage/.env` (thiếu tham số bắt buộc thì dừng rõ ràng, không quay về guest), `docker compose up` bind `127.0.0.1:7007:7007` với `BACKSTAGE_AUTH_CONFIG=app-config.ec2.yaml` và `app-config.argocd.yaml`. Thời gian từ lúc apply EC2 tới ready ≈ 2–2,5 phút.
+- **Loại instance:** `aws-up.sh` đặt mặc định `TF_VAR_instance_type=t3.medium` (đã kiểm chứng qua lab 4–7).
 
-Mở `http://<eip>:7007` (URL in ở cuối `aws-up` và nằm trong `backstage-url.txt` của evidence), bấm **Enter** ở mục Guest, rồi vào **Compliance**.
+Mở SSM tunnel từ WSL rồi truy cập **`http://localhost:7007`** trên trình duyệt (đăng nhập bằng GitHub OAuth, chỉ User trong `backstage/catalog/org.yaml` như `tranduyloc895` mới được phép):
 
-- **Guest auth và HTTP thuần chỉ dùng cho lab.** Ai vào được port 7007 đều đăng nhập được, không có danh tính thật; security group chỉ mở cho một /32. Triển khai thật cần HTTPS và auth provider có danh tính (GitHub OAuth, audit #25, chưa làm).
+```bash
+AWS_PROFILE=idp bash scripts/backstage-tunnel.sh
+```
+
 - **Điểm cluster cần một scan toàn cluster.** `smoke.sh` chỉ scan namespace `compliance-test`. CronJob của engine scan toàn cluster 30 phút một lần (phút 00 và 30); muốn có ngay thì bấm **Scan Now** trên `/compliance`.
-- **IP public của máy đổi giữa buổi** thì port 7007 bị chặn: đặt `BACKSTAGE_ALLOWED_CIDR=<ip mới>/32` rồi chạy lại `aws-up.sh --yes --with-backstage --skip-smoke`.
+- **Golden Path (`new-microservice`):** tạo service Go 1.26 distroless nonroot từ `/create` → mở 1 PR duy nhất trong monorepo (`idp-microservices/golden/<name>/`, `idp-gitops/golden/<name>/values.yaml`, `idp-gitops/argocd/golden-<name>-application.yml`, namespace `golden-path`) → PR tự kiểm 8 policy Kyverno + Helm/kubeconform + ngân sách CPU 85% → merge sẽ kích hoạt `.github/workflows/ci-golden-path.yml` (tự tạo ECR repo `golden/<name>`, `go test`, Trivy gate `CRITICAL,HIGH`, push ECR, ghi tag GitOps) → Argo CD sync và Backstage Catalog tự phát hiện qua wildcard URL `idp-microservices/golden/*/catalog-info.yaml`.
 
 Đổi image trên EC2 đang chạy, sau khi `CI — backstage` push tag mới (không tạo lại EC2):
 
@@ -145,7 +153,7 @@ Script gửi lệnh qua SSM Run Command, vì EC2 không có SSH key. Xem log tr�
 aws ec2 get-console-output --instance-id <instance-id> --latest --query Output --output text
 ```
 
-Chạy lại `aws-up.sh --yes --with-backstage` với tag hoặc AMI khác sẽ **thay** EC2 (`user_data_replace_on_change`); Elastic IP giữ nguyên nên URL không đổi.
+Chạy lại `aws-up.sh --yes --with-backstage` với tag hoặc AMI khác sẽ **thay** EC2 (`user_data_replace_on_change`); callback OAuth dùng `http://localhost:7007` qua SSM tunnel nên không phụ thuộc Elastic IP.
 
 ### Truy cập các dịch vụ trong cluster
 
@@ -242,6 +250,9 @@ Thời gian tính tiền theo giờ thực tế (ước tính theo bảng dướ
 | Lab 4 (2026-12-07, có Backstage EC2 `t3.medium`) | 03:07 → 06:58 UTC | ~231 phút | ≈ $1.5 |
 | Lab 5 (2026-12-10, có Backstage EC2 `t3.medium`) | 04:22 → 06:48 UTC | ~145 phút | ≈ $1.0 |
 | Lab 6 (2026-12-23, có Backstage EC2 `t3.medium` + Gemini AI) | 02:42 → 04:21 UTC | ~99 phút | ≈ $0.66 |
+| Lab 7 (2026-12-24, IDP Core đầy đủ: OAuth + SSM tunnel + 2 internal LB + Argo CD + Golden Path `demo`/`live` + 3.3.3 + 3.3.4) | 04:16 → 07:04 UTC | ~168 phút | ≈ $1.18 |
+
+Lab 7 (2026-12-24): `aws-up --yes --with-backstage` dựng trọn gói không lỗi trong **2535s (~42,2 phút gồm smoke)**: 24/24 Argo CD apps Synced/Healthy, 2 internal LB (`compliance-engine-internal` + `argocd-server-internal`), SSM `/idp/backstage/argocd-token` (account `backstage` read-only 24h), Backstage EC2 `t3.medium` (port 7007 đóng, guest trả HTTP 403), `smoke.sh` PASS (A 31.15 / B 100.0 / C 40.64 / infra 28.75). Golden Path `demo` đạt 100.0, `live` (PR #31) deploy lên EKS trong `+5m31s` sau merge, đạt **100.0 Excellent**, vòng khắc phục 3.3.3 `100.0 → 86.54 → 100.0`, đo Prometheus 3.3.4 (CPU TB 14,6–21,0%, RAM TB 27,1–49,9%, 37/37 pod 100% Ready). Huỷ sạch lúc `07:04:32Z`, 0 tài nguyên mồ côi (`docs/evidence/aws/20261224T063535Z-down/independent-check.txt`). Ước tính ≈ $1.18 (≈ $0.424/h × 2,8h).
 
 Lab 4: `aws-up --yes --with-backstage` trên cluster đã có mất 1396 giây (gồm smoke); lần chạy từ đầu dừng ở phút 21 vì token EKS hết hạn (đã sửa, PR #18). `aws-down --yes` mất 1178 giây: Backstage EC2 252 giây, EKS thêm 841 giây, network thêm 71 giây.
 

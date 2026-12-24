@@ -1,0 +1,20 @@
+{
+  "cached": false,
+  "finding_id": "TRV-IMG-CRITICAL-4cb572e7",
+  "type": "ai_generated",
+  "strategy": "context_enriched",
+  "model": "gemini-3.5-flash-lite",
+  "root_cause": "The container image retail-store/ui:6acf54b contains 6 fixable CRITICAL vulnerabilities (CVE-2026-40477, CVE-2026-40478, CVE-2026-41901, CVE-2026-47890, CVE-2026-47892, CVE-2026-75595) in its application dependencies or base image packages.",
+  "yaml_fix": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ui\n  namespace: retail-store\nspec:\n  template:\n    spec:\n      containers:\n      - name: ui\n        image: retail-store/ui:patched-6acf54b",
+  "impact_if_unfixed": "Unpatched critical vulnerabilities can be exploited by attackers to achieve remote code execution, container escape, or complete compromise of the workload and potentially the underlying node.",
+  "cis_references": [
+    "5.5.1"
+  ],
+  "urgency": "immediate",
+  "confidence": 0.95,
+  "latency_ms": 1145.21,
+  "input_tokens": 2764,
+  "output_tokens": 278,
+  "estimated_cost_usd": 0.0015242,
+  "generated_at": "2026-12-24T05:15:46.357839"
+}

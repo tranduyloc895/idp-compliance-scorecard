@@ -1,0 +1,11 @@
+{
+  "finding_id": "KYV-require-read-only-rootfs-3fbf6eb8",
+  "type": "rule_based",
+  "rule_id": "WS-003",
+  "title": "Container has writable root filesystem",
+  "fix_description": "Set securityContext.readOnlyRootFilesystem: true on the container and mount emptyDir volumes for any writable paths required at runtime (such as /tmp or /var/cache).",
+  "yaml_fix": "# Fix Template: require-read-only-rootfs (WS-003)\n# Reference: NSA/CISA Kubernetes Hardening Guide v1.2 | Kubernetes Pod Security Best Practices\n# Target: Deployment/live (namespace: golden-path, container: live)\n# Note: Mount emptyDir volumes for writable runtime paths (e.g., /tmp, /var/cache/nginx, /var/run).\n\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: live\n  namespace: golden-path\nspec:\n  template:\n    spec:\n      containers:\n        - name: live\n          securityContext:\n            readOnlyRootFilesystem: true\n          volumeMounts:\n            - name: tmp\n              mountPath: /tmp\n            - name: cache\n              mountPath: /var/cache\n      volumes:\n        - name: tmp\n          emptyDir: {}\n        - name: cache\n          emptyDir: {}\n",
+  "reference": "NSA/CISA Kubernetes Hardening Guide v1.2 | Kubernetes Pod Security Best Practices",
+  "generated_at": "2026-12-24T06:29:59.955484",
+  "latency_ms": 0.294
+}

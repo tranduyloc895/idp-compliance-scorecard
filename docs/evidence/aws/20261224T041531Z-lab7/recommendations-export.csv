@@ -1,0 +1,6 @@
+id,scan_id,finding_id,rec_type,rule_id,strategy,model,latency_ms,input_tokens,output_tokens,estimated_cost_usd,urgency,confidence,error,generated_at
+5,10,KYV-require-read-only-rootfs-3fbf6eb8,ai,,context_enriched,gemini-3.5-flash-lite,1177.44,2631,253,0.0014218,soon,0.95,,2026-12-24T06:30:01.886395
+4,10,KYV-require-read-only-rootfs-3fbf6eb8,rule,WS-003,,,0.294,0,0,0.0,,,,2026-12-24T06:29:59.955484
+3,6,TRV-IMG-CRITICAL-4cb572e7,ai,,context_enriched,gemini-3.5-flash-lite,1145.21,2764,278,0.0015242,immediate,0.95,,2026-12-24T05:15:46.357839
+2,6,TRV-IMG-CRITICAL-4cb572e7,rule,SC-002,,,0.292,0,0,0.0,,,,2026-12-24T05:15:44.914404
+1,1,KYV-require-run-as-non-root-0950b346,rule,WS-001,,,0.4,0,0,0.0,,,,2026-12-24T04:57:42.845501

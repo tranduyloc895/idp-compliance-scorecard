@@ -1,84 +1,82 @@
-# GitHub OAuth App Setup Guide
+# GitHub OAuth App & Fine-grained PAT Setup Guide
 
-Backstage dùng GitHub OAuth để authenticate users. Hướng dẫn này mô tả cách tạo OAuth App trên GitHub.
+Backstage sử dụng **GitHub OAuth** để xác thực người dùng trên EC2 (quyết định D4: tắt guest trên EC2, chỉ cho phép `User` đã đăng ký trong `backstage/catalog/org.yaml`) và **Fine-grained PAT** cho Scaffolder Golden Path cùng tự động phát hiện Catalog (`idp-microservices/golden/*/catalog-info.yaml`).
+
+Theo **quyết định D5**, port `7007` trên EC2 **không mở ra Internet** (`allowed_http_cidrs=[]`); người dùng truy cập Backstage EC2 qua **AWS SSM port-forwarding tunnel** tại `http://localhost:7007`. Nhờ đó Callback URL **luôn cố định ở `http://localhost:7007`** cho cả local dev (`yarn start`) lẫn EC2 qua các buổi lab — **không phụ thuộc Elastic IP** (Elastic IP bị huỷ sau mỗi lần `aws-down.sh` và cấp mới khi `aws-up.sh`, không giữ nguyên giữa các buổi lab).
 
 ## Prerequisites
 
-- Elastic IP của EC2 instance Backstage (lấy từ `terraform output elastic_ip`)
-- Tài khoản GitHub `tranduyloc895`
+- Tài khoản GitHub đã khai báo trong `backstage/catalog/org.yaml` (hiện tại: `User/tranduyloc895` thuộc `Group/platform-team`).
+- AWS CLI v2 (`AWS_PROFILE=idp`) và `session-manager-plugin` đã cài trong WSL (`~/tools/bin`).
 
 ## Bước 1: Tạo GitHub OAuth App
 
-1. Truy cập: **https://github.com/settings/developers**
-2. Click **"New OAuth App"**
-3. Điền thông tin:
+1. Truy cập: **https://github.com/settings/developers** → **OAuth Apps** → **New OAuth App**.
+2. Điền thông tin:
 
    | Field | Value |
    |---|---|
-   | **Application name** | `IDP Portal — Retail Store` |
-   | **Homepage URL** | `http://<elastic-ip>:7007` |
-   | **Authorization callback URL** | `http://<elastic-ip>:7007/api/auth/github/handler/frame` |
-   | **Enable Device Flow** | ✅ (optional, for CLI auth) |
+   | **Application name** | `IDP Portal Retail Store` |
+   | **Homepage URL** | `http://localhost:7007` |
+   | **Authorization callback URL (Redirect URI)** | `http://localhost:7007/api/auth/github/handler/frame` |
+   | **Enable Device Flow** | Để trống (không cần) |
 
-   > ⚠️ Thay `<elastic-ip>` bằng IP thực từ `terraform output elastic_ip`
+3. Bấm **Register application**, copy **Client ID**, sau đó bấm **Generate a new client secret** và copy **Client Secret** (chỉ hiện 1 lần).
 
-4. Click **"Register application"**
+## Bước 2: Tạo Fine-grained Personal Access Token (PAT) cho Scaffolder
 
-## Bước 2: Lấy Client ID và Secret
+Golden Path mở PR vào chính monorepo và dùng chung `.github/workflows/ci-golden-path.yml`, nên **không cấp quyền Workflows** (nguyên tắc tối thiểu quyền):
 
-Sau khi tạo xong:
-1. **Client ID** hiển thị ngay — copy lại
-2. Click **"Generate a new client secret"** → copy secret (chỉ hiển thị 1 lần!)
+1. Truy cập: **https://github.com/settings/personal-access-tokens/new** (Fine-grained PAT).
+2. Cấu hình:
+   - **Expiration:** chọn hạn ngắn (vd 7–30 ngày).
+   - **Repository access:** **Only select repositories** → chọn duy nhất `tranduyloc895/idp-compliance-scorecard`.
+   - **Repository permissions:**
+     - **Contents:** Read and write
+     - **Pull requests:** Read and write
+     - **Metadata:** Read-only (tự bật)
+     - **Workflows:** No access (KHÔNG cấp)
+3. Bấm **Generate token** và copy giá trị token.
 
-## Bước 3: Cập nhật .env
+## Bước 3: Lưu vào `scripts/secrets.env` và nạp lên AWS SSM
 
-SSH vào EC2 và chỉnh sửa `.env`:
+**Không SSH vào EC2 và không sửa tay `/opt/backstage/.env`.** Mọi secret đi từ `scripts/secrets.env` (đã git ignore) vào AWS SSM Parameter Store (SecureString), và `userdata.sh.tftpl` tự đọc khi dựng EC2:
+
+1. Mở `scripts/secrets.env` (sao chép từ `scripts/secrets.env.example` nếu chưa có) và điền 3 biến (không commit file này):
+   ```env
+   GITHUB_OAUTH_CLIENT_ID=<client-id>
+   GITHUB_OAUTH_CLIENT_SECRET=<client-secret>
+   GITHUB_SCAFFOLDER_TOKEN=<fine-grained-pat>
+   ```
+2. Nạp lên SSM (chạy trong WSL với `AWS_PROFILE=idp`; tự sinh thêm `/idp/backstage/service-token` cho healthcheck `aws-up.sh`):
+   ```bash
+   AWS_PROFILE=idp bash scripts/ssm-put-secrets.sh --dry-run
+   AWS_PROFILE=idp bash scripts/ssm-put-secrets.sh
+   ```
+   *(Dùng thêm `--overwrite` nếu cần cập nhật giá trị đã tồn tại.)*
+
+## Bước 4: Truy cập và xác minh
+
+### Trên EC2 (sau khi `aws-up.sh --yes --with-backstage` xong)
+
+Mở SSM tunnel từ WSL:
 
 ```bash
-ssh ec2-user@<elastic-ip>
-cd /opt/backstage
-nano .env
+AWS_PROFILE=idp bash scripts/backstage-tunnel.sh
 ```
 
-Cập nhật các giá trị:
-```env
-AUTH_GITHUB_CLIENT_ID=Iv1.xxxxxxxxxxxxxxxx
-AUTH_GITHUB_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-```
+Mở trình duyệt tới **`http://localhost:7007`**:
+- Trang đăng nhập **chỉ hiển thị GitHub** (guest đã tắt trên EC2; `/api/auth/guest/refresh` trả HTTP 403).
+- Đăng nhập GitHub → `/settings` hiển thị đúng `User Entity: Tran Duy Loc` và `Ownership Entities: Tran Duy Loc, Platform Team`.
 
-Restart Backstage:
-```bash
-docker compose restart backstage
-```
+### Local dev ở WSL (`yarn start`)
 
-## Bước 4: Tạo GitHub Personal Access Token (PAT)
-
-Backstage cần PAT để đọc catalog từ GitHub và cho Scaffolder tạo repos mới.
-
-1. Truy cập: **https://github.com/settings/tokens?type=beta** (Fine-grained PAT)
-2. Click **"Generate new token"**
-3. Chọn permissions:
-   - **Repository access**: All repositories (hoặc chọn từng repo)
-   - **Repository permissions**:
-     - Contents: Read & Write (để scaffolder push code)
-     - Pull requests: Read & Write (để mở GitOps PR)
-     - Workflows: Read & Write (để tạo CI workflows)
-     - Metadata: Read-only
-4. Copy token → cập nhật `.env`:
-
-```env
-GITHUB_TOKEN=github_pat_xxxxxxxx
-```
-
-## Bước 5: Xác minh
-
-Sau khi restart Backstage, truy cập `http://<elastic-ip>:7007` và đăng nhập bằng GitHub.
+Sao chép `backstage/app-config.local.example.yaml` thành `backstage/app-config.local.yaml` (git ignore), nạp biến từ `scripts/secrets.env` và chạy `yarn start`:
+- Frontend chạy ở `http://localhost:3000`, backend ở `http://localhost:7007` → dùng chung đúng Callback URL `http://localhost:7007/api/auth/github/handler/frame` mà không cần sửa OAuth App.
 
 ## Callback URL Reference
 
-| Environment | Callback URL |
-|---|---|
-| EC2 Production | `http://<elastic-ip>:7007/api/auth/github/handler/frame` |
-| Local Dev | `http://localhost:7007/api/auth/github/handler/frame` |
-
-> 💡 **Tip:** Elastic IP không thay đổi khi EC2 restart, nên Callback URL sẽ luôn ổn định.
+| Environment | Browser URL | Callback URL (backend `:7007`) |
+|---|---|---|
+| EC2 via SSM tunnel (`app-config.ec2.yaml`) | `http://localhost:7007` | `http://localhost:7007/api/auth/github/handler/frame` |
+| Local dev (`yarn start` + `app-config.local.yaml`) | `http://localhost:3000` | `http://localhost:7007/api/auth/github/handler/frame` |

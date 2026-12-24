@@ -1,0 +1,35 @@
+{
+  "cached": false,
+  "data": {
+    "total": 1,
+    "limit": 20,
+    "offset": 0,
+    "findings": [
+      {
+        "id": 31627,
+        "finding_id": "KYV-require-read-only-rootfs-3fbf6eb8",
+        "source": "kyverno",
+        "category": "workload_security",
+        "severity": "medium",
+        "status": "fail",
+        "finding_type": "check",
+        "resource_kind": "Deployment",
+        "resource_name": "live",
+        "resource_namespace": "golden-path",
+        "workload_kind": "Deployment",
+        "workload_name": "live",
+        "title": "Policy violation: require-read-only-rootfs",
+        "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes. rule autogen-read-only-rootfs failed at path /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem/",
+        "severity_source": null,
+        "metadata": {
+          "container_name": "live",
+          "image": "golden/live:3420f89",
+          "policy": "require-read-only-rootfs",
+          "rule": "autogen-read-only-rootfs"
+        },
+        "collected_at": "2026-12-24T06:29:57.032025",
+        "scan_id": 10
+      }
+    ]
+  }
+}

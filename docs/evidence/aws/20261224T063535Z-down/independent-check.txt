@@ -1,0 +1,14 @@
+Independent AWS check at 2026-12-24T07:04:32Z (region=us-east-1, profile=idp)
+EKS clusters            : []
+EC2 (non-terminated)    : []
+NAT gateways (active)   : []
+Elastic IPs             : []
+ALB/NLB (elbv2)         : []
+Classic ELB (elb)       : []
+Non-default VPCs        : []
+EBS volumes             : []
+ENIs                    : []
+Lab IAM roles           : []
+--- Foundation layer (kept) ---
+ECR repositories (10): ['golden/demo', 'golden/live', 'retail-store/backstage', 'retail-store/cart', 'retail-store/catalog', 'retail-store/checkout', 'retail-store/compliance-engine', 'retail-store/orders', 'retail-store/ui', 'retail-store/workload-b-excellent']
+SSM /idp params (13) : ['/idp/backstage/argocd-token', '/idp/backstage/argocd-url', '/idp/backstage/compliance-engine-url', '/idp/backstage/github-client-id', '/idp/backstage/github-client-secret', '/idp/backstage/scaffolder-token', '/idp/backstage/service-token', '/idp/compliance/gemini-api-key', '/idp/compliance/postgres-password', '/idp/monitoring/grafana-admin-password', '/idp/retail/catalog-db-password', '/idp/retail/catalog-db-root-password', '/idp/retail/orders-db-password']

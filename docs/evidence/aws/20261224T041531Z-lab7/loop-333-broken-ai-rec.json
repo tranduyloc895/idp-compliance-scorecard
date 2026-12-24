@@ -1,0 +1,18 @@
+{
+  "cached": false,
+  "finding_id": "KYV-require-read-only-rootfs-3fbf6eb8",
+  "type": "ai_generated",
+  "strategy": "context_enriched",
+  "model": "gemini-3.5-flash-lite",
+  "root_cause": "The container 'live' within the Deployment 'live' in namespace 'golden-path' has its root filesystem configured as writable (readOnlyRootFilesystem is not set to true), violating the Kyverno policy 'require-read-only-rootfs'. This allows any compromise or malicious process inside the container to persist files, modify binaries, or write payloads directly to the container root filesystem.",
+  "yaml_fix": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: live\n  namespace: golden-path\nspec:\n  template:\n    spec:\n      containers:\n        - name: live\n          image: golden/live:3420f89\n          securityContext:\n            readOnlyRootFilesystem: true",
+  "impact_if_unfixed": "An attacker who achieves remote code execution in the container can modify application binaries or write malicious scripts to disk, establishing persistent unauthorized access and increasing the blast radius of a container compromise.",
+  "cis_references": [],
+  "urgency": "soon",
+  "confidence": 0.95,
+  "latency_ms": 1177.44,
+  "input_tokens": 2631,
+  "output_tokens": 253,
+  "estimated_cost_usd": 0.0014218,
+  "generated_at": "2026-12-24T06:30:01.886395"
+}

@@ -1,0 +1,86 @@
+{
+  "cached": false,
+  "scan_id": 5,
+  "overall_score": 21.6,
+  "classification": "poor",
+  "domains": [
+    {
+      "domain": "cluster_security",
+      "status": "ok",
+      "score": 28.75,
+      "weight": 0.35,
+      "total_checks": 16,
+      "passed": 7,
+      "failed": 3,
+      "warned": 6,
+      "critical_count": 0,
+      "high_count": 3,
+      "medium_count": 0,
+      "low_count": 0
+    },
+    {
+      "domain": "workload_security",
+      "status": "ok",
+      "score": 8.58,
+      "weight": 0.35,
+      "total_checks": 268,
+      "passed": 157,
+      "failed": 111,
+      "warned": 0,
+      "critical_count": 0,
+      "high_count": 87,
+      "medium_count": 24,
+      "low_count": 0
+    },
+    {
+      "domain": "supply_chain",
+      "status": "ok",
+      "score": 13.73,
+      "weight": 0.2,
+      "total_checks": 284,
+      "passed": 181,
+      "failed": 103,
+      "warned": 0,
+      "critical_count": 21,
+      "high_count": 42,
+      "medium_count": 40,
+      "low_count": 0
+    },
+    {
+      "domain": "platform_config",
+      "status": "ok",
+      "score": 57.93,
+      "weight": 0.1,
+      "total_checks": 145,
+      "passed": 84,
+      "failed": 61,
+      "warned": 0,
+      "critical_count": 0,
+      "high_count": 0,
+      "medium_count": 46,
+      "low_count": 15
+    }
+  ],
+  "scanned_at": "2026-12-24T05:00:15.269597",
+  "namespace": null,
+  "scope": "cluster",
+  "workload_kind": null,
+  "workload_name": null,
+  "coverage": 1.0,
+  "valid": true,
+  "sources": {
+    "kube-bench": "ok",
+    "kyverno": "ok",
+    "trivy": "ok"
+  },
+  "source_counts": {
+    "kyverno": 547,
+    "trivy": 150,
+    "kube-bench": 16
+  },
+  "total_findings": 713,
+  "total_passed": 429,
+  "total_failed": 278,
+  "critical_violations": 21,
+  "high_violations": 132
+}
