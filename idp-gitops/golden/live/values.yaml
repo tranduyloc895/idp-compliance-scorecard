@@ -2,12 +2,10 @@
 name: live
 namespace: golden-path
 versionLabel: "0.1.0"
-
 image:
   # registry lấy từ idp-gitops/apps/image-registry.yaml; tag do CI ghi sau khi merge PR
   repository: golden/live
-  tag: "bootstrap"
-
+  tag: "3420f89"
 resources:
   requests:
     cpu: 64m
@@ -15,7 +13,6 @@ resources:
   limits:
     cpu: 256m
     memory: 128Mi
-
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
@@ -23,7 +20,6 @@ podSecurityContext:
   fsGroup: 65532
   seccompProfile:
     type: RuntimeDefault
-
 securityContext:
   allowPrivilegeEscalation: false
   readOnlyRootFilesystem: true
@@ -32,10 +28,8 @@ securityContext:
   capabilities:
     drop:
       - ALL
-
 tmpVolume:
   enabled: true
-
 probes:
   readiness:
     path: /health
@@ -45,13 +39,11 @@ probes:
     path: /health
     initialDelaySeconds: 10
     periodSeconds: 15
-
 service:
   type: ClusterIP
   port: 80
   targetPort: 8080
   portName: http
-
 monitoring:
   enabled: true
   path: /metrics
