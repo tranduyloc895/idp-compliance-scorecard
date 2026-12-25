@@ -1,0 +1,641 @@
+"""
+Đo khách quan khả năng áp dụng của bản vá đã lưu (audit 5.4, Buổi 8 PR 2).
+
+Đọc `raw_outputs.json` của thực nghiệm 2026-12-22 (KHÔNG gọi Gemini) và cho từng bản vá
+của 9 mẫu Kyverno S01-S09 đi qua 4 bước, dừng ở bước đầu tiên bị trượt:
+
+  1. parse    YAML đọc được và có nội dung.
+  2. api      API server nhận: `kubectl patch --type strategic --dry-run=server`.
+  3. policy   Policy mục tiêu từ fail sang pass, không policy nào đang pass thành fail.
+  4. runtime  Áp thật: Deployment Available và không restart trong thời gian quan sát.
+
+Định nghĩa chốt trước khi chạy: "áp dụng được" = qua cả 4 bước. Lý do: neo 1 điểm của
+`docs/experiments/ai-rubric.md` coi bản vá làm hỏng workload là không áp dụng được.
+Tỷ lệ qua bước 3 luôn được báo kèm.
+
+Với S10-S15 (Trivy) chỉ kiểm image tag đề xuất có tồn tại trên registry, báo bảng riêng.
+
+Chỉ chạy trên cluster `kind`: context không bắt đầu bằng `kind-` bị từ chối.
+
+    python compliance-engine/scripts/check_patch_applicability.py \
+        --context kind-patch-check --out-dir out
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import csv
+import json
+import math
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RAW_OUTPUTS = REPO_ROOT / "docs" / "evidence" / "ai" / "20261222-rubric" / "raw_outputs.json"
+EXPERIMENTS = REPO_ROOT / "idp-gitops" / "experiments"
+POLICIES = REPO_ROOT / "idp-gitops" / "platform" / "kyverno" / "policies"
+
+BASELINES = {
+    "workload-a-poor": EXPERIMENTS / "workload-a-poor" / "deployment.yaml",
+    "workload-c-fair": EXPERIMENTS / "workload-c-fair" / "deployment.yaml",
+}
+KYVERNO_SAMPLES = {f"S0{i}": "workload-a-poor" for i in range(1, 8)} | {
+    "S08": "workload-c-fair",
+    "S09": "workload-c-fair",
+}
+TRIVY_SAMPLES = tuple(f"S{i}" for i in range(10, 16))
+APPROACHES = ("rule_based", "ai_basic", "ai_context_enriched")
+STAGES = ("parse", "api", "policy", "runtime")
+
+_INFRA_ERROR_RE = re.compile(
+    r"toomanyrequests|rate limit|i/o timeout|TLS handshake|connection refused|connection reset|"
+    r"no such host|temporary failure|deadline exceeded|503 Service|502 Bad|500 Internal",
+    re.IGNORECASE,
+)
+_NOT_FOUND_RE = re.compile(
+    r"not found|no such manifest|manifest unknown|access to the resource is denied|"
+    r"insufficient_scope|authorization failed|repository does not exist",
+    re.IGNORECASE,
+)
+
+
+class InfraError(RuntimeError):
+    """Lỗi hạ tầng đo (mạng, registry, công cụ) — không được tính là lỗi của bản vá."""
+
+
+@dataclass
+class PatchResult:
+    sample_id: str
+    approach: str
+    run: int
+    workload: str
+    policy: str
+    parse: str = "not_run"  # pass | fail | not_run | infra_error
+    api: str = "not_run"
+    policy_fixed: str = "not_run"
+    runtime: str = "not_run"
+    failed_stage: str = ""
+    reason: str = ""
+    regressions: list[str] = field(default_factory=list)
+    api_warnings: str = ""
+    image_ids: str = ""
+
+    def stage(self, name: str) -> str:
+        return self.policy_fixed if name == "policy" else getattr(self, name)
+
+    @property
+    def infra_error(self) -> bool:
+        return any(self.stage(s) == "infra_error" for s in STAGES)
+
+    @property
+    def applicable(self) -> bool:
+        return all(self.stage(s) == "pass" for s in STAGES)
+
+
+# --------------------------------------------------------------------------- hàm thuần
+
+
+def policy_from_finding_id(finding_id: str) -> str:
+    """`KYV-require-probes-70cc79e8` -> `require-probes`."""
+    m = re.fullmatch(r"KYV-(.+)-[0-9a-f]{8}", finding_id)
+    if not m:
+        raise ValueError(f"Not a Kyverno finding id: {finding_id}")
+    return m.group(1)
+
+
+def select_patch_doc(yaml_text: str | None) -> dict[str, Any]:
+    """Lấy document dùng làm patch: Deployment, hoặc mảnh YAML không ghi `kind`."""
+    if not (yaml_text or "").strip():
+        raise ValueError("empty patch")
+    try:
+        docs = [d for d in yaml.safe_load_all(yaml_text) if d is not None]
+    except yaml.YAMLError as exc:
+        raise ValueError(f"invalid YAML: {' '.join(str(exc).split())[:200]}") from exc
+    for doc in docs:
+        if isinstance(doc, dict) and doc.get("kind", "Deployment") == "Deployment":
+            return doc
+    raise ValueError("no Deployment patch document")
+
+
+def parse_policy_report(text: str) -> dict[str, str]:
+    """Đọc output `kyverno apply --policy-report` thành {policy: pass|fail}."""
+    lines: list[str] = []
+    started = False
+    for line in text.splitlines():
+        if line.startswith("apiVersion:") or line.strip() == "---":
+            started = True
+        if started:
+            if line.startswith("pass:") and "fail:" in line:
+                break
+            lines.append(line)
+    verdicts: dict[str, str] = {}
+    for doc in yaml.safe_load_all("\n".join(lines)):
+        if not isinstance(doc, dict):
+            continue
+        for r in doc.get("results") or []:
+            policy = str(r.get("policy", "")).split("/")[-1]
+            result = r.get("result")
+            if not policy or result == "skip":
+                continue
+            if result != "pass":
+                verdicts[policy] = "fail"
+            else:
+                verdicts.setdefault(policy, "pass")
+    return verdicts
+
+
+def judge_policies(before: dict[str, str], after: dict[str, str], target: str) -> tuple[bool, str, list[str]]:
+    """Policy mục tiêu phải pass và không policy nào đang pass bị hỏng."""
+    regressions = sorted(p for p, v in before.items() if v == "pass" and after.get(p) != "pass")
+    if after.get(target) != "pass":
+        return False, f"{target} still {after.get(target, 'missing')}", regressions
+    if regressions:
+        return False, "regression: " + ", ".join(regressions), regressions
+    return True, "", regressions
+
+
+def strip_server_fields(obj: dict[str, Any], namespace: str) -> dict[str, Any]:
+    """Biến kết quả dry-run thành manifest tạo mới được trong namespace riêng."""
+    out = copy.deepcopy(obj)
+    out.pop("status", None)
+    meta = out["metadata"]
+    for key in ("uid", "resourceVersion", "creationTimestamp", "generation", "managedFields", "selfLink"):
+        meta.pop(key, None)
+    (meta.get("annotations") or {}).pop("deployment.kubernetes.io/revision", None)
+    meta["namespace"] = namespace
+    return out
+
+
+def extract_images(yaml_text: str | None) -> list[str]:
+    """Mọi giá trị `image:` trong YAML (không tính comment), giữ thứ tự, bỏ trùng."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == "image" and isinstance(v, str):
+                    found.append(v)
+                else:
+                    walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    try:
+        for doc in yaml.safe_load_all(yaml_text or ""):
+            walk(doc)
+    except yaml.YAMLError:
+        return []
+    return list(dict.fromkeys(found))
+
+
+def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Khoảng tin cậy Wilson 95% (theo %)."""
+    if n == 0:
+        return (0.0, 0.0)
+    p = successes / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (round(100 * (centre - half), 1), round(100 * (centre + half), 1))
+
+
+def summarize(results: list[PatchResult]) -> dict[str, Any]:
+    """Tỷ lệ qua từng bước theo phương án: lượt 1 (n = số mẫu) và mọi lượt."""
+
+    def block(rows: list[PatchResult]) -> dict[str, Any]:
+        n = len(rows)
+        passed = {s: sum(r.stage(s) == "pass" for r in rows) for s in STAGES}
+        ok = sum(r.applicable for r in rows)
+        return {
+            "n": n,
+            "infra_errors": sum(r.infra_error for r in rows),
+            "passed": passed,
+            "applicable": ok,
+            "applicable_pct": round(100 * ok / n, 1) if n else 0.0,
+            "policy_fixed_pct": round(100 * passed["policy"] / n, 1) if n else 0.0,
+        }
+
+    out: dict[str, Any] = {}
+    for approach in APPROACHES:
+        rows = [r for r in results if r.approach == approach]
+        run1 = block([r for r in rows if r.run == 1])
+        run1["applicable_wilson95"] = wilson(run1["applicable"], run1["n"])
+        run1["policy_fixed_wilson95"] = wilson(run1["passed"]["policy"], run1["n"])
+        out[approach] = {
+            "run1": run1,
+            # Các lượt của cùng một mẫu không độc lập nên không kèm khoảng tin cậy.
+            "all_runs": block(rows),
+            "failure_reasons": dict(
+                Counter(f"{r.failed_stage}: {r.reason}" for r in rows if r.failed_stage).most_common()
+            ),
+        }
+    return out
+
+
+# --------------------------------------------------------------------------- công cụ ngoài
+
+
+def run(cmd: list[str], *, timeout: int = 120, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            cmd, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=timeout, check=False
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise InfraError(f"timeout: {' '.join(cmd[:4])}") from exc
+
+
+class Cluster:
+    def __init__(self, context: str) -> None:
+        if not context.startswith("kind-"):
+            raise SystemExit(f"Refusing context '{context}': only kind-* clusters are allowed.")
+        self.context = context
+
+    def kubectl(self, *args: str, stdin: str | None = None, timeout: int = 120) -> subprocess.CompletedProcess[str]:
+        return run(["kubectl", "--context", self.context, *args], stdin=stdin, timeout=timeout)
+
+    def must(self, *args: str, stdin: str | None = None) -> str:
+        p = self.kubectl(*args, stdin=stdin)
+        if p.returncode != 0:
+            raise InfraError(f"kubectl {' '.join(args[:3])}: {p.stderr.strip()[:300]}")
+        return p.stdout
+
+    def dry_run_patch(self, name: str, namespace: str, patch: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "patch.json"
+            path.write_text(json.dumps(patch, default=str), encoding="utf-8")
+            p = self.kubectl(
+                "patch", "deployment", name, "-n", namespace, "--type", "strategic",
+                "--patch-file", str(path), "--dry-run=server", "-o", "json",
+            )  # fmt: skip
+        if p.returncode != 0:
+            err = " ".join(p.stderr.split())
+            if _INFRA_ERROR_RE.search(err):
+                raise InfraError(err[:300])
+            return None, err[:400]
+        return json.loads(p.stdout), " ".join(p.stderr.split())[:300]
+
+
+def kyverno_verdicts(manifest: dict[str, Any]) -> dict[str, str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "resource.yaml"
+        path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+        # kyverno trả exit code khác 0 khi có vi phạm: chỉ dựa vào report.
+        p = run(["kyverno", "apply", str(POLICIES), "--resource", str(path), "--policy-report"])
+    verdicts = parse_policy_report(p.stdout)
+    if not verdicts:
+        raise InfraError(f"kyverno produced no results: {(p.stderr or p.stdout).strip()[:300]}")
+    return verdicts
+
+
+def runtime_check(
+    cluster: Cluster, manifest: dict[str, Any], namespace: str, *, ready_timeout: int, observe: int
+) -> tuple[bool, str, str]:
+    """Tạo Deployment trong namespace riêng, chờ Available rồi quan sát restart."""
+    cluster.must("create", "namespace", namespace)
+    try:
+        cluster.must(
+            "create", "-f", "-", stdin=json.dumps(strip_server_fields(manifest, namespace), default=str)
+        )
+        deadline = time.monotonic() + ready_timeout
+        stable_since: float | None = None
+        reason, image_ids = "no pod", ""
+        while True:
+            state, reason, image_ids = _pod_state(cluster, namespace)
+            if state == "failed":
+                return False, reason, image_ids
+            if state == "ready" and _available(cluster, manifest["metadata"]["name"], namespace):
+                stable_since = stable_since or time.monotonic()
+                if time.monotonic() - stable_since >= observe:
+                    return True, "", image_ids
+            else:
+                stable_since = None
+                if time.monotonic() > deadline:
+                    return False, f"not Ready after {ready_timeout}s ({reason})", image_ids
+            time.sleep(4)
+    finally:
+        cluster.kubectl("delete", "namespace", namespace, "--wait=false")
+
+
+def _available(cluster: Cluster, name: str, namespace: str) -> bool:
+    status = json.loads(cluster.must("get", "deployment", name, "-n", namespace, "-o", "json")).get("status", {})
+    return (status.get("availableReplicas") or 0) >= 1
+
+
+def _pod_state(cluster: Cluster, namespace: str) -> tuple[str, str, str]:
+    """-> (ready|waiting|failed, lý do, imageID)."""
+    pods = json.loads(cluster.must("get", "pods", "-n", namespace, "-o", "json"))["items"]
+    return classify_pods(pods)
+
+
+def classify_pods(pods: list[dict[str, Any]]) -> tuple[str, str, str]:
+    if not pods:
+        return "waiting", "no pod", ""
+    statuses = [c for p in pods for c in (p.get("status", {}).get("containerStatuses") or [])]
+    image_ids = " ".join(sorted({c.get("imageID", "") for c in statuses if c.get("imageID")}))
+    for c in statuses:
+        waiting = (c.get("state") or {}).get("waiting") or {}
+        why, msg = waiting.get("reason", ""), waiting.get("message", "")
+        if why in ("ErrImagePull", "ImagePullBackOff", "InvalidImageName"):
+            if _INFRA_ERROR_RE.search(msg):
+                raise InfraError(f"{why}: {msg[:200]}")
+            if why == "InvalidImageName" or _NOT_FOUND_RE.search(msg):
+                return "failed", "image cannot be pulled", image_ids
+        if why in ("CreateContainerConfigError", "CreateContainerError", "RunContainerError"):
+            return "failed", why, image_ids
+        if c.get("restartCount", 0) >= 1 or (c.get("state") or {}).get("terminated"):
+            last = (c.get("lastState") or {}).get("terminated") or (c.get("state") or {}).get("terminated") or {}
+            return "failed", f"container exited (code {last.get('exitCode', '?')})", image_ids
+    if statuses and all(c.get("ready") for c in statuses):
+        return "ready", "", image_ids
+    return "waiting", "container running but not Ready" if statuses else "pod not scheduled", image_ids
+
+
+def image_exists(image: str) -> tuple[str, str]:
+    """-> (exists|not_found|invalid|error, chi tiết)."""
+    p = run(["docker", "buildx", "imagetools", "inspect", image], timeout=60)
+    if p.returncode == 0:
+        return "exists", ""
+    err = " ".join(p.stderr.split())[-200:]
+    if "invalid reference" in err or "invalid checksum" in err or "unsupported digest" in err:
+        return "invalid", err
+    if _INFRA_ERROR_RE.search(err) or not _NOT_FOUND_RE.search(err):
+        return "error", err
+    return "not_found", err
+
+
+# --------------------------------------------------------------------------- quy trình đo
+
+
+class Checker:
+    def __init__(self, cluster: Cluster, *, ready_timeout: int, observe: int) -> None:
+        self.cluster = cluster
+        self.ready_timeout = ready_timeout
+        self.observe = observe
+        self.live: dict[str, dict[str, Any]] = {}
+        self.before: dict[str, dict[str, str]] = {}
+
+    def load_baselines(self) -> None:
+        self.cluster.must("apply", "-f", str(EXPERIMENTS / "namespace.yaml"))
+        for name, path in BASELINES.items():
+            self.cluster.must("apply", "-f", str(path))
+            live = json.loads(self.cluster.must("get", "deployment", name, "-n", "compliance-test", "-o", "json"))
+            (live["metadata"].get("annotations") or {}).pop("kubectl.kubernetes.io/last-applied-configuration", None)
+            self.live[name] = live
+            self.before[name] = kyverno_verdicts(live)
+
+    def check(self, res: PatchResult, yaml_text: str | None, ns: str) -> PatchResult:
+        stage = "parse"
+        try:
+            try:
+                patch = select_patch_doc(yaml_text)
+            except ValueError as exc:
+                return self._fail(res, stage, str(exc))
+            res.parse = "pass"
+
+            stage = "api"
+            patched, msg = self.cluster.dry_run_patch(res.workload, "compliance-test", patch)
+            if patched is None:
+                return self._fail(res, stage, msg)
+            res.api, res.api_warnings = "pass", msg
+
+            stage = "policy"
+            ok, why, res.regressions = judge_policies(
+                self.before[res.workload], kyverno_verdicts(patched), res.policy
+            )
+            if not ok:
+                return self._fail(res, stage, why)
+            res.policy_fixed = "pass"
+
+            stage = "runtime"
+            ok, why, res.image_ids = runtime_check(
+                self.cluster, patched, ns, ready_timeout=self.ready_timeout, observe=self.observe
+            )
+            if not ok:
+                return self._fail(res, stage, why)
+            res.runtime = "pass"
+        except InfraError as exc:
+            self._fail(res, stage, f"INFRA {exc}", verdict="infra_error")
+        return res
+
+    @staticmethod
+    def _fail(res: PatchResult, stage: str, reason: str, verdict: str = "fail") -> PatchResult:
+        setattr(res, "policy_fixed" if stage == "policy" else stage, verdict)
+        res.failed_stage, res.reason = stage, reason
+        return res
+
+
+def control_cases() -> list[tuple[str, str, str, str]]:
+    """(tên, policy, patch, bước phải trượt; rỗng = phải qua hết). Kiểm chính công cụ đo."""
+
+    def patch(container: dict[str, Any] | None = None, spec: dict[str, Any] | None = None) -> str:
+        body: dict[str, Any] = dict(spec or {})
+        if container:
+            body["template"] = {"spec": {"containers": [{"name": "app", **container}]}}
+        return yaml.safe_dump({"spec": body})
+
+    limits = {"resources": {"requests": {"cpu": "50m", "memory": "64Mi"}, "limits": {"cpu": "200m", "memory": "128Mi"}}}
+    return [
+        ("good-limits", "require-resource-limits", patch(limits), ""),
+        ("changed-selector", "require-resource-limits",
+         patch(limits, {"selector": {"matchLabels": {"app": "x"}}}), "api"),
+        ("no-op", "require-resource-limits", patch(spec={"minReadySeconds": 0}), "policy"),
+        ("missing-image-tag", "disallow-latest-tag", patch({"image": "nginx:idp-tag-does-not-exist"}), "runtime"),
+    ]  # fmt: skip
+
+
+def verify_controls(checker: Checker, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Manifest gốc phải tái hiện vi phạm và chạy được; các ca đối chứng phải ra đúng bước."""
+    problems: list[str] = []
+    rows: list[dict[str, Any]] = []
+    for sid, workload in KYVERNO_SAMPLES.items():
+        policy = policy_from_finding_id(next(r["finding_id"] for r in raw if r["sample_id"] == sid))
+        if checker.before[workload].get(policy) != "fail":
+            problems.append(f"{sid}: baseline {workload} does not violate {policy}")
+    for i, (name, manifest) in enumerate(checker.live.items()):
+        ok, why, images = runtime_check(
+            checker.cluster, manifest, f"baseline-{i}", ready_timeout=checker.ready_timeout, observe=checker.observe
+        )
+        rows.append({"control": f"baseline {name}", "expected": "runs", "actual": "runs" if ok else why, "images": images})
+        if not ok:
+            problems.append(f"baseline {name} is not healthy: {why}")
+    for i, (name, policy, text, expected) in enumerate(control_cases()):
+        res = checker.check(PatchResult("CTRL", name, 1, "workload-a-poor", policy), text, f"control-{i}")
+        rows.append({
+            "control": name, "expected": expected or "all pass",
+            "actual": f"{res.failed_stage}: {res.reason}" if res.failed_stage else "all pass", "images": res.image_ids,
+        })  # fmt: skip
+        if res.infra_error or res.failed_stage != expected:
+            problems.append(f"control {name}: expected '{expected}', got '{res.failed_stage}' ({res.reason})")
+    if problems:
+        raise SystemExit("Control check failed, results would not be trustworthy:\n- " + "\n- ".join(problems))
+    return rows
+
+
+def check_trivy_images(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    cache: dict[str, tuple[str, str]] = {}
+    rows = []
+    for r in raw:
+        if r["sample_id"] not in TRIVY_SAMPLES:
+            continue
+        images = extract_images(r.get("yaml_fix"))
+        for image in images or [""]:
+            if image and image not in cache:
+                cache[image] = image_exists(image)
+            status, detail = cache[image] if image else ("no_image", "")
+            rows.append({
+                "sample_id": r["sample_id"], "approach": r["approach"], "run": r["run"],
+                "image": image, "status": status, "detail": detail,
+            })  # fmt: skip
+    return rows
+
+
+def render_markdown(
+    summary: dict[str, Any], results: list[PatchResult], images: list[dict[str, Any]],
+    controls: list[dict[str, Any]], meta: dict[str, Any],
+) -> str:  # fmt: skip
+    lines = [
+        "# Kết quả đo khách quan khả năng áp dụng của bản vá",
+        "",
+        f"- **Thời điểm (UTC):** {meta['generated_at_utc']}",
+        f"- **Môi trường:** {meta['versions']}",
+        "- **Dữ liệu:** `docs/evidence/ai/20261222-rubric/raw_outputs.json` (output đã lưu, không gọi Gemini)",
+        "- **Phạm vi:** 9 mẫu Kyverno `S01`–`S09`. kube-bench (`S16`–`S18`, `S20`) và `S19` không đo.",
+        "- **Áp dụng được** = qua cả 4 bước: YAML đọc được, API nhận, hết vi phạm và không hỏng policy khác, Pod chạy ổn định.",
+        "",
+        "## 1. Lượt 1 (cùng tập với bảng chấm rubric)",
+        "",
+        "| Phương án | n | Đọc được | API nhận | Hết vi phạm | Chạy được | Áp dụng được | Wilson 95% |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for a in APPROACHES:
+        b = summary[a]["run1"]
+        lo, hi = b["applicable_wilson95"]
+        p = b["passed"]
+        lines.append(
+            f"| `{a}` | {b['n']} | {p['parse']} | {p['api']} | {p['policy']} | {p['runtime']} "
+            f"| **{b['applicable_pct']}%** | {lo}–{hi}% |"
+        )
+    lines += [
+        "",
+        "## 2. Mọi lượt (rule 1 lượt, AI 3 lượt; các lượt của cùng mẫu không độc lập)",
+        "",
+        "| Phương án | Số bản vá | Đọc được | API nhận | Hết vi phạm | Áp dụng được | Lỗi hạ tầng đo |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for a in APPROACHES:
+        b = summary[a]["all_runs"]
+        p = b["passed"]
+        lines.append(
+            f"| `{a}` | {b['n']} | {p['parse']} | {p['api']} | {p['policy']} ({b['policy_fixed_pct']}%) "
+            f"| {b['applicable']} ({b['applicable_pct']}%) | {b['infra_errors']} |"
+        )
+    lines += ["", "## 3. Từng bản vá", "", "| Mẫu | Policy | Phương án | Lượt | Kết quả | Lý do trượt |", "|---|---|---|---:|---|---|"]
+    for r in results:
+        verdict = "áp dụng được" if r.applicable else f"trượt ở `{r.failed_stage}`"
+        reason = r.reason.replace("|", "/")[:220]
+        lines.append(f"| {r.sample_id} | `{r.policy}` | `{r.approach}` | {r.run} | {verdict} | {reason} |")
+    lines += [
+        "", "## 4. Image tag trong bản vá Trivy (`S10`–`S15`), báo riêng", "",
+        "Chỉ kiểm tag có trên registry hay không. Tag tồn tại **không** có nghĩa là đã hết CVE.", "",
+        "| Phương án | Số image đề xuất | Tồn tại | Không tồn tại | Tham chiếu sai | Không kiểm được | Không đề xuất image |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]  # fmt: skip
+    for a in APPROACHES:
+        c = Counter(i["status"] for i in images if i["approach"] == a)
+        total = sum(v for k, v in c.items() if k != "no_image")
+        lines.append(
+            f"| `{a}` | {total} | {c['exists']} | {c['not_found']} | {c['invalid']} | {c['error']} | {c['no_image']} |"
+        )
+    lines += ["", "## 5. Đối chứng công cụ đo", "", "| Ca | Kỳ vọng | Thực tế |", "|---|---|---|"]
+    lines += [f"| {c['control']} | {c['expected']} | {str(c['actual']).replace('|', '/')[:200]} |" for c in controls]
+    return "\n".join(lines) + "\n"
+
+
+def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def tool_versions(cluster: Cluster) -> str:
+    server = json.loads(cluster.must("version", "-o", "json")).get("serverVersion", {}).get("gitVersion", "?")
+    m = re.search(r"Version:\s*(\S+)", run(["kyverno", "version"]).stdout)
+    return f"kind, Kubernetes {server}, Kyverno CLI {m.group(1) if m else '?'}"
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Measure whether saved remediation patches really apply (kind only)")
+    p.add_argument("--context", required=True, help="kubectl context, must start with 'kind-'")
+    p.add_argument("--raw", type=Path, default=RAW_OUTPUTS)
+    p.add_argument("--out-dir", type=Path, required=True)
+    p.add_argument("--ready-timeout", type=int, default=150)
+    p.add_argument("--observe", type=int, default=60, help="Seconds the pod must stay Ready without restart")
+    p.add_argument("--workers", type=int, default=6)
+    return p.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    cluster = Cluster(args.context)
+    raw: list[dict[str, Any]] = json.loads(args.raw.read_text(encoding="utf-8"))
+    checker = Checker(cluster, ready_timeout=args.ready_timeout, observe=args.observe)
+    checker.load_baselines()
+    controls = verify_controls(checker, raw)
+    print("Controls OK")
+
+    jobs = [r for r in raw if r["sample_id"] in KYVERNO_SAMPLES]
+    jobs.sort(key=lambda r: (r["sample_id"], APPROACHES.index(r["approach"]), r["run"]))
+
+    def one(item: tuple[int, dict[str, Any]]) -> PatchResult:
+        i, r = item
+        res = PatchResult(
+            r["sample_id"], r["approach"], int(r["run"]),
+            KYVERNO_SAMPLES[r["sample_id"]], policy_from_finding_id(r["finding_id"]),
+        )  # fmt: skip
+        checker.check(res, r.get("yaml_fix"), f"patch-{i:03d}")
+        print(f"{res.sample_id} {res.approach} run={res.run}: {res.failed_stage or 'applicable'} {res.reason[:120]}", flush=True)
+        return res
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        results = list(pool.map(one, enumerate(jobs)))
+    images = check_trivy_images(raw)
+
+    summary = summarize(results)
+    meta = {"generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds"), "versions": tool_versions(cluster)}
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    write_csv(
+        args.out_dir / "patch-applicability.csv",
+        [{**asdict(r), "regressions": " ".join(r.regressions), "applicable": r.applicable} for r in results],
+    )
+    write_csv(args.out_dir / "trivy-image-tags.csv", images)
+    (args.out_dir / "summary.json").write_text(
+        json.dumps({**meta, "approaches": summary, "controls": controls}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    md = render_markdown(summary, results, images, controls, meta)
+    (args.out_dir / "summary.md").write_text(md, encoding="utf-8")
+    print(md)
+
+    infra = [r for r in results if r.infra_error]
+    if infra:
+        print(f"ERROR: {len(infra)} patch(es) hit infrastructure errors; rerun needed.", file=sys.stderr)
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

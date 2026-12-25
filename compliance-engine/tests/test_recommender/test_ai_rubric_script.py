@@ -10,12 +10,16 @@ from __future__ import annotations
 import csv
 import importlib.util
 import json
+import re
 from pathlib import Path
+
+import yaml
 
 REPO_ROOT = Path(__file__).parents[3]
 SAMPLES_PATH = REPO_ROOT / "docs" / "experiments" / "sample-findings-20.json"
 RUBRIC_DOC = REPO_ROOT / "docs" / "experiments" / "ai-rubric.md"
 SCRIPT_PATH = REPO_ROOT / "compliance-engine" / "scripts" / "run_ai_rubric.py"
+SAVED_RAW_PATH = REPO_ROOT / "docs" / "evidence" / "ai" / "20261222-rubric" / "raw_outputs.json"
 
 
 def _load_script_module():
@@ -115,3 +119,88 @@ def test_run_ai_rubric_mock_end_to_end_and_decode(tmp_path):
     assert decoded["ai_basic"]["overall_avg"] == 3.0
     assert decoded["ai_basic"]["applicability_ge4_pct"] == 0.0
     assert (out_dir / "rubric_decoded.md").is_file()
+
+
+def test_normalize_yaml_strips_rule_markers_and_preserves_parsed_yaml():
+    mod = _load_script_module()
+    raw_yaml = (
+        "# Fix Template: require-run-as-non-root (WS-001)\n"
+        "# Reference: CIS Kubernetes Benchmark v1.8 5.2.7\n"
+        "# Target: Deployment/workload-a-poor (namespace: compliance-test, container: app)\n"
+        "# Note: Some root-based images require unprivileged variant (WS-001 / CIS-EKS-3.2.1).\n"
+        "\n"
+        "apiVersion: apps/v1\n"
+        "kind: Deployment\n"
+        "metadata:\n"
+        "  name: workload-a-poor\n"
+        "spec:\n"
+        "  template:\n"
+        "    spec:\n"
+        "      securityContext:\n"
+        "        runAsNonRoot: true\n"
+    )
+    cleaned = mod.normalize_yaml_for_blind(raw_yaml)
+    assert "Fix Template" not in cleaned
+    assert "# Reference" not in cleaned
+    assert "# Target" not in cleaned
+    assert not re.search(r"\b(?:WS|SC|PC|CS)-\d+\b", cleaned, re.IGNORECASE)
+    assert not re.search(r"\bCIS-EKS", cleaned, re.IGNORECASE)
+    assert "# Note: Some root-based images require unprivileged variant" in cleaned
+    assert list(yaml.safe_load_all(cleaned)) == list(yaml.safe_load_all(raw_yaml))
+
+
+def test_rebuild_blind_from_saved_raw_outputs_without_gemini(tmp_path):
+    assert SAVED_RAW_PATH.is_file()
+    mod = _load_script_module()
+
+    raw_rows = json.loads(SAVED_RAW_PATH.read_text(encoding="utf-8"))
+    for row in raw_rows:
+        y = row.get("yaml_fix") or ""
+        if not y.strip():
+            continue
+        cleaned = mod.normalize_yaml_for_blind(y)
+        assert "Fix Template" not in cleaned
+        assert not re.search(r"^\s*#\s*(?:Reference|Target)\b", cleaned, re.IGNORECASE | re.MULTILINE)
+        assert not re.search(r"\b(?:WS|SC|PC|CS)-\d+\b", cleaned, re.IGNORECASE)
+        assert not re.search(r"\bCIS-EKS", cleaned, re.IGNORECASE)
+        if row.get("yaml_valid"):
+            assert list(yaml.safe_load_all(cleaned)) == list(yaml.safe_load_all(y))
+
+    out1 = tmp_path / "judge1"
+    out2 = tmp_path / "judge2"
+    key1 = tmp_path / "keys" / "key1.json"
+    key2 = tmp_path / "keys" / "key2.json"
+
+    assert mod.main([
+        "--rebuild-blind", str(SAVED_RAW_PATH),
+        "--samples", str(SAMPLES_PATH),
+        "--seed", "20261225",
+        "--out-dir", str(out1),
+        "--key-out", str(key1),
+    ]) == 0
+    assert mod.main([
+        "--rebuild-blind", str(SAVED_RAW_PATH),
+        "--samples", str(SAMPLES_PATH),
+        "--seed", "20260808",
+        "--out-dir", str(out2),
+        "--key-out", str(key2),
+    ]) == 0
+
+    # Key được ghi ra ngoài out_dir khi truyền --key-out
+    assert key1.is_file() and not (out1 / "blind_key.json").exists()
+    assert key2.is_file() and not (out2 / "blind_key.json").exists()
+
+    for out_dir in (out1, out2):
+        sheet = (out_dir / "blind_sheet.md").read_text(encoding="utf-8")
+        assert "Fix Template" not in sheet
+        assert not re.search(r"\b(?:WS|SC|PC|CS)-\d+\b", sheet, re.IGNORECASE)
+        assert not re.search(r"\bCIS-EKS", sheet, re.IGNORECASE)
+        for leaked in ("rule_based", "ai_basic", "ai_context_enriched", "gemini-3.5-flash-lite"):
+            assert leaked not in sheet
+        with (out_dir / "blind_scores_template.csv").open(encoding="utf-8") as f:
+            assert len(list(csv.DictReader(f))) == 60
+
+    map1 = json.loads(key1.read_text(encoding="utf-8"))["mapping"]
+    map2 = json.loads(key2.read_text(encoding="utf-8"))["mapping"]
+    assert map1 != map2
+
