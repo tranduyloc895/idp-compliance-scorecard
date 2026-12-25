@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: golden-shop-demo
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+      targetRevision: main
+      path: idp-gitops/charts/microservice
+      helm:
+        releaseName: shop-demo
+        valueFiles:
+          - $values/idp-gitops/apps/image-registry.yaml
+          - $values/idp-gitops/golden/shop-demo/values.yaml
+    - repoURL: https://github.com/tranduyloc895/idp-compliance-scorecard.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: golden-path
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
