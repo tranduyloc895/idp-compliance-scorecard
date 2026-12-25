@@ -158,6 +158,10 @@ class TrivyCollector(BaseCollector):
         artifact = report.get("report", {}).get("artifact", {})
         return f"{artifact.get('repository', 'unknown')}:{artifact.get('tag', 'unknown')}"
 
+    @staticmethod
+    def _image_digest(report: dict) -> str:
+        return str(report.get("report", {}).get("artifact", {}).get("digest") or "")
+
     def _image_checks(self, report: dict) -> list[RawFinding]:
         """
         Check theo image: với mỗi mức, đếm CVE có bản sửa (`fixedVersion` khác
@@ -234,6 +238,7 @@ class TrivyCollector(BaseCollector):
                         "resource_namespace": resource_namespace,
                         "container_name": container_name,
                         "image": image_ref,
+                        "image_digest": self._image_digest(report),
                     },
                 )
             )
@@ -270,6 +275,7 @@ class TrivyCollector(BaseCollector):
                     "resource_namespace": resource_namespace,
                     "container_name": container_name,
                     "image": image_ref,
+                    "image_digest": self._image_digest(report),
                     "package": vuln.get("resource", ""),
                     "installed_version": vuln.get("installedVersion", ""),
                     "fixed_version": vuln.get("fixedVersion", ""),

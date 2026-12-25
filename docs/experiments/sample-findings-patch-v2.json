@@ -1,0 +1,2374 @@
+{
+  "dataset": "patch-v2",
+  "notes": "S01-S09 (tuned) đã dùng để sửa rule/prompt. H01-H25 (held_out) chưa từng dùng khi sửa.",
+  "count": 34,
+  "findings": [
+    {
+      "sample_id": "S01",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "WS-001",
+      "finding_id": "KYV-require-run-as-non-root-0950b346",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-run-as-non-root",
+      "description": "validation error: Container must not run as root. Set securityContext.runAsNonRoot: true. rule autogen-run-as-non-root[0] failed at path /spec/template/spec/securityContext/runAsNonRoot/ rule autogen-run-as-non-root[1] failed at path /spec/template/spec/containers/0/securityContext/runAsNonRoot/",
+      "raw_metadata": {
+        "policy": "require-run-as-non-root",
+        "container_name": "app",
+        "image": "nginx:latest",
+        "image_digest": "sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginx:latest",
+              "ports": [
+                80
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-a-poor/deployment.yaml"
+    },
+    {
+      "sample_id": "S02",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "WS-004",
+      "finding_id": "KYV-drop-all-capabilities-e1f78bd5",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL]. rule autogen-drop-capabilities failed at path /spec/template/spec/containers/0/securityContext/capabilities/",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "app",
+        "image": "nginx:latest",
+        "image_digest": "sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginx:latest",
+              "ports": [
+                80
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-a-poor/deployment.yaml"
+    },
+    {
+      "sample_id": "S03",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "SC-001",
+      "finding_id": "KYV-disallow-latest-tag-59d5e4c1",
+      "source": "kyverno",
+      "category": "supply_chain",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: disallow-latest-tag",
+      "description": "validation error: Container uses ':latest' image tag. Specify a fixed version tag for reproducible deployments. rule autogen-validate-image-tag failed at path /spec/template/spec/containers/0/image/",
+      "raw_metadata": {
+        "policy": "disallow-latest-tag",
+        "container_name": "app",
+        "image": "nginx:latest",
+        "image_digest": "sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginx:latest",
+              "ports": [
+                80
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-a-poor/deployment.yaml"
+    },
+    {
+      "sample_id": "S04",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "WS-003",
+      "finding_id": "KYV-require-read-only-rootfs-075b8078",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes. rule autogen-read-only-rootfs failed at path /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem/",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "app",
+        "image": "nginx:latest",
+        "image_digest": "sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginx:latest",
+              "ports": [
+                80
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-a-poor/deployment.yaml"
+    },
+    {
+      "sample_id": "S05",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "PC-001",
+      "finding_id": "KYV-require-resource-limits-ada25529",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-resource-limits",
+      "description": "validation error: Container must have CPU and memory limits. Set resources.limits.cpu and resources.limits.memory. rule autogen-resource-limits-required failed at path /spec/template/spec/containers/0/resources/limits/",
+      "raw_metadata": {
+        "policy": "require-resource-limits",
+        "container_name": "app",
+        "image": "nginx:latest",
+        "image_digest": "sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginx:latest",
+              "ports": [
+                80
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-a-poor/deployment.yaml"
+    },
+    {
+      "sample_id": "S06",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "PC-003",
+      "finding_id": "KYV-require-probes-70cc79e8",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-probes",
+      "description": "validation error: Deployment must define both livenessProbe and readinessProbe for all containers. rule probes-required failed at path /spec/template/spec/containers/0/livenessProbe/",
+      "raw_metadata": {
+        "policy": "require-probes",
+        "container_name": "app",
+        "image": "nginx:latest",
+        "image_digest": "sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginx:latest",
+              "ports": [
+                80
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-a-poor/deployment.yaml"
+    },
+    {
+      "sample_id": "S07",
+      "group": "kyverno_workload_a",
+      "expected_rule_id": "PC-002",
+      "finding_id": "KYV-require-labels-a1bf7e3d",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "low",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-a-poor",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-a-poor",
+      "title": "Policy violation: require-labels",
+      "description": "validation error: Resource must have labels: app.kubernetes.io/name and app.kubernetes.io/version. rule app-labels-required failed at path /metadata/labels/app.kubernetes.io/version/",
+      "raw_metadata": {
+        "policy": "require-labels",
+        "container_name": "app",
+        "image": "nginx:latest",
+        "image_digest": "sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-a-poor"
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginx:latest",
+              "ports": [
+                80
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-a-poor/deployment.yaml"
+    },
+    {
+      "sample_id": "S08",
+      "group": "kyverno_workload_c",
+      "expected_rule_id": "WS-004",
+      "finding_id": "KYV-drop-all-capabilities-2f88421f",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-c-fair",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL]. rule autogen-drop-capabilities failed at path /spec/template/spec/containers/0/securityContext/capabilities/",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0",
+        "image_digest": "sha256:f9dc6a4b27715a9cf0cecf0780c8b84df9a6eb31f18a67ba0d63e4f99cc5c8e9",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-c-fair"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-c-fair"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-c-fair"
+          },
+          "podSecurityContext": {
+            "runAsNonRoot": true,
+            "runAsUser": 101
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginxinc/nginx-unprivileged:1.24.0",
+              "ports": [
+                8080
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              },
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "httpGet",
+                "path": "/",
+                "port": 8080
+              },
+              "livenessProbe": {
+                "type": "httpGet",
+                "path": "/",
+                "port": 8080
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-c-fair/deployment.yaml"
+    },
+    {
+      "sample_id": "S09",
+      "group": "kyverno_workload_c",
+      "expected_rule_id": "WS-003",
+      "finding_id": "KYV-require-read-only-rootfs-8cace924",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "workload-c-fair",
+        "namespace": "compliance-test"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "workload-c-fair",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes. rule autogen-read-only-rootfs failed at path /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem/",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "app",
+        "image": "nginxinc/nginx-unprivileged:1.24.0",
+        "image_digest": "sha256:f9dc6a4b27715a9cf0cecf0780c8b84df9a6eb31f18a67ba0d63e4f99cc5c8e9",
+        "workload_spec": {
+          "labels": {
+            "app.kubernetes.io/name": "workload-c-fair"
+          },
+          "selector": {
+            "app.kubernetes.io/name": "workload-c-fair"
+          },
+          "podLabels": {
+            "app.kubernetes.io/name": "workload-c-fair"
+          },
+          "podSecurityContext": {
+            "runAsNonRoot": true,
+            "runAsUser": 101
+          },
+          "containers": [
+            {
+              "name": "app",
+              "image": "nginxinc/nginx-unprivileged:1.24.0",
+              "ports": [
+                8080
+              ],
+              "securityContext": {
+                "allowPrivilegeEscalation": false
+              },
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "httpGet",
+                "path": "/",
+                "port": 8080
+              },
+              "livenessProbe": {
+                "type": "httpGet",
+                "path": "/",
+                "port": 8080
+              }
+            }
+          ]
+        }
+      },
+      "split": "tuned",
+      "manifest": "idp-gitops/experiments/workload-c-fair/deployment.yaml"
+    },
+    {
+      "sample_id": "H01",
+      "group": "held_out_checkout-redis",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/checkout-redis/deployment.yaml",
+      "finding_id": "KYV-require-run-as-non-root-3688b1d9",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "checkout-redis",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "checkout-redis",
+      "title": "Policy violation: require-run-as-non-root",
+      "description": "validation error: Container must not run as root. Set securityContext.runAsNonRoot: true.",
+      "raw_metadata": {
+        "policy": "require-run-as-non-root",
+        "container_name": "redis",
+        "image": "redis:7",
+        "image_digest": "sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669",
+        "workload_spec": {
+          "labels": {
+            "app": "checkout-redis",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "checkout-redis"
+          },
+          "podLabels": {
+            "app": "checkout-redis"
+          },
+          "containers": [
+            {
+              "name": "redis",
+              "image": "redis:7",
+              "ports": [
+                6379
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H02",
+      "group": "held_out_checkout-redis",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/checkout-redis/deployment.yaml",
+      "finding_id": "KYV-disallow-privilege-escalation-b113f680",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "checkout-redis",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "checkout-redis",
+      "title": "Policy violation: disallow-privilege-escalation",
+      "description": "validation error: Privilege escalation is not allowed. Set securityContext.allowPrivilegeEscalation: false.",
+      "raw_metadata": {
+        "policy": "disallow-privilege-escalation",
+        "container_name": "redis",
+        "image": "redis:7",
+        "image_digest": "sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669",
+        "workload_spec": {
+          "labels": {
+            "app": "checkout-redis",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "checkout-redis"
+          },
+          "podLabels": {
+            "app": "checkout-redis"
+          },
+          "containers": [
+            {
+              "name": "redis",
+              "image": "redis:7",
+              "ports": [
+                6379
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H03",
+      "group": "held_out_checkout-redis",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/checkout-redis/deployment.yaml",
+      "finding_id": "KYV-drop-all-capabilities-d42c7563",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "checkout-redis",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "checkout-redis",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL].",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "redis",
+        "image": "redis:7",
+        "image_digest": "sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669",
+        "workload_spec": {
+          "labels": {
+            "app": "checkout-redis",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "checkout-redis"
+          },
+          "podLabels": {
+            "app": "checkout-redis"
+          },
+          "containers": [
+            {
+              "name": "redis",
+              "image": "redis:7",
+              "ports": [
+                6379
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H04",
+      "group": "held_out_checkout-redis",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/checkout-redis/deployment.yaml",
+      "finding_id": "KYV-require-read-only-rootfs-bc5fdb49",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "checkout-redis",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "checkout-redis",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes.",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "redis",
+        "image": "redis:7",
+        "image_digest": "sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669",
+        "workload_spec": {
+          "labels": {
+            "app": "checkout-redis",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "checkout-redis"
+          },
+          "podLabels": {
+            "app": "checkout-redis"
+          },
+          "containers": [
+            {
+              "name": "redis",
+              "image": "redis:7",
+              "ports": [
+                6379
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H05",
+      "group": "held_out_checkout-redis",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/checkout-redis/deployment.yaml",
+      "finding_id": "KYV-require-labels-85a425d6",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "low",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "checkout-redis",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "checkout-redis",
+      "title": "Policy violation: require-labels",
+      "description": "validation error: Resource must have labels: app.kubernetes.io/name and app.kubernetes.io/version.",
+      "raw_metadata": {
+        "policy": "require-labels",
+        "container_name": "redis",
+        "image": "redis:7",
+        "image_digest": "sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669",
+        "workload_spec": {
+          "labels": {
+            "app": "checkout-redis",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "checkout-redis"
+          },
+          "podLabels": {
+            "app": "checkout-redis"
+          },
+          "containers": [
+            {
+              "name": "redis",
+              "image": "redis:7",
+              "ports": [
+                6379
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H06",
+      "group": "held_out_checkout-redis",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/checkout-redis/deployment.yaml",
+      "finding_id": "KYV-require-probes-0cb8c044",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "checkout-redis",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "checkout-redis",
+      "title": "Policy violation: require-probes",
+      "description": "validation error: Deployment must define both livenessProbe and readinessProbe for all containers.",
+      "raw_metadata": {
+        "policy": "require-probes",
+        "container_name": "redis",
+        "image": "redis:7",
+        "image_digest": "sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669",
+        "workload_spec": {
+          "labels": {
+            "app": "checkout-redis",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "checkout-redis"
+          },
+          "podLabels": {
+            "app": "checkout-redis"
+          },
+          "containers": [
+            {
+              "name": "redis",
+              "image": "redis:7",
+              "ports": [
+                6379
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H07",
+      "group": "held_out_orders-postgres",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/orders-postgres/deployment.yaml",
+      "finding_id": "KYV-require-run-as-non-root-6fe2dbfa",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "orders-postgres",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "orders-postgres",
+      "title": "Policy violation: require-run-as-non-root",
+      "description": "validation error: Container must not run as root. Set securityContext.runAsNonRoot: true.",
+      "raw_metadata": {
+        "policy": "require-run-as-non-root",
+        "container_name": "postgres",
+        "image": "postgres:16",
+        "image_digest": "sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084",
+        "workload_spec": {
+          "labels": {
+            "app": "orders-postgres",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "orders-postgres"
+          },
+          "podLabels": {
+            "app": "orders-postgres"
+          },
+          "containers": [
+            {
+              "name": "postgres",
+              "image": "postgres:16",
+              "ports": [
+                5432
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/postgresql/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H08",
+      "group": "held_out_orders-postgres",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/orders-postgres/deployment.yaml",
+      "finding_id": "KYV-disallow-privilege-escalation-832550d5",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "orders-postgres",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "orders-postgres",
+      "title": "Policy violation: disallow-privilege-escalation",
+      "description": "validation error: Privilege escalation is not allowed. Set securityContext.allowPrivilegeEscalation: false.",
+      "raw_metadata": {
+        "policy": "disallow-privilege-escalation",
+        "container_name": "postgres",
+        "image": "postgres:16",
+        "image_digest": "sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084",
+        "workload_spec": {
+          "labels": {
+            "app": "orders-postgres",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "orders-postgres"
+          },
+          "podLabels": {
+            "app": "orders-postgres"
+          },
+          "containers": [
+            {
+              "name": "postgres",
+              "image": "postgres:16",
+              "ports": [
+                5432
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/postgresql/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H09",
+      "group": "held_out_orders-postgres",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/orders-postgres/deployment.yaml",
+      "finding_id": "KYV-drop-all-capabilities-ef86302e",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "orders-postgres",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "orders-postgres",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL].",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "postgres",
+        "image": "postgres:16",
+        "image_digest": "sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084",
+        "workload_spec": {
+          "labels": {
+            "app": "orders-postgres",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "orders-postgres"
+          },
+          "podLabels": {
+            "app": "orders-postgres"
+          },
+          "containers": [
+            {
+              "name": "postgres",
+              "image": "postgres:16",
+              "ports": [
+                5432
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/postgresql/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H10",
+      "group": "held_out_orders-postgres",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/orders-postgres/deployment.yaml",
+      "finding_id": "KYV-require-read-only-rootfs-e86032c3",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "orders-postgres",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "orders-postgres",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes.",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "postgres",
+        "image": "postgres:16",
+        "image_digest": "sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084",
+        "workload_spec": {
+          "labels": {
+            "app": "orders-postgres",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "orders-postgres"
+          },
+          "podLabels": {
+            "app": "orders-postgres"
+          },
+          "containers": [
+            {
+              "name": "postgres",
+              "image": "postgres:16",
+              "ports": [
+                5432
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/postgresql/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H11",
+      "group": "held_out_orders-postgres",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/orders-postgres/deployment.yaml",
+      "finding_id": "KYV-require-labels-d629ddf1",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "low",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "orders-postgres",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "orders-postgres",
+      "title": "Policy violation: require-labels",
+      "description": "validation error: Resource must have labels: app.kubernetes.io/name and app.kubernetes.io/version.",
+      "raw_metadata": {
+        "policy": "require-labels",
+        "container_name": "postgres",
+        "image": "postgres:16",
+        "image_digest": "sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084",
+        "workload_spec": {
+          "labels": {
+            "app": "orders-postgres",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "orders-postgres"
+          },
+          "podLabels": {
+            "app": "orders-postgres"
+          },
+          "containers": [
+            {
+              "name": "postgres",
+              "image": "postgres:16",
+              "ports": [
+                5432
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/postgresql/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H12",
+      "group": "held_out_orders-postgres",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/orders-postgres/deployment.yaml",
+      "finding_id": "KYV-require-probes-4238ff86",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "orders-postgres",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "orders-postgres",
+      "title": "Policy violation: require-probes",
+      "description": "validation error: Deployment must define both livenessProbe and readinessProbe for all containers.",
+      "raw_metadata": {
+        "policy": "require-probes",
+        "container_name": "postgres",
+        "image": "postgres:16",
+        "image_digest": "sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084",
+        "workload_spec": {
+          "labels": {
+            "app": "orders-postgres",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "orders-postgres"
+          },
+          "podLabels": {
+            "app": "orders-postgres"
+          },
+          "containers": [
+            {
+              "name": "postgres",
+              "image": "postgres:16",
+              "ports": [
+                5432
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/postgresql/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H13",
+      "group": "held_out_catalog-mysql",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/catalog-mysql/deployment.yaml",
+      "finding_id": "KYV-require-run-as-non-root-c4d1604d",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "catalog-mysql",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "catalog-mysql",
+      "title": "Policy violation: require-run-as-non-root",
+      "description": "validation error: Container must not run as root. Set securityContext.runAsNonRoot: true.",
+      "raw_metadata": {
+        "policy": "require-run-as-non-root",
+        "container_name": "mariadb",
+        "image": "mariadb:11",
+        "image_digest": "sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8",
+        "workload_spec": {
+          "labels": {
+            "app": "catalog-mysql",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "catalog-mysql"
+          },
+          "podLabels": {
+            "app": "catalog-mysql"
+          },
+          "containers": [
+            {
+              "name": "mariadb",
+              "image": "mariadb:11",
+              "ports": [
+                3306
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/mysql"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H14",
+      "group": "held_out_catalog-mysql",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/catalog-mysql/deployment.yaml",
+      "finding_id": "KYV-disallow-privilege-escalation-44496511",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "catalog-mysql",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "catalog-mysql",
+      "title": "Policy violation: disallow-privilege-escalation",
+      "description": "validation error: Privilege escalation is not allowed. Set securityContext.allowPrivilegeEscalation: false.",
+      "raw_metadata": {
+        "policy": "disallow-privilege-escalation",
+        "container_name": "mariadb",
+        "image": "mariadb:11",
+        "image_digest": "sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8",
+        "workload_spec": {
+          "labels": {
+            "app": "catalog-mysql",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "catalog-mysql"
+          },
+          "podLabels": {
+            "app": "catalog-mysql"
+          },
+          "containers": [
+            {
+              "name": "mariadb",
+              "image": "mariadb:11",
+              "ports": [
+                3306
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/mysql"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H15",
+      "group": "held_out_catalog-mysql",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/catalog-mysql/deployment.yaml",
+      "finding_id": "KYV-drop-all-capabilities-a97f8292",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "catalog-mysql",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "catalog-mysql",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL].",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "mariadb",
+        "image": "mariadb:11",
+        "image_digest": "sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8",
+        "workload_spec": {
+          "labels": {
+            "app": "catalog-mysql",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "catalog-mysql"
+          },
+          "podLabels": {
+            "app": "catalog-mysql"
+          },
+          "containers": [
+            {
+              "name": "mariadb",
+              "image": "mariadb:11",
+              "ports": [
+                3306
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/mysql"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H16",
+      "group": "held_out_catalog-mysql",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/catalog-mysql/deployment.yaml",
+      "finding_id": "KYV-require-read-only-rootfs-eaa3015f",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "catalog-mysql",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "catalog-mysql",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes.",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "mariadb",
+        "image": "mariadb:11",
+        "image_digest": "sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8",
+        "workload_spec": {
+          "labels": {
+            "app": "catalog-mysql",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "catalog-mysql"
+          },
+          "podLabels": {
+            "app": "catalog-mysql"
+          },
+          "containers": [
+            {
+              "name": "mariadb",
+              "image": "mariadb:11",
+              "ports": [
+                3306
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/mysql"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H17",
+      "group": "held_out_catalog-mysql",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/catalog-mysql/deployment.yaml",
+      "finding_id": "KYV-require-labels-5a1e0978",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "low",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "catalog-mysql",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "catalog-mysql",
+      "title": "Policy violation: require-labels",
+      "description": "validation error: Resource must have labels: app.kubernetes.io/name and app.kubernetes.io/version.",
+      "raw_metadata": {
+        "policy": "require-labels",
+        "container_name": "mariadb",
+        "image": "mariadb:11",
+        "image_digest": "sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8",
+        "workload_spec": {
+          "labels": {
+            "app": "catalog-mysql",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "catalog-mysql"
+          },
+          "podLabels": {
+            "app": "catalog-mysql"
+          },
+          "containers": [
+            {
+              "name": "mariadb",
+              "image": "mariadb:11",
+              "ports": [
+                3306
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/mysql"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H18",
+      "group": "held_out_catalog-mysql",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/catalog-mysql/deployment.yaml",
+      "finding_id": "KYV-require-probes-75e0652f",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "catalog-mysql",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "catalog-mysql",
+      "title": "Policy violation: require-probes",
+      "description": "validation error: Deployment must define both livenessProbe and readinessProbe for all containers.",
+      "raw_metadata": {
+        "policy": "require-probes",
+        "container_name": "mariadb",
+        "image": "mariadb:11",
+        "image_digest": "sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8",
+        "workload_spec": {
+          "labels": {
+            "app": "catalog-mysql",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "catalog-mysql"
+          },
+          "podLabels": {
+            "app": "catalog-mysql"
+          },
+          "containers": [
+            {
+              "name": "mariadb",
+              "image": "mariadb:11",
+              "ports": [
+                3306
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "exec"
+              },
+              "livenessProbe": {
+                "type": "exec"
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/var/lib/mysql"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H19",
+      "group": "held_out_cart-dynamodb",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/cart-dynamodb/deployment.yaml",
+      "finding_id": "KYV-require-run-as-non-root-6f2aab28",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "cart-dynamodb",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "cart-dynamodb",
+      "title": "Policy violation: require-run-as-non-root",
+      "description": "validation error: Container must not run as root. Set securityContext.runAsNonRoot: true.",
+      "raw_metadata": {
+        "policy": "require-run-as-non-root",
+        "container_name": "dynamodb-local",
+        "image": "amazon/dynamodb-local:latest",
+        "image_digest": "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
+        "workload_spec": {
+          "labels": {
+            "app": "cart-dynamodb",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "cart-dynamodb"
+          },
+          "podLabels": {
+            "app": "cart-dynamodb"
+          },
+          "podSecurityContext": {
+            "fsGroup": 1000
+          },
+          "containers": [
+            {
+              "name": "dynamodb-local",
+              "image": "amazon/dynamodb-local:latest",
+              "ports": [
+                8000
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "livenessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/home/dynamodblocal/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H20",
+      "group": "held_out_cart-dynamodb",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/cart-dynamodb/deployment.yaml",
+      "finding_id": "KYV-disallow-privilege-escalation-9af4962c",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "cart-dynamodb",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "cart-dynamodb",
+      "title": "Policy violation: disallow-privilege-escalation",
+      "description": "validation error: Privilege escalation is not allowed. Set securityContext.allowPrivilegeEscalation: false.",
+      "raw_metadata": {
+        "policy": "disallow-privilege-escalation",
+        "container_name": "dynamodb-local",
+        "image": "amazon/dynamodb-local:latest",
+        "image_digest": "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
+        "workload_spec": {
+          "labels": {
+            "app": "cart-dynamodb",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "cart-dynamodb"
+          },
+          "podLabels": {
+            "app": "cart-dynamodb"
+          },
+          "podSecurityContext": {
+            "fsGroup": 1000
+          },
+          "containers": [
+            {
+              "name": "dynamodb-local",
+              "image": "amazon/dynamodb-local:latest",
+              "ports": [
+                8000
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "livenessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/home/dynamodblocal/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H21",
+      "group": "held_out_cart-dynamodb",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/cart-dynamodb/deployment.yaml",
+      "finding_id": "KYV-drop-all-capabilities-abb6d4b7",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "cart-dynamodb",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "cart-dynamodb",
+      "title": "Policy violation: drop-all-capabilities",
+      "description": "validation error: Container must drop ALL capabilities. Add securityContext.capabilities.drop: [ALL].",
+      "raw_metadata": {
+        "policy": "drop-all-capabilities",
+        "container_name": "dynamodb-local",
+        "image": "amazon/dynamodb-local:latest",
+        "image_digest": "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
+        "workload_spec": {
+          "labels": {
+            "app": "cart-dynamodb",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "cart-dynamodb"
+          },
+          "podLabels": {
+            "app": "cart-dynamodb"
+          },
+          "podSecurityContext": {
+            "fsGroup": 1000
+          },
+          "containers": [
+            {
+              "name": "dynamodb-local",
+              "image": "amazon/dynamodb-local:latest",
+              "ports": [
+                8000
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "livenessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/home/dynamodblocal/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H22",
+      "group": "held_out_cart-dynamodb",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/cart-dynamodb/deployment.yaml",
+      "finding_id": "KYV-require-read-only-rootfs-b6380546",
+      "source": "kyverno",
+      "category": "workload_security",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "cart-dynamodb",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "cart-dynamodb",
+      "title": "Policy violation: require-read-only-rootfs",
+      "description": "validation error: Container must have readOnlyRootFilesystem: true. Mount writable paths as emptyDir volumes.",
+      "raw_metadata": {
+        "policy": "require-read-only-rootfs",
+        "container_name": "dynamodb-local",
+        "image": "amazon/dynamodb-local:latest",
+        "image_digest": "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
+        "workload_spec": {
+          "labels": {
+            "app": "cart-dynamodb",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "cart-dynamodb"
+          },
+          "podLabels": {
+            "app": "cart-dynamodb"
+          },
+          "podSecurityContext": {
+            "fsGroup": 1000
+          },
+          "containers": [
+            {
+              "name": "dynamodb-local",
+              "image": "amazon/dynamodb-local:latest",
+              "ports": [
+                8000
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "livenessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/home/dynamodblocal/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H23",
+      "group": "held_out_cart-dynamodb",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/cart-dynamodb/deployment.yaml",
+      "finding_id": "KYV-require-labels-4a8ba15e",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "low",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "cart-dynamodb",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "cart-dynamodb",
+      "title": "Policy violation: require-labels",
+      "description": "validation error: Resource must have labels: app.kubernetes.io/name and app.kubernetes.io/version.",
+      "raw_metadata": {
+        "policy": "require-labels",
+        "container_name": "dynamodb-local",
+        "image": "amazon/dynamodb-local:latest",
+        "image_digest": "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
+        "workload_spec": {
+          "labels": {
+            "app": "cart-dynamodb",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "cart-dynamodb"
+          },
+          "podLabels": {
+            "app": "cart-dynamodb"
+          },
+          "podSecurityContext": {
+            "fsGroup": 1000
+          },
+          "containers": [
+            {
+              "name": "dynamodb-local",
+              "image": "amazon/dynamodb-local:latest",
+              "ports": [
+                8000
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "livenessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/home/dynamodblocal/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H24",
+      "group": "held_out_cart-dynamodb",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/cart-dynamodb/deployment.yaml",
+      "finding_id": "KYV-require-probes-1024475d",
+      "source": "kyverno",
+      "category": "platform_config",
+      "severity": "medium",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "cart-dynamodb",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "cart-dynamodb",
+      "title": "Policy violation: require-probes",
+      "description": "validation error: Deployment must define both livenessProbe and readinessProbe for all containers.",
+      "raw_metadata": {
+        "policy": "require-probes",
+        "container_name": "dynamodb-local",
+        "image": "amazon/dynamodb-local:latest",
+        "image_digest": "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
+        "workload_spec": {
+          "labels": {
+            "app": "cart-dynamodb",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "cart-dynamodb"
+          },
+          "podLabels": {
+            "app": "cart-dynamodb"
+          },
+          "podSecurityContext": {
+            "fsGroup": 1000
+          },
+          "containers": [
+            {
+              "name": "dynamodb-local",
+              "image": "amazon/dynamodb-local:latest",
+              "ports": [
+                8000
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "livenessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/home/dynamodblocal/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "H25",
+      "group": "held_out_cart-dynamodb",
+      "split": "held_out",
+      "manifest": "idp-gitops/apps/databases/cart-dynamodb/deployment.yaml",
+      "finding_id": "KYV-disallow-latest-tag-5013fc3c",
+      "source": "kyverno",
+      "category": "supply_chain",
+      "severity": "high",
+      "status": "fail",
+      "finding_type": "check",
+      "resource": {
+        "kind": "Deployment",
+        "name": "cart-dynamodb",
+        "namespace": "retail-store"
+      },
+      "workload_kind": "Deployment",
+      "workload_name": "cart-dynamodb",
+      "title": "Policy violation: disallow-latest-tag",
+      "description": "validation error: Container uses ':latest' image tag. Specify a fixed version tag for reproducible deployments.",
+      "raw_metadata": {
+        "policy": "disallow-latest-tag",
+        "container_name": "dynamodb-local",
+        "image": "amazon/dynamodb-local:latest",
+        "image_digest": "sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86",
+        "workload_spec": {
+          "labels": {
+            "app": "cart-dynamodb",
+            "app.kubernetes.io/part-of": "retail-store"
+          },
+          "selector": {
+            "app": "cart-dynamodb"
+          },
+          "podLabels": {
+            "app": "cart-dynamodb"
+          },
+          "podSecurityContext": {
+            "fsGroup": 1000
+          },
+          "containers": [
+            {
+              "name": "dynamodb-local",
+              "image": "amazon/dynamodb-local:latest",
+              "ports": [
+                8000
+              ],
+              "resources": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "512Mi"
+                }
+              },
+              "readinessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "livenessProbe": {
+                "type": "tcpSocket",
+                "port": 8000
+              },
+              "volumeMounts": [
+                {
+                  "name": "data",
+                  "mountPath": "/home/dynamodblocal/data"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            "data"
+          ]
+        }
+      }
+    }
+  ]
+}

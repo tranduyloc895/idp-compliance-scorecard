@@ -47,6 +47,15 @@ _RE_DESC_PKG = re.compile(r"\[Package:\s*(\S+)\s+(\S+)→fix:\s*([^\]]+)\]")
 _RE_DESC_CVES = re.compile(r"\(container\s+[^)]+\):\s*(.+)$")
 _RE_RS_SUFFIX = re.compile(r"-[a-f0-9]{8,10}$")
 
+# Đường dẫn hầu hết image cần ghi khi rootfs chỉ đọc: file tạm và PID/socket.
+_DEFAULT_WRITABLE_PATHS = ("/tmp", "/var/run")
+# Đường dẫn riêng đã kiểm chứng theo image (tên repository, không gồm registry).
+_IMAGE_WRITABLE_PATHS = {"nginx": ("/var/cache/nginx",)}
+
+
+def _volume_name(path: str) -> str:
+    return "writable" + path.replace("/", "-")
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -488,7 +497,7 @@ class RuleBasedRecommender:
             return None
 
         ctx = self._build_template_context(finding)
-        yaml_fix = self._render_template(rule.yaml_template, ctx)
+        yaml_fix = self._render_template(self._select_template(rule, finding, ctx), ctx)
         title, fix_description = self._customize_text(rule, finding, ctx)
 
         return RuleRecommendation(
@@ -658,8 +667,14 @@ class RuleBasedRecommender:
         if not current_image:
             current_image = f"{workload_name}:latest"
 
+        # Spec thật (nếu có) có đủ registry; report của Trivy thì không.
+        container = self._live_container(meta, container_name)
+        current_image = str(container.get("image") or current_image)
         image_repo = self._strip_image_tag(current_image)
-        pinned_image = f"{image_repo}:pinned"
+        digest = str(meta.get("image_digest") or "")
+        pinned_image = f"{image_repo}@{digest}" if digest.startswith("sha256:") else ""
+        ports = container.get("ports") or []
+        http_port = str(ports[0]) if ports else "8080"
         patched_image = f"{image_repo}:patched"
 
         # Trivy image check fields
@@ -718,6 +733,9 @@ class RuleBasedRecommender:
             "current_image": current_image,
             "image_repo": image_repo,
             "pinned_image": pinned_image,
+            "http_port": http_port,
+            "writable_mounts": self._writable_mounts(image_repo, container),
+            "writable_volumes": self._writable_volumes(image_repo, container),
             "patched_image": patched_image,
             "severity_upper": severity_upper,
             "fixable_count": fixable_count,
@@ -729,6 +747,43 @@ class RuleBasedRecommender:
             "cis_control": cis_control,
             "target_file": target_file,
         }
+
+    @staticmethod
+    def _live_container(meta: dict, name: str) -> dict:
+        """Container tương ứng trong spec thật; {} khi engine không đọc được workload."""
+        containers = (meta.get("workload_spec") or {}).get("containers") or []
+        return next((c for c in containers if c.get("name") == name), {})
+
+    @staticmethod
+    def _missing_writable_paths(image_repo: str, container: dict) -> list[str]:
+        """Đường dẫn cần ghi được khi rootfs chỉ đọc, bỏ những chỗ đã mount sẵn."""
+        paths = [*_DEFAULT_WRITABLE_PATHS, *_IMAGE_WRITABLE_PATHS.get(image_repo.rsplit("/", 1)[-1], ())]
+        mounted = {m.get("mountPath") for m in container.get("volumeMounts") or []}
+        return [p for p in paths if p not in mounted]
+
+    @classmethod
+    def _writable_mounts(cls, image_repo: str, container: dict) -> str:
+        paths = cls._missing_writable_paths(image_repo, container)
+        return "[" + ", ".join(f"{{name: {_volume_name(p)}, mountPath: {p}}}" for p in paths) + "]"
+
+    @classmethod
+    def _writable_volumes(cls, image_repo: str, container: dict) -> str:
+        paths = cls._missing_writable_paths(image_repo, container)
+        return "[" + ", ".join(f"{{name: {_volume_name(p)}, emptyDir: {{}}}}" for p in paths) + "]"
+
+    @classmethod
+    def _select_template(cls, rule: Rule, finding: UnifiedComplianceFinding, ctx: dict[str, str]) -> str:
+        """Chỉ hướng dẫn, không kèm bản vá, khi không có đủ dữ liệu để viết bản vá đúng."""
+        if rule.rule_id == "SC-001" and not ctx["pinned_image"]:
+            return "disallow-latest-tag-guidance.yaml"
+        if rule.rule_id == "PC-003":
+            container = cls._live_container(finding.raw_metadata or {}, ctx["container_name"])
+            probes = [container.get("readinessProbe"), container.get("livenessProbe")]
+            # Workload đã có đủ hai probe kiểu exec/tcpSocket: thường không nói HTTP (database,
+            # cache). Đổi sang httpGet sẽ làm Pod bị kill, nên đề xuất ngoại lệ thay vì bản vá.
+            if all(p and p.get("type") != "httpGet" for p in probes):
+                return "require-probes-non-http-guidance.yaml"
+        return rule.yaml_template
 
     @staticmethod
     def _strip_image_tag(image: str) -> str:

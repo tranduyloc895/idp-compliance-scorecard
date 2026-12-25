@@ -1,0 +1,9 @@
+# Fix Template: disallow-latest-tag (SC-001)
+# Reference: NIST SP 800-190 Section 4.1 | NSA/CISA Kubernetes Hardening Guide v1.2 | CIS Kubernetes Benchmark v1.8 5.5.1
+# Target: ${workload_kind}/${workload_name} (namespace: ${namespace}, container: ${container_name})
+# Current image: ${current_image}
+# No patch is generated: the digest of the running image is unknown, and an invented tag would not pull.
+# Remediation steps:
+# 1. Read the digest that is running now:
+#    kubectl get pods -n ${namespace} -o yaml | grep imageID
+# 2. Set the image of container ${container_name} to ${image_repo}@sha256 followed by that digest.

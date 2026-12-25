@@ -16,14 +16,14 @@ spec:
           readinessProbe:
             httpGet:
               path: /
-              port: 8080
+              port: ${http_port}
             initialDelaySeconds: 10
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /
-              port: 8080
+              port: ${http_port}
             initialDelaySeconds: 30
             periodSeconds: 10
             failureThreshold: 3

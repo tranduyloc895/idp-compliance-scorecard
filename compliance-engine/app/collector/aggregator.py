@@ -11,7 +11,7 @@ import asyncio
 import hashlib
 import logging
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
 from kubernetes_asyncio.client import ApiClient
 
@@ -19,6 +19,7 @@ from app.collector.base import SourceResult, SourceStatus
 from app.collector.kyverno import KyvernoCollector
 from app.collector.trivy import TrivyCollector
 from app.collector.kubebench import KubeBenchCollector
+from app.collector.workloads import WorkloadKey, collect_workload_specs
 from app.models.finding import RawFinding
 
 logger = logging.getLogger(__name__)
@@ -28,6 +29,8 @@ logger = logging.getLogger(__name__)
 class CollectionResult:
     findings: list[RawFinding] = field(default_factory=list)
     sources: dict[str, SourceResult] = field(default_factory=dict)
+    # Ngữ cảnh cho recommender, không phải nguồn chấm điểm
+    workloads: dict[WorkloadKey, dict[str, Any]] = field(default_factory=dict)
 
 
 class ComplianceAggregator:
@@ -39,6 +42,7 @@ class ComplianceAggregator:
     """
 
     def __init__(self, k8s_client: Optional[ApiClient], fixtures_dir: Optional[str] = None) -> None:
+        self._k8s_client = None if fixtures_dir else k8s_client
         if fixtures_dir:
             # COLLECTOR_MODE=fixtures: đọc file JSON, không cần cluster.
             from pathlib import Path
@@ -98,7 +102,8 @@ class ComplianceAggregator:
             len(all_findings),
             len(deduped),
         )
-        return CollectionResult(findings=deduped, sources=sources)
+        workloads = await collect_workload_specs(self._k8s_client, namespace) if self._k8s_client else {}
+        return CollectionResult(findings=deduped, sources=sources, workloads=workloads)
 
     def _deduplicate(self, findings: list[RawFinding]) -> list[RawFinding]:
         """

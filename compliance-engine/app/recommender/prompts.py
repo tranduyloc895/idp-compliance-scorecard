@@ -5,11 +5,15 @@ Prompt templates cho AI Recommender.
   1. basic:            Prompt đơn giản, không có context bổ sung
   2. context_enriched: Có CIS Benchmark + K8s security docs context
 
-Cả 2 đều dùng cùng model (Gemini 2.5 Flash) và structured output.
+Cả 2 đều dùng cùng model và structured output.
 Mục tiêu: Đánh giá impact của context quality lên recommendation accuracy.
 """
 
 from __future__ import annotations
+
+# Phiên bản của CONTEXT_ENRICHED_PROMPT_TEMPLATE. v1: thực nghiệm 2026-12-22.
+# v2 (2026-12-25): thêm spec thật của workload và ràng buộc để bản vá áp được nguyên trạng.
+CONTEXT_ENRICHED_PROMPT_VERSION = 2
 
 # ---------------------------------------------------------------------------
 # Reference context excerpts — dùng trong context_enriched prompt
@@ -157,10 +161,17 @@ workload metadata and reference context to give a precise, directly applicable f
 
 ## Instructions
 1. Identify the exact root cause of this violation and its security impact on this specific target.
-2. Provide a valid YAML snippet in `yaml_fix` (2-space indentation only, never tab characters) that resolves ONLY this violation using the REAL workload name, namespace, container name, and image from the context above (never use placeholders like YOUR_DEPLOYMENT_NAME, my-app, or <tag>).
+2. Provide valid YAML in `yaml_fix` (2-space indentation only, never tab characters) that resolves ONLY this violation using the REAL workload name, namespace and container name from the context above (never use placeholders like YOUR_DEPLOYMENT_NAME, my-app, or <tag>).
 3. Scope rules:
-   - For Kyverno workload policy findings: patch the exact workload kind/name/namespace/container and avoid bundling unrelated breaking changes (for example, do not add runAsNonRoot to a privilege-escalation-only fix).
-   - For Trivy image or CVE findings: explain upgrading the affected package or base image in the Dockerfile + CI rebuild, and provide the Deployment image update YAML for the exact container and image repository.
+   - For Kyverno workload policy findings: `yaml_fix` is applied unchanged to the live object as a strategic merge patch.
+     - Include only apiVersion, kind, metadata.name, metadata.namespace and the fields that must change. Address the container by its exact name.
+     - NEVER include `spec.selector` (immutable) or `spec.replicas`, and never change the value of an existing label.
+     - Include `image` only when the finding is about the image. NEVER invent a tag or digest: for a mutable tag use `<repository>@<digest of the running image>` when that digest is given above.
+     - The container must still start and stay healthy. Check the live workload spec: use the real containerPort, keep working settings, mount emptyDir on paths the image writes to when the root filesystem becomes read-only, and add only the minimal companion settings the image needs to run under the new restriction. State those companion settings in `root_cause`.
+     - A probe has exactly one handler: when replacing one, set the old handler to null. Do not point httpGet at a service that does not speak HTTP.
+     - If no configuration change can satisfy the policy without breaking this workload, or a required value is unknown, make `yaml_fix` contain only YAML comments that state what is missing and what to do instead (for example a policy exception or a different image).
+     - Do not bundle unrelated changes (for example, do not add runAsNonRoot to a privilege-escalation-only fix).
+   - For Trivy image or CVE findings: explain upgrading the affected package or base image in the Dockerfile + CI rebuild. Do not present an unverified image tag as existing: write the image update YAML with the current image and a comment naming what CI must build.
    - For kube-bench worker-node / kubelet / control-plane findings: NEVER emit a workload Pod/Deployment YAML. Instead output an Amazon EKS AL2023 `NodeConfig` (`apiVersion: node.eks.aws/v1alpha1`, `kind: NodeConfig`) or node/cluster remediation YAML and clearly state when it does not apply (e.g., AWS Fargate, EKS Auto Mode, or AWS-managed EKS control plane).
 4. List accurate CIS Benchmark control numbers matching CIS Kubernetes Benchmark v1.8 / CIS Amazon EKS Benchmark v1.2.0 (leave empty if no CIS control directly applies — do NOT misattribute CIS 5.4.1 to image tags).
 5. Assess urgency based on exploitability and impact.

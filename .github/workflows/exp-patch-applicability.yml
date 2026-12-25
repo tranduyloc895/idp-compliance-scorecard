@@ -8,6 +8,8 @@ on:
     paths:
       - compliance-engine/scripts/check_patch_applicability.py
       - .github/workflows/exp-patch-applicability.yml
+      - docs/experiments/sample-findings-patch-v2.json
+      - docs/evidence/ai/*/raw_outputs.json
 
 permissions:
   contents: read
@@ -22,8 +24,26 @@ env:
   KIND_NODE_IMAGE: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
   KYVERNO_VERSION: v1.19.2   # khớp validate.yml
 
+  RAW: docs/evidence/ai/20261225-patch-v2/raw_outputs.json
+  SAMPLES: docs/experiments/sample-findings-patch-v2.json
+
 jobs:
+  # Mỗi phương án một job để đo song song.
+  approaches:
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.read.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - id: read
+        run: echo "list=$(jq -c '[.[].approach] | unique' "$RAW")" >> "$GITHUB_OUTPUT"
+
   measure:
+    needs: approaches
+    strategy:
+      fail-fast: false
+      matrix:
+        approach: ${{ fromJSON(needs.approaches.outputs.list) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -46,13 +66,14 @@ jobs:
       - name: Measure
         run: |
           python -u compliance-engine/scripts/check_patch_applicability.py \
-            --context kind-patch-check --out-dir "$RUNNER_TEMP/patch-applicability"
+            --context kind-patch-check --raw "$RAW" --samples "$SAMPLES" \
+            --approach "${{ matrix.approach }}" --out-dir "$RUNNER_TEMP/patch-applicability"
       - name: Job summary
         if: always()
         run: cat "$RUNNER_TEMP/patch-applicability/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4.4.3
         if: always()
         with:
-          name: patch-applicability
+          name: patch-applicability-${{ matrix.approach }}
           path: ${{ runner.temp }}/patch-applicability
           if-no-files-found: warn

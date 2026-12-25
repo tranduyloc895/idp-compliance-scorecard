@@ -211,7 +211,8 @@ async def _run_scan_background(
             #    + bổ sung container_name/image từ Trivy sang Kyverno cùng workload
             mapper = NormalizerMapper()
             unified_findings = enrich_workload_metadata(
-                merge_duplicates(mapper.normalize_all(collected.findings))
+                merge_duplicates(mapper.normalize_all(collected.findings)),
+                collected.workloads,
             )
 
             # 3. Score theo phạm vi: cluster|namespace, infrastructure, từng workload

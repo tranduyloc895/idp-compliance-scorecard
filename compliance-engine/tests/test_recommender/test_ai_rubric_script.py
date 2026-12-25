@@ -75,7 +75,8 @@ def test_run_ai_rubric_mock_end_to_end_and_decode(tmp_path):
     assert summary["num_samples"] == 20
     assert summary["runs_per_strategy"] == 3
     assert summary["approaches"]["rule_based"]["coverage_pct"] == 90.0  # 18/20
-    assert summary["approaches"]["rule_based"]["auto_pass_pct"] == 90.0
+    # S03 không có digest nên SC-001 chỉ hướng dẫn, không kèm bản vá (17/20)
+    assert summary["approaches"]["rule_based"]["auto_pass_pct"] == 85.0
     assert summary["approaches"]["ai_basic"]["coverage_pct"] == 100.0
     assert summary["approaches"]["ai_context_enriched"]["coverage_pct"] == 100.0
     assert summary["approaches"]["ai_context_enriched"]["cost_per_1000_calls_usd"] > 0

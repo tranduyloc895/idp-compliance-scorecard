@@ -109,6 +109,7 @@ def merge_duplicates(findings: list[UnifiedComplianceFinding]) -> list[UnifiedCo
 
 def enrich_workload_metadata(
     findings: list[UnifiedComplianceFinding],
+    workload_specs: Optional[dict[tuple[Optional[str], str, str], dict[str, Any]]] = None,
 ) -> list[UnifiedComplianceFinding]:
     """
     Bổ sung `container_name` và `image` cho các finding thuộc cùng workload
@@ -117,7 +118,15 @@ def enrich_workload_metadata(
 
     Giúp RuleBasedRecommender và AIRecommender render YAML patch bằng tên
     container và image thật của workload thay vì suy đoán/placeholder.
+
+    `workload_specs` (từ `collector.workloads`) được gắn vào các check FAIL để
+    recommender biết cổng, selector, probe và volume thật.
     """
+    for f in findings:
+        spec = (workload_specs or {}).get((f.resource.namespace, f.workload_kind or "", f.workload_name or ""))
+        if spec and f.status == FindingStatus.FAIL and f.finding_type == FindingType.CHECK:
+            f.raw_metadata = {**(f.raw_metadata or {}), "workload_spec": spec}
+
     workload_meta: dict[tuple[Optional[str], str, str], dict[str, str]] = {}
     for f in findings:
         if not (f.workload_kind and f.workload_name and f.raw_metadata):
@@ -130,6 +139,8 @@ def enrich_workload_metadata(
             entry["container_name"] = str(container)
         if image and "image" not in entry:
             entry["image"] = str(image)
+            if f.raw_metadata.get("image_digest"):
+                entry["image_digest"] = str(f.raw_metadata["image_digest"])
 
     if not workload_meta:
         return findings
@@ -148,6 +159,8 @@ def enrich_workload_metadata(
             changed = True
         if not meta.get("image") and info.get("image"):
             meta["image"] = info["image"]
+            if info.get("image_digest"):
+                meta["image_digest"] = info["image_digest"]
             changed = True
         if changed:
             f.raw_metadata = meta
