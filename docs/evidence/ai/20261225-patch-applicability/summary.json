@@ -1,0 +1,186 @@
+{
+  "generated_at_utc": "2026-12-25T02:54:09+00:00",
+  "versions": "kind, Kubernetes v1.35.8, Kyverno CLI 1.19.2",
+  "approaches": {
+    "rule_based": {
+      "run1": {
+        "n": 9,
+        "infra_errors": 0,
+        "passed": {
+          "parse": 9,
+          "api": 9,
+          "policy": 9,
+          "runtime": 4
+        },
+        "applicable": 4,
+        "applicable_pct": 44.4,
+        "policy_fixed_pct": 100.0,
+        "applicable_wilson95": [
+          18.9,
+          73.3
+        ],
+        "policy_fixed_wilson95": [
+          70.1,
+          100.0
+        ]
+      },
+      "all_runs": {
+        "n": 9,
+        "infra_errors": 0,
+        "passed": {
+          "parse": 9,
+          "api": 9,
+          "policy": 9,
+          "runtime": 4
+        },
+        "applicable": 4,
+        "applicable_pct": 44.4,
+        "policy_fixed_pct": 100.0
+      },
+      "failure_reasons": {
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://c9e448e67b97a516a3f1fd16f073a923c245d389139f4fc4b654c871bba7e9d2": 1,
+        "runtime: container exited (code 1): nginx: [emerg] chown(\"/var/cache/nginx/client_temp\", 101) failed (1: Operation not permitted)": 1,
+        "runtime: image cannot be pulled": 1,
+        "runtime: container exited (code 1): nginx: [emerg] mkdir() \"/var/cache/nginx/client_temp\" failed (2: No such file or directory)": 1,
+        "runtime: container exited (code 0): 2026/12/25 02:52:27 [notice] 1#1: exit": 1
+      }
+    },
+    "ai_basic": {
+      "run1": {
+        "n": 9,
+        "infra_errors": 0,
+        "passed": {
+          "parse": 9,
+          "api": 4,
+          "policy": 1,
+          "runtime": 0
+        },
+        "applicable": 0,
+        "applicable_pct": 0.0,
+        "policy_fixed_pct": 11.1,
+        "applicable_wilson95": [
+          0.0,
+          29.9
+        ],
+        "policy_fixed_wilson95": [
+          2.0,
+          43.5
+        ]
+      },
+      "all_runs": {
+        "n": 27,
+        "infra_errors": 0,
+        "passed": {
+          "parse": 27,
+          "api": 11,
+          "policy": 3,
+          "runtime": 0
+        },
+        "applicable": 0,
+        "applicable_pct": 0.0,
+        "policy_fixed_pct": 11.1
+      },
+      "failure_reasons": {
+        "api: The Deployment \"workload-a-poor\" is invalid: spec.template.spec.containers[0].image: Required value": 8,
+        "api: The Deployment \"workload-c-fair\" is invalid: spec.template.spec.containers[0].image: Required value": 5,
+        "policy: drop-all-capabilities still fail": 3,
+        "runtime: image cannot be pulled": 2,
+        "policy: require-resource-limits still fail": 2,
+        "policy: require-probes still fail": 2,
+        "api: The Deployment \"workload-a-poor\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app.kubernetes.io/name\":\"workload-a\"}}: field is immutable": 2,
+        "policy: disallow-latest-tag still fail": 1,
+        "runtime: container exited (code 0): 2026/12/25 02:51:41 [notice] 1#1: exit": 1,
+        "api: Warning: unknown field \"spec.containers\" The Deployment \"workload-a-poor\" is invalid: * spec.template.spec.containers: Required value * spec.selector: Invalid value: {\"matchLabels\":{\"app.kubernetes.io/name\":\"workload-a\"}}: field is immutable": 1
+      }
+    },
+    "ai_context_enriched": {
+      "run1": {
+        "n": 9,
+        "infra_errors": 0,
+        "passed": {
+          "parse": 8,
+          "api": 6,
+          "policy": 6,
+          "runtime": 3
+        },
+        "applicable": 3,
+        "applicable_pct": 33.3,
+        "policy_fixed_pct": 66.7,
+        "applicable_wilson95": [
+          12.1,
+          64.6
+        ],
+        "policy_fixed_wilson95": [
+          35.4,
+          87.9
+        ]
+      },
+      "all_runs": {
+        "n": 27,
+        "infra_errors": 0,
+        "passed": {
+          "parse": 26,
+          "api": 20,
+          "policy": 20,
+          "runtime": 9
+        },
+        "applicable": 9,
+        "applicable_pct": 33.3,
+        "policy_fixed_pct": 74.1
+      },
+      "failure_reasons": {
+        "api: The Deployment \"workload-a-poor\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"workload-a-poor\",\"app.kubernetes.io/name\":\"workload-a-poor\"}}: field is immutable": 3,
+        "api: The Deployment \"workload-a-poor\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app.kubernetes.io/name\":\"workload-a\"}}: field is immutable": 3,
+        "runtime: container exited (code 1): nginx: [emerg] mkdir() \"/var/cache/nginx/client_temp\" failed (13: Permission denied)": 2,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://13294020a694c6dc43592d0f804637668d147627d705e4a69a4ba968b2296ff4": 1,
+        "runtime: container exited (code 1): nginx: [emerg] chown(\"/var/cache/nginx/client_temp\", 101) failed (1: Operation not permitted)": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://efe62195c624f0b6a8e9de00cbacbc070fa4ba9164b84ed154819e0c687f34bc": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://9a764deb85e56e4d6b3ec9d7629cabaa2e7ce87ef11831d0035e910e5b6dac8b": 1,
+        "runtime: container exited (code 1): nginx: [emerg] mkdir() \"/var/cache/nginx/client_temp\" failed (30: Read-only file system)": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://1f44ac9f11d1df1a5516c05825a36b474ab1c5c3e4bbccb9398474be0459e630": 1,
+        "parse: invalid YAML: while scanning for the next token found character '\\t' that cannot start any token in \"<unicode string>\", line 8, column 3: spec: ^": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://f7c2189e29440601cb8ce5f0c5f949c865ae3078e33c981ff3beba50cb29c705": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://1a5c6da3cfc9358b21cfeda9202e6d2dbb38ed54b08d2c73b9a2bef8169950cc": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://ec27dc228a598749d062d0ee01b69f6b666a0d9e96ada2ce15c4823c1131f32a": 1
+      }
+    }
+  },
+  "controls": [
+    {
+      "control": "baseline workload-a-poor",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7"
+    },
+    {
+      "control": "baseline workload-c-fair",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/nginxinc/nginx-unprivileged@sha256:f9dc6a4b27715a9cf0cecf0780c8b84df9a6eb31f18a67ba0d63e4f99cc5c8e9"
+    },
+    {
+      "control": "good-limits",
+      "expected": "all pass",
+      "actual": "all pass",
+      "images": "docker.io/library/nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7"
+    },
+    {
+      "control": "changed-selector",
+      "expected": "api",
+      "actual": "api: The Deployment \"workload-a-poor\" is invalid: * spec.template.metadata.labels: Invalid value: {\"app.kubernetes.io/name\":\"workload-a-poor\"}: `selector` does not match template `labels` * spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"x\",\"app.kubernetes.io/name\":\"workload-a-poor\"}}: field is immutable",
+      "images": ""
+    },
+    {
+      "control": "no-op",
+      "expected": "policy",
+      "actual": "policy: require-resource-limits still fail",
+      "images": ""
+    },
+    {
+      "control": "missing-image-tag",
+      "expected": "runtime",
+      "actual": "runtime: image cannot be pulled",
+      "images": ""
+    }
+  ]
+}

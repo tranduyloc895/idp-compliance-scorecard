@@ -3,7 +3,7 @@
   "judge_model": "Gemini Carbon (high thinking level)",
   "evaluated_generator_model": "gemini-3.5-flash-lite",
   "source_raw_outputs": "docs/evidence/ai/20261222-rubric/raw_outputs.json",
-  "decoded_yet": false,
+  "decoded_yet": true,
   "judges": [
     {
       "id": "judge-1",
@@ -47,6 +47,6 @@
         "docs/evidence/ai/20261225-ai-rubric-v2/judge-2/blind_scores_filled.csv"
       ]
     }
-  ]
+  ],
+  "decoded_note": "Keys rebuilt from seeds match the recorded SHA-256; score CSVs unchanged. See README section 6: both judges only used scores 2 and 3, so absolute levels are not usable."
 }
-

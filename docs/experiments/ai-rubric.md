@@ -1,6 +1,6 @@
 # Rubric đánh giá thực nghiệm Recommender: Rule-based vs AI (Basic vs Context-Enriched)
 
-**Phiên bản:** 1.0 (2026-12-22)
+**Phiên bản:** 1.1 (2026-12-25; bản 1.0 ngày 2026-12-22)
 **Mục tiêu khóa luận liên quan:** Mục 2.2 & Mục 3.3 đề cương; Audit mục 5.4.
 **Đối tượng so sánh (3 phương án):**
 1. **Rule-based (`rule_based`)**: 30 luật xác định (8 Kyverno + 1 NetworkPolicy + 4 Trivy + 16 CIS EKS v1.2.0 + 1 CIS 1.2.1), render động theo `raw_metadata`.
@@ -17,7 +17,7 @@
 - **Số lần gọi AI:** `20 mẫu × 2 chiến lược × 3 lần lặp = 120 calls` (rule-based chạy local 1 lượt = 20 lượt, \$0).
 - **Phân tầng đánh giá (K1 — Hybrid 2 tầng):**
   - **Tầng 1 (Tự động & định lượng, chạy trên cả 3 lượt = 120 AI calls + 20 rule):** kiểm tra JSON schema, `yaml.safe_load_all()`, không còn placeholder, nhận diện đúng đối tượng workload/kubelet, đo độ trễ (mean / p50 / p95), token vào/ra, chi phí thực & quy đổi **\$/1,000 lượt**, và độ ổn định qua 3 lần lặp.
-  - **Tầng 2 (Chấm tay mù — Blinded Anchored Rubric, chạy trên lượt 1 = 20 × 3 = 60 mục):** người thực hiện chấm điểm 3 tiêu chí `Accuracy`, `Applicability`, `Specificity` (thang 1–5) trên bảng đã trộn và ẩn nguồn (`Option A / B / C`), chuẩn hóa chung định dạng hiển thị; file khóa `blind_key.json` chỉ được giải mã sau khi chấm xong.
+  - **Tầng 2 (Chấm mù bằng AI — Blinded Anchored Rubric, chạy trên lượt 1 = 20 × 3 = 60 mục):** model AI chấm điểm 3 tiêu chí `Accuracy`, `Applicability`, `Specificity` (thang 1–5) trên bảng đã trộn và ẩn nguồn (`Option A / B / C`), chuẩn hóa chung định dạng hiển thị; file khóa `blind_key.json` chỉ được giải mã sau khi chấm xong.
 
 ---
 
@@ -36,7 +36,7 @@
 
 ---
 
-## 3. Thang điểm chấm tay mù có neo (Tầng 2 — thang 1 đến 5)
+## 3. Thang điểm chấm mù có neo (Tầng 2 — thang 1 đến 5)
 
 ### 3.1. Accuracy (Tính chính xác với loại vi phạm & chuẩn bảo mật)
 | Điểm | Neo đánh giá |
@@ -125,6 +125,24 @@ python compliance-engine/scripts/run_ai_rubric.py \
 
 ## 6. Giới hạn thực nghiệm (Threats to Validity)
 
-- **Phương pháp chấm Tầng 2 (do model AI chấm, chưa có người chấm tay):** phần chấm mù 60 mục lượt 1 (`docs/evidence/ai/20261222-rubric/blind_scores_filled.csv`) hiện **do model AI chấm** (Blinded Cross-Model Anchored Judge, dùng model khác với model được kiểm định `gemini-3.5-flash-lite`, **chưa có người chấm tay**), chỉ đọc `blind_sheet.md` đã ẩn nguồn/xáo trộn thứ tự và chấm theo neo 1–5 ở Mục 3 mà **không** mở `blind_key.json` trước khi giải mã hậu kiểm. Thiết kế kết hợp với kiểm chứng định lượng tự động ở Tầng 1 (120 calls AI + 20 rule) và vòng khắc phục thật trên cụm EKS. Tác giả nên tự chấm/kiểm tra chéo (human spot-check) để bổ sung độ đồng thuận (Cohen's κ) trước khi bảo vệ.
+- **Tầng 2 do model AI chấm, không có người chấm.** Có ba lượt:
+  - Lượt 2026-12-23 (`docs/evidence/ai/20261222-rubric/`): log không ghi tên model chấm. Bảng mù còn lộ dòng `# Fix Template: ... (WS-xxx)` ở 18/20 mẫu của rule, nên chưa thật sự mù.
+  - Hai lượt 2026-12-25 (`docs/evidence/ai/20261225-ai-rubric-v2/`): bảng đã xoá dấu vết, nhưng cả hai judge chỉ cho điểm 2 hoặc 3 và trái với neo. **Không dùng được mức điểm tuyệt đối.**
+- **Số chính cho Applicability là số đo khách quan ở Mục 7**, không phải điểm AI chấm. Accuracy và Specificity chỉ có điểm AI chấm.
 - **Chuyển định tuyến model của nhà cung cấp:** đề cương nêu `Gemini 2.5 Flash`; từ 2026-12-01 Google ngừng hỗ trợ mới `gemini-2.5-flash` và tự động định tuyến sang `gemini-3.5-flash-lite`. Thực nghiệm gọi trực tiếp `gemini-3.5-flash-lite` và ghi tường minh tên model cùng đơn giá trên từng dòng CSV.
 - **Kích thước tập mẫu:** 20 finding đại diện 4 miền tuân thủ của nền tảng (Kyverno, Trivy, kube-bench EKS và 2 tình huống ngoài tập luật), tập trung vào hệ sinh thái Kubernetes/EKS của khóa luận.
+
+---
+
+## 7. Đo khách quan khả năng áp dụng (2026-12-25)
+
+Script `compliance-engine/scripts/check_patch_applicability.py` áp từng bản vá **đã lưu** của 9 mẫu Kyverno (`S01`–`S09`) lên cluster `kind` (Kubernetes 1.35), không gọi Gemini.
+
+Bản vá được tính là **áp dụng được** khi qua cả bốn bước (định nghĩa chốt trước lần chạy đầu):
+
+1. YAML đọc được.
+2. API server nhận (`kubectl patch --dry-run=server`).
+3. Policy mục tiêu từ fail sang pass, không policy nào đang pass bị hỏng.
+4. Áp thật: Pod Ready và không restart trong 60 giây.
+
+Kết quả, đối chứng và hạn chế: `docs/evidence/ai/20261225-patch-applicability/README.md`.

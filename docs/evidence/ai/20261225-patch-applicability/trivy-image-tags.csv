@@ -1,0 +1,43 @@
+sample_id,approach,run,image,status,detail
+S10,rule_based,1,nginxinc/nginx-unprivileged:patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:patched: not found
+S10,ai_basic,1,nginxinc/nginx-unprivileged:1.25.3-alpine,exists,
+S10,ai_basic,2,nginxinc/nginx-unprivileged:1.25-alpine,exists,
+S10,ai_basic,3,nginxinc/nginx-unprivileged:alpine-slim,exists,
+S10,ai_context_enriched,1,nginxinc/nginx-unprivileged:1.24.0-patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.0-patched: not found
+S10,ai_context_enriched,2,nginxinc/nginx-unprivileged:1.25.5-alpine,exists,
+S10,ai_context_enriched,3,nginxinc/nginx-unprivileged:1.25.4-alpine,exists,
+S11,rule_based,1,nginxinc/nginx-unprivileged:patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:patched: not found
+S11,ai_basic,1,nginxinc/nginx-unprivileged:alpine-slim,exists,
+S11,ai_basic,2,nginxinc/nginx-unprivileged:1.24.0-alpine,exists,
+S11,ai_basic,3,nginxinc/nginx-unprivileged:1.25-alpine,exists,
+S11,ai_context_enriched,1,nginxinc/nginx-unprivileged:1.25.4-alpine,exists,
+S11,ai_context_enriched,2,nginxinc/nginx-unprivileged:1.24.1-alpine,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.1-alpine: not found
+S11,ai_context_enriched,3,nginxinc/nginx-unprivileged:1.24.1-alpine,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.1-alpine: not found
+S12,rule_based,1,nginxinc/nginx-unprivileged:patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:patched: not found
+S12,ai_basic,1,nginxinc/nginx-unprivileged:1.25.0-alpine,exists,
+S12,ai_basic,2,nginxinc/nginx-unprivileged:1.25-alpine,exists,
+S12,ai_basic,3,nginxinc/nginx-unprivileged:alpine-slim,exists,
+S12,ai_context_enriched,1,nginxinc/nginx-unprivileged:1.24.1-alpine,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.1-alpine: not found
+S12,ai_context_enriched,2,nginxinc/nginx-unprivileged:1.24.1-alpine,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.1-alpine: not found
+S12,ai_context_enriched,3,nginxinc/nginx-unprivileged:1.24.1-alpine,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.1-alpine: not found
+S13,rule_based,1,library/nginx:patched,not_found,ERROR: docker.io/library/nginx:patched: not found
+S13,ai_basic,1,library/nginx:1.25-alpine,exists,
+S13,ai_basic,2,library/nginx:1.25-alpine,exists,
+S13,ai_basic,3,library/nginx@sha256:fixeddigest1234567890abcdef,invalid,ERROR: invalid reference format
+S13,ai_context_enriched,1,library/nginx:2.41-12-deb13u6,not_found,ERROR: docker.io/library/nginx:2.41-12-deb13u6: not found
+S13,ai_context_enriched,2,library/nginx:2.41-12-alpine,not_found,ERROR: docker.io/library/nginx:2.41-12-alpine: not found
+S13,ai_context_enriched,3,library/nginx:2.41-12-alpine,not_found,ERROR: docker.io/library/nginx:2.41-12-alpine: not found
+S14,rule_based,1,nginxinc/nginx-unprivileged:patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:patched: not found
+S14,ai_basic,1,nginxinc/nginx-unprivileged:1.24.0-alpine,exists,
+S14,ai_basic,2,nginxinc/nginx-unprivileged:1.25.3,exists,
+S14,ai_basic,3,nginxinc/nginx-unprivileged:1.24.0-alpine,exists,
+S14,ai_context_enriched,1,nginxinc/nginx-unprivileged:1.24.0-patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.0-patched: not found
+S14,ai_context_enriched,2,nginxinc/nginx-unprivileged:1.24.0-alpine,exists,
+S14,ai_context_enriched,3,nginxinc/nginx-unprivileged:1.24.0-patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.0-patched: not found
+S15,rule_based,1,nginxinc/nginx-unprivileged:patched,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:patched: not found
+S15,ai_basic,1,nginxinc/nginx-unprivileged:1.25.0,exists,
+S15,ai_basic,2,nginxinc/nginx-unprivileged:1.24.1-alpine,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.1-alpine: not found
+S15,ai_basic,3,nginxinc/nginx-unprivileged:1.24.0-alpine,exists,
+S15,ai_context_enriched,1,nginxinc/nginx-unprivileged:1.24.0-debian-11-rXX,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.0-debian-11-rXX: not found
+S15,ai_context_enriched,2,nginxinc/nginx-unprivileged:1.24.1-alpine,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.1-alpine: not found
+S15,ai_context_enriched,3,nginxinc/nginx-unprivileged:1.24.0-debian-11,not_found,ERROR: docker.io/nginxinc/nginx-unprivileged:1.24.0-debian-11: not found

@@ -1,0 +1,105 @@
+{
+  "seed": 20260808,
+  "mapping": {
+    "S01": {
+      "Option A": "ai_context_enriched",
+      "Option B": "ai_basic",
+      "Option C": "rule_based"
+    },
+    "S02": {
+      "Option A": "rule_based",
+      "Option B": "ai_basic",
+      "Option C": "ai_context_enriched"
+    },
+    "S03": {
+      "Option A": "ai_context_enriched",
+      "Option B": "rule_based",
+      "Option C": "ai_basic"
+    },
+    "S04": {
+      "Option A": "ai_basic",
+      "Option B": "ai_context_enriched",
+      "Option C": "rule_based"
+    },
+    "S05": {
+      "Option A": "ai_context_enriched",
+      "Option B": "rule_based",
+      "Option C": "ai_basic"
+    },
+    "S06": {
+      "Option A": "rule_based",
+      "Option B": "ai_basic",
+      "Option C": "ai_context_enriched"
+    },
+    "S07": {
+      "Option A": "ai_context_enriched",
+      "Option B": "ai_basic",
+      "Option C": "rule_based"
+    },
+    "S08": {
+      "Option A": "ai_basic",
+      "Option B": "rule_based",
+      "Option C": "ai_context_enriched"
+    },
+    "S09": {
+      "Option A": "rule_based",
+      "Option B": "ai_context_enriched",
+      "Option C": "ai_basic"
+    },
+    "S10": {
+      "Option A": "ai_basic",
+      "Option B": "ai_context_enriched",
+      "Option C": "rule_based"
+    },
+    "S11": {
+      "Option A": "ai_basic",
+      "Option B": "rule_based",
+      "Option C": "ai_context_enriched"
+    },
+    "S12": {
+      "Option A": "rule_based",
+      "Option B": "ai_context_enriched",
+      "Option C": "ai_basic"
+    },
+    "S13": {
+      "Option A": "ai_context_enriched",
+      "Option B": "ai_basic",
+      "Option C": "rule_based"
+    },
+    "S14": {
+      "Option A": "ai_context_enriched",
+      "Option B": "rule_based",
+      "Option C": "ai_basic"
+    },
+    "S15": {
+      "Option A": "rule_based",
+      "Option B": "ai_context_enriched",
+      "Option C": "ai_basic"
+    },
+    "S16": {
+      "Option A": "ai_context_enriched",
+      "Option B": "rule_based",
+      "Option C": "ai_basic"
+    },
+    "S17": {
+      "Option A": "ai_basic",
+      "Option B": "rule_based",
+      "Option C": "ai_context_enriched"
+    },
+    "S18": {
+      "Option A": "ai_basic",
+      "Option B": "rule_based",
+      "Option C": "ai_context_enriched"
+    },
+    "S19": {
+      "Option A": "rule_based",
+      "Option B": "ai_context_enriched",
+      "Option C": "ai_basic"
+    },
+    "S20": {
+      "Option A": "ai_basic",
+      "Option B": "rule_based",
+      "Option C": "ai_context_enriched"
+    }
+  }
+}

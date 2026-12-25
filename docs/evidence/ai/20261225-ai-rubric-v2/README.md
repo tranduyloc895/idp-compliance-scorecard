@@ -85,3 +85,39 @@ Quy tắc bắt buộc:
 - `2026-12-25T01:52:02Z` — `write_file`: `docs/evidence/ai/20261225-ai-rubric-v2/judge-2/blind_scores_filled.csv`
 - `2026-12-25T01:53:51Z` — `send_message`: báo hoàn tất về phiên chính.
 
+## 6. Giải mã và độ tin cậy (ghi sau khi giải mã, 2026-12-25)
+
+Khóa dựng lại từ hai seed khớp SHA-256 đã ghi ở mục 2; hai CSV điểm không đổi so với lúc khóa. Kết quả giải mã: `judge-1/rubric_decoded.md`, `judge-2/rubric_decoded.md`.
+
+| Phương án (n = 20) | Lượt | Accuracy | Applicability | Specificity | Applicability ≥ 4 |
+|---|---|---:|---:|---:|---:|
+| `rule_based` | 2026-12-23 | 4.60 | 4.10 | 4.25 | 18/20 |
+| | judge-1 | 2.90 | 2.85 | 2.85 | 0/20 |
+| | judge-2 | 2.90 | 2.85 | 2.90 | 0/20 |
+| `ai_basic` | 2026-12-23 | 3.55 | 2.95 | 2.70 | 2/20 |
+| | judge-1 | 2.25 | 2.05 | 2.05 | 0/20 |
+| | judge-2 | 2.35 | 2.05 | 2.20 | 0/20 |
+| `ai_context_enriched` | 2026-12-23 | 4.15 | 3.90 | 4.35 | 16/20 |
+| | judge-1 | 2.85 | 2.50 | 2.85 | 0/20 |
+| | judge-2 | 2.90 | 2.55 | 3.00 | 0/20 |
+
+Cohen's κ (trọng số bậc hai, 60 mục):
+
+| Cặp | Accuracy | Applicability | Specificity |
+|---|---:|---:|---:|
+| judge-1 và judge-2 | 0.805 | 0.967 | 0.750 |
+| 2026-12-23 và judge-1 | 0.202 | 0.282 | 0.289 |
+| 2026-12-23 và judge-2 | 0.210 | 0.290 | 0.340 |
+
+**Không dùng được mức điểm tuyệt đối của hai lượt này.** Cả hai judge chỉ cho điểm 2 hoặc 3 trên toàn bộ 360 ô, không dùng 1, 4 hay 5, và trái với neo đã cấp:
+- Hai dòng `rule_based` của `S19`, `S20` không có khuyến nghị nào nhưng được Applicability 2. Neo ghi đây là điểm 1.
+- Có dòng ghi chú "Drop-in valid patch" nhưng chấm 3. Neo ghi drop-in là điểm 5.
+
+Vì vậy "0/20" là lỗi áp thang điểm, không phải bằng chứng rằng bản vá không áp dụng được. κ cao giữa hai judge cũng không chứng minh điểm đúng: hai lượt dùng cùng một model và cùng nén thang điểm. Phần còn dùng được là thứ tự tương đối: `ai_basic` thấp nhất ở cả ba lượt.
+
+Các giới hạn khác:
+- Hai judge là model Gemini, cùng họ với model sinh khuyến nghị (`gemini-3.5-flash-lite`), nên có thể thiên vị.
+- Bảng mù vẫn còn dấu hiệu văn phong: chỉ phương án AI có cụm "Impact if unfixed", chỉ rule có dòng `# Note`/`# Action`. Prompt không nói đang so rule với AI, nhưng người chấm có thể gom nhóm được.
+- Lượt 2026-12-23 chấm trên bảng cũ còn lộ dòng `# Fix Template`.
+
+Điểm gốc được giữ nguyên, không chỉnh.

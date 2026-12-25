@@ -619,3 +619,16 @@ Kế hoạch: `docs/plans/idp-core-completion.md` (quyết định D1–D5 đã 
 |---|---|---|---|
 | **#25 GitHub OAuth, User/Group, Catalog & Plugins (Argo CD + GitHub Actions)** | **Đạt** | PR #26–#28; Bước 5 đăng nhập GitHub OAuth thật (`01-github-oauth-settings.jpg`, `Tran Duy Loc` / `Platform Team`) + tab CI/CD workflow runs thật (`02-ui-cicd-github-actions.jpg`); Lab 7 EC2 qua SSM tunnel xác nhận guest bị từ chối HTTP 403, 5/5 Retail Store `16.41` riêng theo workload, Argo CD plugin 7/7 `Synced/Healthy` | Plugin `github-actions@1.7.1` liệt kê workflow run của cả monorepo (đã bù bằng link `CI Pipeline` trỏ từng `ci-*.yml`); ảnh chụp trình duyệt ở Bước 5, trên EC2 Lab 7 xác minh qua SSM tunnel API do Chrome DevTools MCP chưa kết nối |
 | **#27 Golden Path Template (`new-microservice`, Go distroless)** | **Đạt** | PR #29–#31; CI dry-run + Kyverno 8/8 (9/9 rules) + Trivy `CRITICAL,HIGH` = 0 CVE; Bước 5 tạo `demo` từ `/create` (`03-scaffolder-demo-pr30.jpg`, PR #30, tự tạo ECR `golden/demo`, tự xuất hiện trong Catalog); Lab 7 triển khai sống `demo` (**100.0**) và `live` (**100.0**, `+6m18s` từ merge đến Backstage) + vòng 3.3.3 (`100.0 → 86.54 → 100.0`) | Chỉ hỗ trợ skeleton Go 1.26 distroless (quyết định D3); 2 service minh chứng `demo`, `live` đã gỡ khỏi GitOps/source qua PR #32 (`a466c2a`) và xoá ECR repo (lớp nền còn 8 repo ECR) |
+
+## 2026-12-25 — Buổi 8 (Bước 0, PR 1, PR 2, Bước 3, Bước 4)
+
+Kế hoạch: `docs/plans/session-8-ai-hardening-lab-8.md`. Chi tiết: `context/2026-12-25_fix-ai-summary-inputs.md`, `context/2026-12-25_patch-applicability.md`.
+
+| Việc | Trạng thái | Bằng chứng / Hạn chế |
+|---|---|---|
+| PR #33 — đầu vào AI Summary, Remediation Plan | **Đã merge** (`f204c50`) | CI xanh. Chưa kiểm với Gemini thật trên EKS (Lab 8) |
+| PR #34 — đo bản vá trên `kind`, `--rebuild-blind` | **Đã mở, CI xanh, chưa merge** | `docs/evidence/ai/20261225-patch-applicability/` |
+| 5.4 — khả năng áp dụng của bản vá | **Đã đo; không đạt kỳ vọng ≥ 80%** | n = 9: rule 4/9, `ai_context_enriched` 3/9, `ai_basic` 0/9. Thay cho số "80%" ở bảng Buổi 6, vốn do AI chấm và chưa áp thật |
+| 5.4 — chấm mù v2 | **Không dùng được mức điểm** | Hai judge chỉ cho 2 hoặc 3 điểm, trái neo (`docs/evidence/ai/20261225-ai-rubric-v2/README.md` mục 6) |
+| 5.5 — NetworkPolicy | **Giới hạn đã ghi** | `compliance-engine/README.md`, quyết định D5 |
+| Lab 8 trên EKS | **Chưa làm** | — |
