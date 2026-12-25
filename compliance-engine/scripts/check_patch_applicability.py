@@ -315,6 +315,8 @@ def runtime_check(
         while True:
             state, reason, image_ids = _pod_state(cluster, namespace)
             if state == "failed":
+                if reason.startswith("container exited"):
+                    reason += _last_log_line(cluster, namespace)
                 return False, reason, image_ids
             if state == "ready" and _available(cluster, manifest["metadata"]["name"], namespace):
                 stable_since = stable_since or time.monotonic()
@@ -332,6 +334,17 @@ def runtime_check(
 def _available(cluster: Cluster, name: str, namespace: str) -> bool:
     status = json.loads(cluster.must("get", "deployment", name, "-n", namespace, "-o", "json")).get("status", {})
     return (status.get("availableReplicas") or 0) >= 1
+
+
+def _last_log_line(cluster: Cluster, namespace: str) -> str:
+    """Dòng log cuối của container đã chết, để giải thích lý do (không ảnh hưởng kết luận)."""
+    pods = json.loads(cluster.must("get", "pods", "-n", namespace, "-o", "json"))["items"]
+    for pod in pods:
+        for extra in (["--previous"], []):
+            p = cluster.kubectl("logs", pod["metadata"]["name"], "-n", namespace, "-c", "app", "--tail=1", *extra)
+            if p.returncode == 0 and p.stdout.strip():
+                return ": " + " ".join(p.stdout.split())[-180:]
+    return ""
 
 
 def _pod_state(cluster: Cluster, namespace: str) -> tuple[str, str, str]:
