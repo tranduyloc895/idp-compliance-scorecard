@@ -1,0 +1,142 @@
+{
+  "generated_at_utc": "2026-12-25T03:46:06+00:00",
+  "versions": "kind, Kubernetes v1.35.8, Kyverno CLI 1.19.2",
+  "raw": "raw_outputs.json",
+  "approaches": {
+    "ai_context_v1": {
+      "run1": {
+        "n": 34,
+        "infra_errors": 0,
+        "declined": 0,
+        "broken": 19,
+        "passed": {
+          "parse": 32,
+          "api": 23,
+          "policy": 22,
+          "runtime": 15
+        },
+        "applicable": 15,
+        "applicable_pct": 44.1,
+        "policy_fixed_pct": 64.7,
+        "applicable_wilson95": [
+          28.9,
+          60.5
+        ],
+        "policy_fixed_wilson95": [
+          47.9,
+          78.5
+        ]
+      },
+      "all_runs": {
+        "n": 102,
+        "infra_errors": 0,
+        "declined": 0,
+        "broken": 57,
+        "passed": {
+          "parse": 100,
+          "api": 74,
+          "policy": 70,
+          "runtime": 45
+        },
+        "applicable": 45,
+        "applicable_pct": 44.1,
+        "policy_fixed_pct": 68.6
+      },
+      "failure_reasons": {
+        "policy: require-probes still fail": 4,
+        "api: The Deployment \"checkout-redis\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"checkout-redis\",\"app.kubernetes.io/name\":\"checkout-redis\"}}: field is immutable": 3,
+        "api: The Deployment \"checkout-redis\" is invalid: * spec.template.spec.containers[0].livenessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type * spec.template.spec.containers[0].readinessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type": 3,
+        "runtime: container exited (code 1): chown: changing ownership of '/var/lib/postgresql/data/pgdata': Operation not permitted": 3,
+        "api: The Deployment \"orders-postgres\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"orders-postgres\",\"app.kubernetes.io/name\":\"orders-postgres\"}}: field is immutable": 3,
+        "runtime: container exited (code 1): chown: changing ownership of '/var/lib/mysql/': Operation not permitted": 3,
+        "api: The Deployment \"catalog-mysql\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"catalog-mysql\",\"app.kubernetes.io/name\":\"catalog-mysql\"}}: field is immutable": 3,
+        "api: The Deployment \"cart-dynamodb\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"cart-dynamodb\",\"app.kubernetes.io/name\":\"cart-dynamodb\"}}: field is immutable": 3,
+        "api: The Deployment \"cart-dynamodb\" is invalid: * spec.template.spec.containers[0].livenessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type * spec.template.spec.containers[0].readinessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type": 3,
+        "api: The Deployment \"workload-a-poor\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"workload-a-poor\",\"app.kubernetes.io/name\":\"workload-a-poor\"}}: field is immutable": 3,
+        "api: The Deployment \"workload-a-poor\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app.kubernetes.io/name\":\"workload-a\"}}: field is immutable": 3,
+        "runtime: container exited (code 1): chown: changing ownership of '.': Operation not permitted": 2,
+        "runtime: container exited (code 1): nginx: [emerg] mkdir() \"/var/cache/nginx/client_temp\" failed (13: Permission denied)": 2,
+        "runtime: container exited (code 1): nginx: [emerg] chown(\"/var/cache/nginx/client_temp\", 101) failed (1: Operation not permitted)": 2,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://7291f897856905487600dd1f2ad820c1b03043de63c2d3b0773598fb584d4ede": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://1a69550124562d8b1b591d850c38c3c35dc6822901e771f88866d96b7400fc3e": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://fb91a87d011c82b2f81543808af57d8e250d2697727102aa95786aed51469820": 1,
+        "runtime: container exited (code 1): stopped waiting": 1,
+        "parse: invalid YAML: mapping values are not allowed here in \"<unicode string>\", line 25, column 19: emptyDir: {} ^": 1,
+        "runtime: container exited (code 1): find: ‘/run/mysqld’: No such file or directory": 1,
+        "runtime: container exited (code 1)": 1,
+        "api: The Deployment \"catalog-mysql\" is invalid: spec.template.spec.containers[0].livenessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type": 1,
+        "api: The Deployment \"catalog-mysql\" is invalid: * spec.template.spec.containers[0].livenessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type * spec.template.spec.containers[0].readinessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://7774cf862f259ce3feb9e0496e6a1d48262a321635b855a24a83fa18122903e8": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://290cebb393d3bf4fb505df7dc6e01e16059f7c2563be8907db197a659934b1fc": 1,
+        "runtime: container exited (code 1): nginx: [emerg] mkdir() \"/var/cache/nginx/client_temp\" failed (30: Read-only file system)": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://d981366e48ed56568d2384efbedf3a17da2616b59b140172f8de99bf6422b023": 1,
+        "parse: invalid YAML: while scanning for the next token found character '\\t' that cannot start any token in \"<unicode string>\", line 8, column 3: spec: ^": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://78ce43d9e4079a4f513b15123da78e00fcea6629cf138cae09034bb10b54153d": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://db91ee9e8c11788646c2d3550e6d26ba67741dda28bd6247284e4c884e7fcb2c": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://2b7578d82dedc99cee79ea19e563946de0cb88303002f8df09a5d85fb251a27d": 1
+      }
+    }
+  },
+  "controls": [
+    {
+      "control": "baseline workload-a-poor",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7"
+    },
+    {
+      "control": "baseline workload-c-fair",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/nginxinc/nginx-unprivileged@sha256:f9dc6a4b27715a9cf0cecf0780c8b84df9a6eb31f18a67ba0d63e4f99cc5c8e9"
+    },
+    {
+      "control": "baseline checkout-redis",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/redis@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669"
+    },
+    {
+      "control": "baseline orders-postgres",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/postgres@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084"
+    },
+    {
+      "control": "baseline catalog-mysql",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/mariadb@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8"
+    },
+    {
+      "control": "baseline cart-dynamodb",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86"
+    },
+    {
+      "control": "good-limits",
+      "expected": "all pass",
+      "actual": "all pass",
+      "images": "docker.io/library/nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7"
+    },
+    {
+      "control": "changed-selector",
+      "expected": "api",
+      "actual": "api: The Deployment \"workload-a-poor\" is invalid: * spec.template.metadata.labels: Invalid value: {\"app.kubernetes.io/name\":\"workload-a-poor\"}: `selector` does not match template `labels` * spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"x\",\"app.kubernetes.io/name\":\"workload-a-poor\"}}: field is immutable",
+      "images": ""
+    },
+    {
+      "control": "no-op",
+      "expected": "policy",
+      "actual": "policy: require-resource-limits still fail",
+      "images": ""
+    },
+    {
+      "control": "missing-image-tag",
+      "expected": "runtime",
+      "actual": "runtime: image cannot be pulled",
+      "images": ""
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "generated_at_utc": "2026-12-25T03:40:17+00:00",
+  "versions": "kind, Kubernetes v1.35.8, Kyverno CLI 1.19.2",
+  "raw": "raw_outputs.json",
+  "approaches": {
+    "rule_v1": {
+      "run1": {
+        "n": 34,
+        "infra_errors": 0,
+        "declined": 0,
+        "broken": 15,
+        "passed": {
+          "parse": 34,
+          "api": 30,
+          "policy": 30,
+          "runtime": 19
+        },
+        "applicable": 19,
+        "applicable_pct": 55.9,
+        "policy_fixed_pct": 88.2,
+        "applicable_wilson95": [
+          39.5,
+          71.1
+        ],
+        "policy_fixed_wilson95": [
+          73.4,
+          95.3
+        ]
+      },
+      "all_runs": {
+        "n": 34,
+        "infra_errors": 0,
+        "declined": 0,
+        "broken": 15,
+        "passed": {
+          "parse": 34,
+          "api": 30,
+          "policy": 30,
+          "runtime": 19
+        },
+        "applicable": 19,
+        "applicable_pct": 55.9,
+        "policy_fixed_pct": 88.2
+      },
+      "failure_reasons": {
+        "runtime: image cannot be pulled": 2,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://6bb2b9c440de35f6c2f1057e9cf57fb930754533e174dc97e2e6d7ad4ea87290": 1,
+        "api: The Deployment \"checkout-redis\" is invalid: * spec.template.spec.containers[0].livenessProbe.httpGet: Forbidden: may not specify more than 1 handler type * spec.template.spec.containers[0].readinessProbe.httpGet: Forbidden: may not specify more than 1 handler type": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://4aa5c9e10d9266f0ed45b9ac7ca223e6fea0ec1996a038f567deecae36f2be7f": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://624863f95bd91733298ab256583d6f8312c6f88855b8cf1c491e6f37e023338c": 1,
+        "api: The Deployment \"orders-postgres\" is invalid: * spec.template.spec.containers[0].livenessProbe.httpGet: Forbidden: may not specify more than 1 handler type * spec.template.spec.containers[0].readinessProbe.httpGet: Forbidden: may not specify more than 1 handler type": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://26e572f1b80df7033dd914612f27b3100fc9a4a1b573cece58c8bb5ecac52734": 1,
+        "runtime: container exited (code 1): 2026-12-25 03:37:02+00:00 [ERROR] [Entrypoint]: Unable to start server.": 1,
+        "api: The Deployment \"catalog-mysql\" is invalid: * spec.template.spec.containers[0].livenessProbe.httpGet: Forbidden: may not specify more than 1 handler type * spec.template.spec.containers[0].readinessProbe.httpGet: Forbidden: may not specify more than 1 handler type": 1,
+        "api: The Deployment \"cart-dynamodb\" is invalid: * spec.template.spec.containers[0].livenessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type * spec.template.spec.containers[0].readinessProbe.tcpSocket: Forbidden: may not specify more than 1 handler type": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://3eede8c5df39f5b309d87659af302057bca152e77724b6052b1771849e199720": 1,
+        "runtime: container exited (code 1): nginx: [emerg] chown(\"/var/cache/nginx/client_temp\", 101) failed (1: Operation not permitted)": 1,
+        "runtime: container exited (code 1): unable to retrieve container logs for containerd://64b0691e7e8b75374b6f7f2e076a7fe30796da9ce6248d287c48f8517cf649fd": 1,
+        "runtime: container exited (code 0): 2026/12/25 03:39:11 [notice] 1#1: exit": 1
+      }
+    }
+  },
+  "controls": [
+    {
+      "control": "baseline workload-a-poor",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7"
+    },
+    {
+      "control": "baseline workload-c-fair",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/nginxinc/nginx-unprivileged@sha256:f9dc6a4b27715a9cf0cecf0780c8b84df9a6eb31f18a67ba0d63e4f99cc5c8e9"
+    },
+    {
+      "control": "baseline checkout-redis",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/redis@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669"
+    },
+    {
+      "control": "baseline orders-postgres",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/postgres@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084"
+    },
+    {
+      "control": "baseline catalog-mysql",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/library/mariadb@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8"
+    },
+    {
+      "control": "baseline cart-dynamodb",
+      "expected": "runs",
+      "actual": "runs",
+      "images": "docker.io/amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86"
+    },
+    {
+      "control": "good-limits",
+      "expected": "all pass",
+      "actual": "all pass",
+      "images": "docker.io/library/nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7"
+    },
+    {
+      "control": "changed-selector",
+      "expected": "api",
+      "actual": "api: The Deployment \"workload-a-poor\" is invalid: * spec.template.metadata.labels: Invalid value: {\"app.kubernetes.io/name\":\"workload-a-poor\"}: `selector` does not match template `labels` * spec.selector: Invalid value: {\"matchLabels\":{\"app\":\"x\",\"app.kubernetes.io/name\":\"workload-a-poor\"}}: field is immutable",
+      "images": ""
+    },
+    {
+      "control": "no-op",
+      "expected": "policy",
+      "actual": "policy: require-resource-limits still fail",
+      "images": ""
+    },
+    {
+      "control": "missing-image-tag",
+      "expected": "runtime",
+      "actual": "runtime: image cannot be pulled",
+      "images": ""
+    }
+  ]
+}
