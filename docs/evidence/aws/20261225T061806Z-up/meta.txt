@@ -1,0 +1,4 @@
+scan_id=1
+finished_at=2026-12-25T07:01:10Z
+cluster=ecommerce-cluster account=<account-id> region=us-east-1
+git_commit=2a54e6fc066e7c7ee762dfae540288dd11ef09f5

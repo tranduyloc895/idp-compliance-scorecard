@@ -1,0 +1,14 @@
+Independent AWS check at 2026-12-25T08:51:48Z (region=us-east-1, profile=idp)
+EKS clusters            : []
+EC2 (non-terminated)    : []
+NAT gateways (active)   : []
+Elastic IPs             : []
+ALB/NLB (elbv2)         : []
+Classic ELB (elb)       : []
+Non-default VPCs        : []
+EBS volumes             : []
+ENIs                    : []
+Lab IAM roles           : []
+--- Foundation layer (kept) ---
+ECR repositories        : ["golden/shop-demo","retail-store/backstage","retail-store/cart","retail-store/catalog","retail-store/checkout","retail-store/compliance-engine","retail-store/orders","retail-store/ui","retail-store/workload-b-excellent"]
+SSM /idp params         : 13

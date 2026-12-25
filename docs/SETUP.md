@@ -251,6 +251,7 @@ Thời gian tính tiền theo giờ thực tế (ước tính theo bảng dướ
 | Lab 5 (2026-12-10, có Backstage EC2 `t3.medium`) | 04:22 → 06:48 UTC | ~145 phút | ≈ $1.0 |
 | Lab 6 (2026-12-23, có Backstage EC2 `t3.medium` + Gemini AI) | 02:42 → 04:21 UTC | ~99 phút | ≈ $0.66 |
 | Lab 7 (2026-12-24, IDP Core đầy đủ: OAuth + SSM tunnel + 2 internal LB + Argo CD + Golden Path `demo`/`live` + 3.3.3 + 3.3.4) | 04:16 → 07:04 UTC | ~168 phút | ≈ $1.18 |
+| Lab 8 (2026-12-25, recommender mới, `/create` trên EC2, vòng khắc phục trên `shop-demo`; chưa chụp ảnh) | 06:18 → 08:51 UTC | ~153 phút | ≈ $1.08 |
 
 Lab 7 (2026-12-24): `aws-up --yes --with-backstage` dựng trọn gói không lỗi trong **2535s (~42,2 phút gồm smoke)**: 24/24 Argo CD apps Synced/Healthy, 2 internal LB (`compliance-engine-internal` + `argocd-server-internal`), SSM `/idp/backstage/argocd-token` (account `backstage` read-only 24h), Backstage EC2 `t3.medium` (port 7007 đóng, guest trả HTTP 403), `smoke.sh` PASS (A 31.15 / B 100.0 / C 40.64 / infra 28.75). Golden Path `demo` đạt 100.0, `live` (PR #31) deploy lên EKS trong `+5m31s` sau merge, đạt **100.0 Excellent**, vòng khắc phục 3.3.3 `100.0 → 86.54 → 100.0`, đo Prometheus 3.3.4 (CPU TB 14,6–21,0%, RAM TB 27,1–49,9%, 37/37 pod 100% Ready). Huỷ sạch lúc `07:04:32Z`, 0 tài nguyên mồ côi (`docs/evidence/aws/20261224T063535Z-down/independent-check.txt`). Ước tính ≈ $1.18 (≈ $0.424/h × 2,8h).
 

@@ -1,0 +1,7 @@
+app_created 2026-12-25T07:33:10Z
+sync_finished 2026-12-25T07:33:12Z
+pod shop-demo-7bcd87c88-cmkdd created 2026-12-25T07:33:12Z ready 2026-12-25T07:33:26Z restarts 0
+vulnreport 2026-12-25T07:33:39Z updated 2026-12-25T07:33:39Z
+policyreport Deployment 2026-12-25T07:33:32Z
+policyreport Pod 2026-12-25T07:33:32Z
+policyreport ReplicaSet 2026-12-25T07:33:52Z

@@ -633,4 +633,4 @@ Kế hoạch: `docs/plans/session-8-ai-hardening-lab-8.md`. Chi tiết: `context
 | 5.4 — khả năng áp dụng của bản vá | **Đã đo; không đạt kỳ vọng ≥ 80%** | n = 9: rule 4/9, `ai_context_enriched` 3/9, `ai_basic` 0/9. Thay cho số "80%" ở bảng Buổi 6, vốn do AI chấm và chưa áp thật |
 | 5.4 — chấm mù v2 | **Không dùng được mức điểm** | Hai judge chỉ cho 2 hoặc 3 điểm, trái neo (`docs/evidence/ai/20261225-ai-rubric-v2/README.md` mục 6) |
 | 5.5 — NetworkPolicy | **Giới hạn đã ghi** | `compliance-engine/README.md`, quyết định D5 |
-| Lab 8 trên EKS | **Chưa làm** | `aws-up.sh --dry-run --with-backstage` ngày 2026-12-25 04:17 UTC: exit 0, đủ 8 image, đủ tham số SSM, 01-network 19 add. Không tạo tài nguyên |
+| Lab 8 trên EKS | **Một phần** | Đạt: smoke 16/16, A/B/C 31.15/100/40.64, AI Summary đúng scan toàn cụm, recommender dùng spec thật, `/create` trên EC2 → 100 điểm, vòng 100 → 86.54 → 100, huỷ sạch. **Chưa có ảnh dashboard và OAuth trên EC2.** `docs/evidence/aws/20261225T070200Z-lab8/`; việc còn lại ở `docs/plans/session-9-screenshots-cleanup.md` |
