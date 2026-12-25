@@ -119,6 +119,72 @@ if (existsSync(join(dir, 'recommendation.json'))) {
   failures += 1;
 }
 
+console.log('AISummary / RemediationPlan contract -> AISummaryResponse / RemediationPlanResponse');
+const rawSummarySample = existsSync(join(dir, 'ai-summary.json'))
+  ? load('ai-summary.json')
+  : {
+      scan_id: scores.scan_id,
+      scope: 'cluster',
+      valid: scores.valid,
+      coverage: scores.coverage,
+      overall_assessment: 'Cluster security assessment sample.',
+      risk_level: 'high',
+      top_priorities: [
+        {
+          finding_id: f.finding_id,
+          title: f.title,
+          severity: 'HIGH',
+          fix_summary: 'Apply remediation patch',
+          estimated_effort: '15m',
+        },
+      ],
+      remediation_phases: [
+        {
+          phase: 'this_sprint',
+          description: 'Address high findings',
+          finding_ids: [f.finding_id],
+          total_estimated_effort: '1h',
+        },
+      ],
+      trend_prediction: null,
+      generated_at: '2026-12-25T00:00:00Z',
+      latency_ms: 420.5,
+      model: 'gemini-3.5-flash-lite',
+    };
+const aiSummary = adapters.toAISummaryResponse(rawSummarySample);
+check(aiSummary.scope === 'cluster', 'aiSummary.scope = cluster');
+check(aiSummary.scan_id === null || isNum(aiSummary.scan_id), 'aiSummary.scan_id is number|null');
+check(typeof aiSummary.valid === 'boolean' && isNum(aiSummary.coverage), 'aiSummary.valid & coverage');
+check(
+  aiSummary.trend_prediction === null ||
+    ['improving', 'stable', 'declining'].includes(aiSummary.trend_prediction),
+  'aiSummary.trend_prediction is enum|null',
+);
+check(
+  aiSummary.top_priorities.every(p => p.severity === p.severity.toLowerCase()),
+  'aiSummary.top_priorities[*].severity normalized lowercase',
+);
+
+const aiPlan = adapters.toRemediationPlanResponse({
+  scan_id: scores.scan_id,
+  scope: 'cluster',
+  valid: scores.valid,
+  coverage: scores.coverage,
+  phases: [
+    {
+      phase: 'immediate',
+      description: 'Fix critical checks',
+      finding_ids: [f.finding_id],
+      total_estimated_effort: '30m',
+    },
+  ],
+  total_findings: 1,
+  total_estimated_effort: '30m',
+  generated_at: '2026-12-25T00:00:00Z',
+});
+check(aiPlan.scope === 'cluster' && isNum(aiPlan.scan_id), 'aiPlan.scope = cluster & scan_id');
+check(typeof aiPlan.valid === 'boolean' && isNum(aiPlan.coverage), 'aiPlan.valid & coverage');
+
 if (failures > 0) {
   console.error(`contract-check: ${failures} failure(s)`);
   process.exit(1);

@@ -2,12 +2,13 @@
 AI Analysis Routes — Part 2 of Compliance Dashboard implementation.
 
 Endpoints:
-  GET  /api/v1/ai/summary           — AI executive security summary (cached by scan_id)
-  GET  /api/v1/ai/remediation-plan  — AI-generated prioritized fix plan (cached by scan_id)
+  GET  /api/v1/ai/summary           — AI executive security summary (cluster-wide, cached by scan_id)
+  GET  /api/v1/ai/remediation-plan  — AI-generated prioritized fix plan (cluster-wide, cached by scan_id)
   POST /api/v1/ai/batch-analyze     — Batch AI recommendation for multiple findings
 
 All endpoints require AI recommender to be initialized (GEMINI_API_KEY set).
-Redis cache keys include `scan_id` so new scans never serve stale summaries/plans (audit 5.4).
+AI Summary & Remediation Plan always target the latest completed cluster-wide scan
+(`scans.namespace_filter IS NULL`, `scope=cluster`) and use v2 Redis cache prefixes (audit 5.4).
 """
 
 from __future__ import annotations
@@ -15,10 +16,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, or_, select
+from sqlalchemy import and_, desc, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db
@@ -26,11 +28,20 @@ from app.models.ai_summary import AISummary, AISummaryRecord, RemediationPlan
 from app.models.finding import FindingRecord, UnifiedComplianceFinding
 from app.models.recommendation import RecommendationRecord
 from app.models.scan import ScanRecord
-from app.models.score import ScoreRecord, ScoreScope
+from app.models.score import ScoreRecord, ScoreResult, ScoreScope
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ai", tags=["AI Analysis"])
+
+_CLUSTER_SCORE_COND = or_(
+    ScoreRecord.scope == ScoreScope.CLUSTER.value,
+    and_(ScoreRecord.scope.is_(None), ScoreRecord.namespace.is_(None)),
+)
+
+_NO_CLUSTER_SCAN_DETAIL = (
+    "No completed cluster-wide scan found. Run a cluster-wide scan (POST /api/v1/scans with body {}) first."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -43,7 +54,7 @@ class BatchAnalyzeRequest(BaseModel):
     strategy: str = Field(default="context_enriched", pattern="^(basic|context_enriched)$")
     scan_id: int | None = Field(
         default=None,
-        description="Optional scan_id; defaults to latest completed scan to avoid duplicates across scans",
+        description="Optional scan_id; defaults to latest completed cluster-wide scan",
     )
 
 
@@ -69,43 +80,42 @@ def _get_recommender(request: Request):
     return rec
 
 
-async def _get_latest_completed_scan_id(db: AsyncSession) -> int | None:
-    """Trả `id` của scan hoàn thành gần nhất, hoặc None nếu chưa có scan nào."""
-    try:
-        result = await db.execute(
-            select(ScanRecord.id)
-            .where(ScanRecord.status == "completed")
-            .order_by(desc(ScanRecord.id))
-            .limit(1)
-        )
-        scan_id = result.scalar_one_or_none()
-        return scan_id if isinstance(scan_id, int) else None
-    except Exception:
-        return None
-
-
-async def _load_latest_findings(db: AsyncSession) -> list[UnifiedComplianceFinding]:
-    """Load findings từ scan gần nhất."""
-    scan_id = await _get_latest_completed_scan_id(db)
-    if scan_id is None:
-        return []
-
+async def _get_latest_completed_cluster_scan_id(db: AsyncSession) -> int | None:
+    """
+    Trả `id` của scan toàn cụm (`namespace_filter IS NULL`) hoàn thành gần nhất,
+    hoặc None nếu chưa có scan toàn cụm nào.
+    """
     result = await db.execute(
-        select(FindingRecord).where(FindingRecord.scan_id == scan_id)
+        select(ScanRecord.id)
+        .where(
+            ScanRecord.status == "completed",
+            ScanRecord.namespace_filter.is_(None),
+        )
+        .order_by(desc(ScanRecord.id))
+        .limit(1)
+    )
+    scan_id = result.scalar_one_or_none()
+    return scan_id if isinstance(scan_id, int) else None
+
+
+async def _load_findings_for_scan(db: AsyncSession, scan_id: int) -> list[UnifiedComplianceFinding]:
+    """Load toàn bộ findings của một `scan_id` cụ thể theo thứ tự DB ổn định."""
+    result = await db.execute(
+        select(FindingRecord)
+        .where(FindingRecord.scan_id == scan_id)
+        .order_by(FindingRecord.id)
     )
     records = result.scalars().all()
     return [r.to_unified() for r in records]
 
 
-async def _load_latest_score(db: AsyncSession):
-    """Load score cluster-wide (hoặc namespace) gần nhất — không lấy điểm workload/hạ tầng (audit 5.3)."""
+async def _load_cluster_score_for_scan(db: AsyncSession, scan_id: int) -> ScoreResult | None:
+    """Load điểm `scope=cluster` của đúng `scan_id` toàn cụm đó."""
     result = await db.execute(
         select(ScoreRecord)
         .where(
-            or_(
-                ScoreRecord.scope.in_([ScoreScope.CLUSTER.value, ScoreScope.NAMESPACE.value]),
-                ScoreRecord.scope.is_(None),
-            )
+            ScoreRecord.scan_id == scan_id,
+            _CLUSTER_SCORE_COND,
         )
         .order_by(desc(ScoreRecord.id))
         .limit(1)
@@ -116,12 +126,47 @@ async def _load_latest_score(db: AsyncSession):
     return record.to_score_result()
 
 
+async def _compute_cluster_trend(
+    db: AsyncSession,
+) -> Literal["improving", "stable", "declining"] | None:
+    """
+    Tính xu hướng từ 2 scan toàn cụm hợp lệ (`valid=true`, có `overall_score`) gần nhất.
+    Trả `None` khi chưa đủ 2 scan toàn cụm hợp lệ.
+    """
+    result = await db.execute(
+        select(ScoreRecord)
+        .join(ScanRecord, ScoreRecord.scan_id == ScanRecord.id)
+        .where(
+            ScanRecord.status == "completed",
+            ScanRecord.namespace_filter.is_(None),
+            _CLUSTER_SCORE_COND,
+            ScoreRecord.valid.is_(True),
+            ScoreRecord.overall_score.is_not(None),
+        )
+        .order_by(desc(ScoreRecord.scanned_at), desc(ScoreRecord.id))
+        .limit(2)
+    )
+    records = list(result.scalars().all())
+    if len(records) < 2:
+        return None
+    latest_score = records[0].overall_score
+    prev_score = records[1].overall_score
+    if latest_score is None or prev_score is None:
+        return None
+    delta = float(latest_score) - float(prev_score)
+    if delta >= 0.1:
+        return "improving"
+    if delta <= -0.1:
+        return "declining"
+    return "stable"
+
+
 def _summary_cache_key(scan_id: int) -> str:
-    return f"ai:summary:scan:{scan_id}"
+    return f"ai:v2:summary:scan:{scan_id}"
 
 
 def _plan_cache_key(scan_id: int) -> str:
-    return f"ai:remediation-plan:scan:{scan_id}"
+    return f"ai:v2:remediation-plan:scan:{scan_id}"
 
 
 # ---------------------------------------------------------------------------
@@ -135,39 +180,44 @@ async def get_ai_summary(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Generate (or fetch cached) AI executive summary cho scan gần nhất.
+    Generate (or fetch cached) AI executive summary cho scan toàn cụm gần nhất.
 
-    - Cache key theo `scan_id`: `ai:summary:scan:{scan_id}` (TTL 30 phút)
-    - Scan mới tự động bỏ qua cache cũ (audit 5.4)
-    - Lưu vào bảng `ai_summaries` kèm model, token và chi phí ước tính
+    - Luôn chọn scan toàn cụm (`scans.namespace_filter IS NULL`), lấy finding & điểm `scope=cluster` cùng `scan_id`.
+    - Cache key v2 theo `scan_id`: `ai:v2:summary:scan:{scan_id}` (TTL 30 phút).
+    - Server tự điền `generated_at` và `trend_prediction` (từ 2 scan toàn cụm hợp lệ gần nhất).
     """
     cache = getattr(request.app.state, "cache", None)
-    scan_id = await _get_latest_completed_scan_id(db)
+    scan_id = await _get_latest_completed_cluster_scan_id(db)
+    if scan_id is None:
+        raise HTTPException(status_code=404, detail=_NO_CLUSTER_SCAN_DETAIL)
 
-    if cache and scan_id is not None:
+    if cache:
         cached = await cache.get_json(_summary_cache_key(scan_id))
         if cached:
             logger.info("AI summary served from cache: scan_id=%d", scan_id)
             return AISummary.model_validate(cached)
 
-    findings = await _load_latest_findings(db)
+    score = await _load_cluster_score_for_scan(db, scan_id)
+    if score is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No cluster-wide score data found for scan {scan_id}.",
+        )
+
+    findings = await _load_findings_for_scan(db, scan_id)
     if not findings:
-        raise HTTPException(status_code=404, detail="No scan data found. Run a scan first.")
-
-    score = await _load_latest_score(db)
-    if not score:
-        raise HTTPException(status_code=404, detail="No score data found.")
-
-    if scan_id is None and isinstance(getattr(score, "scan_id", None), int):
-        scan_id = score.scan_id
-        if cache:
-            cached = await cache.get_json(_summary_cache_key(scan_id))
-            if cached:
-                logger.info("AI summary served from cache: scan_id=%d", scan_id)
-                return AISummary.model_validate(cached)
+        raise HTTPException(
+            status_code=404,
+            detail=f"No findings found for cluster-wide scan {scan_id}.",
+        )
 
     recommender = _get_recommender(request)
-    summary = await recommender.generate_summary(findings, score)
+    trend = await _compute_cluster_trend(db) if score.valid else None
+    summary = await recommender.generate_summary(
+        findings,
+        score,
+        trend_prediction=trend,
+    )
 
     try:
         record = AISummaryRecord(
@@ -185,7 +235,7 @@ async def get_ai_summary(
     except Exception as e:
         logger.warning("Failed to persist AI summary: %s", e)
 
-    if cache and scan_id is not None:
+    if cache:
         try:
             await cache.set_json(_summary_cache_key(scan_id), summary.model_dump(mode="json"), ttl=1800)
         except Exception as e:
@@ -204,27 +254,39 @@ async def get_remediation_plan(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Generate AI-prioritized remediation plan cho scan gần nhất.
+    Generate AI-prioritized remediation plan cho scan toàn cụm gần nhất.
 
-    Cache key theo `scan_id`: `ai:remediation-plan:scan:{scan_id}` (TTL 30 phút).
+    Cache key v2 theo `scan_id`: `ai:v2:remediation-plan:scan:{scan_id}` (TTL 30 phút).
     """
     cache = getattr(request.app.state, "cache", None)
-    scan_id = await _get_latest_completed_scan_id(db)
+    scan_id = await _get_latest_completed_cluster_scan_id(db)
+    if scan_id is None:
+        raise HTTPException(status_code=404, detail=_NO_CLUSTER_SCAN_DETAIL)
 
-    if cache and scan_id is not None:
+    if cache:
         cached = await cache.get_json(_plan_cache_key(scan_id))
         if cached:
             logger.info("Remediation plan served from cache: scan_id=%d", scan_id)
             return RemediationPlan.model_validate(cached)
 
-    findings = await _load_latest_findings(db)
+    score = await _load_cluster_score_for_scan(db, scan_id)
+    if score is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No cluster-wide score data found for scan {scan_id}.",
+        )
+
+    findings = await _load_findings_for_scan(db, scan_id)
     if not findings:
-        raise HTTPException(status_code=404, detail="No scan data found. Run a scan first.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"No findings found for cluster-wide scan {scan_id}.",
+        )
 
     recommender = _get_recommender(request)
-    plan = await recommender.generate_remediation_plan(findings)
+    plan = await recommender.generate_remediation_plan(findings, score_result=score)
 
-    if cache and scan_id is not None:
+    if cache:
         try:
             await cache.set_json(_plan_cache_key(scan_id), plan.model_dump(mode="json"), ttl=1800)
         except Exception as e:
@@ -244,24 +306,30 @@ async def batch_analyze(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Batch AI recommendation for multiple finding IDs (lọc theo `scan_id` hoặc scan gần nhất).
-    Ghi `RecommendationRecord` cho từng kết quả và lỗi.
+    Batch AI recommendation for multiple finding IDs.
+    Khi thiếu `scan_id`, luôn chọn scan toàn cụm hoàn thành mới nhất (tránh lấy nhầm scan lẻ
+    theo namespace hoặc quét trùng lặp qua mọi scan lịch sử).
     """
-    recommender = _get_recommender(request)
-
     target_scan_id = body.scan_id
     if target_scan_id is None:
-        target_scan_id = await _get_latest_completed_scan_id(db)
+        target_scan_id = await _get_latest_completed_cluster_scan_id(db)
+        if target_scan_id is None:
+            raise HTTPException(
+                status_code=404,
+                detail="No completed cluster-wide scan found. Provide scan_id or run a cluster-wide scan first.",
+            )
 
-    stmt = select(FindingRecord).where(FindingRecord.finding_id.in_(body.finding_ids))
-    if target_scan_id is not None:
-        stmt = stmt.where(FindingRecord.scan_id == target_scan_id)
+    stmt = select(FindingRecord).where(
+        FindingRecord.finding_id.in_(body.finding_ids),
+        FindingRecord.scan_id == target_scan_id,
+    )
 
     result = await db.execute(stmt)
     records = result.scalars().all()
     if not records:
         raise HTTPException(status_code=404, detail="No findings found for given IDs.")
 
+    recommender = _get_recommender(request)
     pairs = [(r, r.to_unified()) for r in records]
 
     async def _run_one(rec_row: FindingRecord, uf: UnifiedComplianceFinding):

@@ -154,7 +154,7 @@ export interface AIRecommendation {
 export interface PriorityFix {
   finding_id: string;
   title: string;
-  severity: string;
+  severity: 'critical' | 'high' | 'medium' | 'low' | 'info' | string;
   fix_summary: string;
   estimated_effort: string;
 }
@@ -167,20 +167,37 @@ export interface RemediationPhase {
 }
 
 export interface AISummaryResponse {
+  scan_id: number | null;
+  scope: 'cluster';
+  valid: boolean;
+  coverage: number;
   overall_assessment: string;
   risk_level: 'critical' | 'high' | 'moderate' | 'low';
   top_priorities: PriorityFix[];
   remediation_phases: RemediationPhase[];
-  trend_prediction: 'improving' | 'stable' | 'declining';
+  trend_prediction: 'improving' | 'stable' | 'declining' | null;
   generated_at: string;
   latency_ms: number;
+  model?: string | null;
+  input_tokens?: number;
+  output_tokens?: number;
+  estimated_cost_usd?: number;
 }
 
 export interface RemediationPlanResponse {
+  scan_id: number | null;
+  scope: 'cluster';
+  valid: boolean;
+  coverage: number;
   phases: RemediationPhase[];
   total_findings: number;
   total_estimated_effort: string;
   generated_at: string;
+  latency_ms?: number;
+  model?: string | null;
+  input_tokens?: number;
+  output_tokens?: number;
+  estimated_cost_usd?: number;
 }
 
 export interface BatchAnalyzeRequest {

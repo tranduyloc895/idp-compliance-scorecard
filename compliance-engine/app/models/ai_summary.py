@@ -8,7 +8,7 @@ Lưu kết quả AI executive summary và remediation plan để:
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -27,7 +27,7 @@ class PriorityFix(BaseModel):
 
     finding_id: str = Field(..., description="Finding identifier")
     title: str = Field(..., description="Short human-readable title")
-    severity: str = Field(..., description="Severity level")
+    severity: str = Field(..., description="Severity level (lowercase)")
     fix_summary: str = Field(..., description="1-line fix description")
     estimated_effort: str = Field(
         ...,
@@ -54,8 +54,26 @@ class RemediationPhase(BaseModel):
 
 
 class AISummary(BaseModel):
-    """AI executive security summary — output từ Gemini."""
+    """AI executive security summary — phạm vi toàn cụm (`scope=cluster`)."""
 
+    scan_id: int | None = Field(
+        default=None,
+        description="ID của scan toàn cụm mà summary này mô tả",
+    )
+    scope: Literal["cluster"] = Field(
+        default="cluster",
+        description="Phạm vi cố định: toàn cụm (cluster-wide)",
+    )
+    valid: bool = Field(
+        default=True,
+        description="True khi scan toàn cụm có đủ mọi nguồn dữ liệu bắt buộc",
+    )
+    coverage: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="Độ phủ trọng số các miền có dữ liệu (0–1)",
+    )
     overall_assessment: str = Field(
         ...,
         description="2-3 sentence security posture narrative",
@@ -72,13 +90,13 @@ class AISummary(BaseModel):
         default_factory=list,
         description="3-phase remediation roadmap",
     )
-    trend_prediction: Literal["improving", "stable", "declining"] = Field(
-        default="stable",
-        description="Security posture trend prediction",
+    trend_prediction: Literal["improving", "stable", "declining"] | None = Field(
+        default=None,
+        description="Xu hướng tính bởi server từ 2 scan toàn cụm hợp lệ gần nhất; null khi chưa đủ dữ liệu",
     )
     generated_at: datetime = Field(
-        default_factory=datetime.utcnow,
-        description="Timestamp khi summary được generate",
+        default_factory=lambda: datetime.now(UTC),
+        description="Timestamp UTC do server gán khi summary được sinh",
     )
     latency_ms: float = Field(
         default=0.0,
@@ -91,18 +109,36 @@ class AISummary(BaseModel):
 
 
 class RemediationPlan(BaseModel):
-    """AI-generated prioritized remediation plan."""
+    """AI-generated prioritized remediation plan — phạm vi toàn cụm (`scope=cluster`)."""
 
+    scan_id: int | None = Field(
+        default=None,
+        description="ID của scan toàn cụm mà plan này mô tả",
+    )
+    scope: Literal["cluster"] = Field(
+        default="cluster",
+        description="Phạm vi cố định: toàn cụm (cluster-wide)",
+    )
+    valid: bool = Field(
+        default=True,
+        description="True khi scan toàn cụm có đủ mọi nguồn dữ liệu bắt buộc",
+    )
+    coverage: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="Độ phủ trọng số các miền có dữ liệu (0–1)",
+    )
     phases: list[RemediationPhase] = Field(
         default_factory=list,
         description="3-phase remediation roadmap",
     )
-    total_findings: int = Field(0, ge=0, description="Total findings covered")
+    total_findings: int = Field(0, ge=0, description="Total failed check findings covered")
     total_estimated_effort: str = Field(
         ...,
         description="Total effort across all phases",
     )
-    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     latency_ms: float = Field(default=0.0)
     model: str | None = Field(default=None)
     input_tokens: int = Field(default=0, ge=0)
@@ -147,4 +183,6 @@ class AISummaryRecord(Base):
         """Reconstruct Pydantic model từ ORM record."""
         data = self.summary_json.copy()
         data["latency_ms"] = self.latency_ms or 0.0
+        if self.scan_id is not None and data.get("scan_id") is None:
+            data["scan_id"] = self.scan_id
         return AISummary.model_validate(data)

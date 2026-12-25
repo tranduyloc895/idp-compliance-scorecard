@@ -17,14 +17,15 @@ import json
 import logging
 import re
 import time
+from datetime import UTC, datetime
 from typing import Literal
 
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-from app.models.ai_summary import AISummary, RemediationPlan
-from app.models.finding import UnifiedComplianceFinding
+from app.models.ai_summary import AISummary, PriorityFix, RemediationPhase, RemediationPlan
+from app.models.finding import FindingStatus, FindingType, UnifiedComplianceFinding
 from app.models.recommendation import AIRecommendation
 from app.recommender.prompts import (
     build_basic_prompt,
@@ -176,6 +177,151 @@ class AIRecommendationSchema(BaseModel):
 
 
 RESPONSE_SCHEMA_JSON = json.dumps(AIRecommendationSchema.model_json_schema(), indent=2)
+
+_SEVERITY_RANK: dict[str, int] = {
+    "critical": 0,
+    "high": 1,
+    "medium": 2,
+    "low": 3,
+    "info": 4,
+}
+_RE_TRV_IMG_GROUP = re.compile(r"^(TRV-IMG-(?:CRITICAL|HIGH|MEDIUM))\b", re.IGNORECASE)
+_RE_KYV_GROUP = re.compile(r"^(KYV-[a-z0-9-]+?)-(?:[0-9a-f]{8}|\d+)$", re.IGNORECASE)
+
+
+class AISummaryGeminiSchema(BaseModel):
+    """
+    Schema gửi sang Gemini cho Executive Summary.
+    Bỏ `generated_at` và `trend_prediction` — hai trường này do server tự tính (D2).
+    """
+
+    overall_assessment: str = Field(
+        ...,
+        description="2-3 sentence security posture narrative",
+    )
+    risk_level: Literal["critical", "high", "moderate", "low"] = Field(
+        ...,
+        description="Overall risk classification",
+    )
+    top_priorities: list[PriorityFix] = Field(
+        default_factory=list,
+        description="Top 3 priority fixes using finding_id from input and lowercase severity",
+    )
+    remediation_phases: list[RemediationPhase] = Field(
+        default_factory=list,
+        description="3-phase remediation roadmap referencing only input finding_ids",
+    )
+
+
+class RemediationPlanGeminiSchema(BaseModel):
+    """Schema gửi sang Gemini cho Remediation Plan (bỏ `generated_at` — server tự điền)."""
+
+    phases: list[RemediationPhase] = Field(
+        default_factory=list,
+        description="3-phase remediation roadmap referencing only input finding_ids",
+    )
+    total_estimated_effort: str = Field(
+        ...,
+        description="Total effort across all phases",
+    )
+
+
+def _policy_check_group_key(finding: UnifiedComplianceFinding) -> tuple[str, str]:
+    """Khóa gộp các finding FAIL cùng một policy/check trên nhiều workload."""
+    meta = finding.raw_metadata or {}
+    src = finding.source.strip().lower()
+    policy = meta.get("policy")
+    if isinstance(policy, str) and policy.strip():
+        return (src, f"policy:{policy.strip().lower()}")
+    m_trv = _RE_TRV_IMG_GROUP.match(finding.finding_id)
+    if m_trv:
+        return ("trivy", m_trv.group(1).upper())
+    m_kyv = _RE_KYV_GROUP.match(finding.finding_id)
+    if m_kyv:
+        return ("kyverno", m_kyv.group(1).lower())
+    if src == "kube-bench":
+        return ("kube-bench", finding.finding_id.strip().upper())
+    return (src, finding.title.strip().lower())
+
+
+def prepare_grouped_failed_checks(
+    findings: list[UnifiedComplianceFinding],
+    *,
+    max_groups: int = 30,
+) -> tuple[str, set[str], dict[str, int], int, int, int]:
+    """
+    Chuẩn bị đầu vào dùng chung cho AI Summary và Remediation Plan:
+      - Chỉ đếm trên `finding_type=check` (khớp `/scores`), CVE (`vulnerability`) chỉ để tham khảo.
+      - Xếp ổn định `Critical -> High -> Medium -> Low`.
+      - Gộp các finding cùng policy/check thành 1 dòng kèm số workload bị ảnh hưởng,
+        tên workload và namespace trên từng dòng để một policy lặp 87 lần không chiếm hết chỗ.
+    """
+    check_findings = [f for f in findings if f.finding_type == FindingType.CHECK]
+    failed_checks = [f for f in check_findings if f.status == FindingStatus.FAIL]
+    supplementary_cves = sum(
+        1
+        for f in findings
+        if f.finding_type == FindingType.VULNERABILITY and f.status == FindingStatus.FAIL
+    )
+
+    sev_counts: dict[str, int] = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    for f in failed_checks:
+        sv = f.severity.value.strip().lower()
+        if sv in sev_counts:
+            sev_counts[sv] += 1
+
+    # Python Timsort đảm bảo thứ tự ổn định trong cùng mức severity
+    ordered_failed = sorted(
+        failed_checks,
+        key=lambda f: _SEVERITY_RANK.get(f.severity.value.strip().lower(), 99),
+    )
+
+    groups_order: list[tuple[str, str]] = []
+    groups_map: dict[tuple[str, str], list[UnifiedComplianceFinding]] = {}
+    for f in ordered_failed:
+        gkey = _policy_check_group_key(f)
+        if gkey not in groups_map:
+            groups_order.append(gkey)
+            groups_map[gkey] = []
+        groups_map[gkey].append(f)
+
+    shown_keys = groups_order[:max_groups]
+    lines: list[str] = []
+    allowed_finding_ids: set[str] = set()
+
+    for gkey in shown_keys:
+        members = groups_map[gkey]
+        rep = members[0]
+        unique_targets: list[str] = []
+        seen_targets: set[str] = set()
+        for m in members:
+            allowed_finding_ids.add(m.finding_id)
+            ns = m.resource.namespace or "cluster-wide"
+            wl_kind = m.workload_kind or m.resource.kind
+            wl_name = m.workload_name or m.resource.name
+            target = f"{ns}/{wl_kind}/{wl_name}"
+            if target not in seen_targets:
+                seen_targets.add(target)
+                unique_targets.append(target)
+
+        affected_count = len(unique_targets)
+        preview = ", ".join(unique_targets[:5])
+        if affected_count > 5:
+            preview += f" (+{affected_count - 5} more)"
+
+        lines.append(
+            f"- [{rep.severity.value.upper()}] {rep.finding_id}: {rep.title} "
+            f"(source={rep.source}, affected_workloads={affected_count}: {preview})"
+        )
+
+    return (
+        "\n".join(lines),
+        allowed_finding_ids,
+        sev_counts,
+        len(check_findings),
+        len(failed_checks),
+        supplementary_cves,
+    )
 
 
 class AIRecommender:
@@ -383,15 +529,20 @@ class AIRecommender:
         self,
         findings: list[UnifiedComplianceFinding],
         score_result,  # ScoreResult — avoid circular import
+        *,
+        trend_prediction: Literal["improving", "stable", "declining"] | None = None,
     ) -> AISummary:
         """
-        Generate AI executive summary từ toàn bộ findings + score.
+        Generate AI executive summary cho scan toàn cụm (`scope=cluster`).
         """
-        failed = [f for f in findings if f.status.value == "fail"][:10]
-        findings_summary = "\n".join(
-            f"- [{f.severity.value.upper()}] {f.finding_id}: {f.title} ({f.source})"
-            for f in failed
-        )
+        (
+            findings_summary,
+            allowed_finding_ids,
+            sev_counts,
+            total_check_findings,
+            total_failed_checks,
+            supplementary_cves,
+        ) = prepare_grouped_failed_checks(findings)
 
         domain_scores_text = "\n".join(
             (
@@ -402,49 +553,95 @@ class AIRecommender:
             for d in score_result.domains
         )
 
-        sev_counts: dict[str, int] = {"critical": 0, "high": 0, "medium": 0, "low": 0}
-        for f in failed:
-            sv = f.severity.value
-            if sv in sev_counts:
-                sev_counts[sv] += 1
+        scan_id = getattr(score_result, "scan_id", None)
+        is_valid = bool(getattr(score_result, "valid", True))
+        raw_cov = getattr(score_result, "coverage", None)
+        coverage = float(raw_cov) if raw_cov is not None else 1.0
+        bad_sources = [
+            f"{src} ({getattr(st, 'value', st)})"
+            for src, st in (getattr(score_result, "sources", None) or {}).items()
+            if getattr(st, "value", st) != "ok"
+        ]
 
-        response_schema = json.dumps(AISummary.model_json_schema(), indent=2)
+        response_schema = json.dumps(AISummaryGeminiSchema.model_json_schema(), indent=2)
 
         prompt = build_executive_summary_prompt(
             overall_score=score_result.overall_score,
             classification=score_result.classification.value if score_result.classification else "unknown",
             domain_scores=domain_scores_text,
-            total_findings=len(findings),
+            total_findings=total_check_findings,
             critical=sev_counts["critical"],
             high=sev_counts["high"],
             medium=sev_counts["medium"],
             low=sev_counts["low"],
             findings_summary=findings_summary,
             response_schema=response_schema,
+            scan_id=scan_id,
+            valid=is_valid,
+            coverage=coverage,
+            bad_sources=bad_sources,
+            total_failed_checks=total_failed_checks,
+            supplementary_cve_count=supplementary_cves,
         )
 
         start_time = time.perf_counter()
         try:
-            response = await self._call_gemini_with_schema(prompt, AISummary)
+            response = await self._call_gemini_with_schema(prompt, AISummaryGeminiSchema)
             latency_ms = (time.perf_counter() - start_time) * 1000
             input_tokens, output_tokens = extract_usage_tokens(response)
             cost_usd = estimate_cost_usd(self.model, input_tokens, output_tokens)
 
-            summary = AISummary.model_validate_json(response.text)
-            summary.latency_ms = round(latency_ms, 2)
-            summary.model = self.model
-            summary.input_tokens = input_tokens
-            summary.output_tokens = output_tokens
-            summary.estimated_cost_usd = cost_usd
+            parsed = AISummaryGeminiSchema.model_validate_json(response.text)
+
+            dropped_ids = 0
+            sanitized_priorities: list[PriorityFix] = []
+            for p in parsed.top_priorities:
+                if p.finding_id not in allowed_finding_ids:
+                    dropped_ids += 1
+                    continue
+                sanitized_priorities.append(
+                    p.model_copy(update={"severity": p.severity.strip().lower()})
+                )
+
+            sanitized_phases: list[RemediationPhase] = []
+            for ph in parsed.remediation_phases:
+                kept_fids = [fid for fid in ph.finding_ids if fid in allowed_finding_ids]
+                dropped_ids += len(ph.finding_ids) - len(kept_fids)
+                sanitized_phases.append(ph.model_copy(update={"finding_ids": kept_fids}))
+
+            if dropped_ids > 0:
+                logger.warning(
+                    "AI summary dropped %d unknown finding_id(s) not present in scan input",
+                    dropped_ids,
+                )
+
+            summary = AISummary(
+                scan_id=scan_id,
+                scope="cluster",
+                valid=is_valid,
+                coverage=coverage,
+                overall_assessment=parsed.overall_assessment,
+                risk_level=parsed.risk_level,
+                top_priorities=sanitized_priorities,
+                remediation_phases=sanitized_phases,
+                trend_prediction=trend_prediction,
+                generated_at=datetime.now(UTC),
+                latency_ms=round(latency_ms, 2),
+                model=self.model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                estimated_cost_usd=cost_usd,
+            )
 
             logger.info(
-                "AI summary generated: risk=%s latency=%.1fms tokens=%d/%d cost=$%.6f findings=%d",
+                "AI summary generated: scan_id=%s risk=%s latency=%.1fms tokens=%d/%d cost=$%.6f checks=%d",
+                scan_id,
                 summary.risk_level,
                 latency_ms,
                 input_tokens,
                 output_tokens,
                 cost_usd,
-                len(findings),
+                total_check_findings,
             )
             return summary
 
@@ -456,41 +653,76 @@ class AIRecommender:
     async def generate_remediation_plan(
         self,
         findings: list[UnifiedComplianceFinding],
+        *,
+        score_result=None,
     ) -> RemediationPlan:
-        """Generate prioritized remediation plan từ findings."""
-        failed = [f for f in findings if f.status.value == "fail"]
-        violations_detail = "\n".join(
-            f"- [{f.severity.value.upper()}] {f.finding_id}: {f.title}\n"
-            f"  Resource: {f.resource.kind}/{f.resource.name} | Source: {f.source}\n"
-            f"  Description: {f.description[:200]}"
-            for f in failed[:20]
-        )
+        """Generate prioritized remediation plan cho scan toàn cụm (`scope=cluster`)."""
+        (
+            violations_detail,
+            allowed_finding_ids,
+            _sev_counts,
+            _total_check_findings,
+            total_failed_checks,
+            _supplementary_cves,
+        ) = prepare_grouped_failed_checks(findings)
 
-        response_schema = json.dumps(RemediationPlan.model_json_schema(), indent=2)
+        scan_id = getattr(score_result, "scan_id", None) if score_result is not None else None
+        is_valid = bool(getattr(score_result, "valid", True)) if score_result is not None else True
+        raw_cov = getattr(score_result, "coverage", None) if score_result is not None else None
+        coverage = float(raw_cov) if raw_cov is not None else 1.0
+
+        response_schema = json.dumps(RemediationPlanGeminiSchema.model_json_schema(), indent=2)
         prompt = build_remediation_plan_prompt(
             violations_detail=violations_detail,
             response_schema=response_schema,
+            scan_id=scan_id,
+            valid=is_valid,
+            coverage=coverage,
         )
 
         start_time = time.perf_counter()
         try:
-            response = await self._call_gemini_with_schema(prompt, RemediationPlan)
+            response = await self._call_gemini_with_schema(prompt, RemediationPlanGeminiSchema)
             latency_ms = (time.perf_counter() - start_time) * 1000
             input_tokens, output_tokens = extract_usage_tokens(response)
             cost_usd = estimate_cost_usd(self.model, input_tokens, output_tokens)
 
-            plan = RemediationPlan.model_validate_json(response.text)
-            plan.total_findings = len(failed)
-            plan.latency_ms = round(latency_ms, 2)
-            plan.model = self.model
-            plan.input_tokens = input_tokens
-            plan.output_tokens = output_tokens
-            plan.estimated_cost_usd = cost_usd
+            parsed = RemediationPlanGeminiSchema.model_validate_json(response.text)
+
+            dropped_ids = 0
+            sanitized_phases: list[RemediationPhase] = []
+            for ph in parsed.phases:
+                kept_fids = [fid for fid in ph.finding_ids if fid in allowed_finding_ids]
+                dropped_ids += len(ph.finding_ids) - len(kept_fids)
+                sanitized_phases.append(ph.model_copy(update={"finding_ids": kept_fids}))
+
+            if dropped_ids > 0:
+                logger.warning(
+                    "Remediation plan dropped %d unknown finding_id(s) not present in scan input",
+                    dropped_ids,
+                )
+
+            plan = RemediationPlan(
+                scan_id=scan_id,
+                scope="cluster",
+                valid=is_valid,
+                coverage=coverage,
+                phases=sanitized_phases,
+                total_findings=total_failed_checks,
+                total_estimated_effort=parsed.total_estimated_effort,
+                generated_at=datetime.now(UTC),
+                latency_ms=round(latency_ms, 2),
+                model=self.model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                estimated_cost_usd=cost_usd,
+            )
 
             logger.info(
-                "Remediation plan generated: phases=%d findings=%d latency=%.1fms tokens=%d/%d",
+                "Remediation plan generated: scan_id=%s phases=%d failed_checks=%d latency=%.1fms tokens=%d/%d",
+                scan_id,
                 len(plan.phases),
-                len(failed),
+                total_failed_checks,
                 latency_ms,
                 input_tokens,
                 output_tokens,

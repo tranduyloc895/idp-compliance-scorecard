@@ -207,9 +207,15 @@ class TestGenerateSummary:
         mock_response.text = mock_ai_summary_response
         rec._call_gemini_with_schema = AsyncMock(return_value=mock_response)
 
-        summary = await rec.generate_summary(sample_findings, sample_score)
+        summary = await rec.generate_summary(
+            sample_findings,
+            sample_score,
+            trend_prediction="stable",
+        )
 
         assert isinstance(summary, AISummary)
+        assert summary.scan_id == 1
+        assert summary.scope == "cluster"
         assert summary.risk_level == "high"
         assert summary.overall_assessment != ""
         assert len(summary.top_priorities) == 1

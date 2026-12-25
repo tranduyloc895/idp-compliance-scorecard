@@ -230,33 +230,38 @@ def build_context_enriched_prompt(
 # ---------------------------------------------------------------------------
 
 EXECUTIVE_SUMMARY_PROMPT = """\
-You are a Kubernetes security expert reviewing a compliance scan report for a production cluster.
+You are a Kubernetes security expert reviewing a cluster-wide compliance scan report for a production cluster.
 
-## Scan Results
-- Overall Score: {overall_score}/100 ({classification})
+## Scan Results (Cluster-Wide)
+- Scan ID: {scan_id} (scope: cluster)
+- Data Validity & Coverage: {coverage_line}
+- Overall Score: {score_line}
 - Domain Scores:
 {domain_scores}
-- Total Findings: {total_findings} (Critical: {critical}, High: {high}, Medium: {medium}, Low: {low})
-
-## Top Findings Summary
+- Total Check Findings: {total_findings} | Failed Checks: {total_failed_checks} (Critical: {critical}, High: {high}, Medium: {medium}, Low: {low})
+{cve_note}
+## Failing Policy/Check Groups (ordered Critical -> High -> Medium -> Low)
 {findings_summary}
 
 Provide a security executive summary as a JSON response with:
-1. overall_assessment: Security posture analysis (2-3 sentences, actionable)
+1. overall_assessment: Security posture analysis (2-3 sentences, actionable; if valid=false, explicitly mention that scan data coverage is incomplete)
 2. risk_level: "critical" | "high" | "moderate" | "low"
-3. top_priorities: Top 3 fixes (max 3 items) each with finding_id, title, severity, fix_summary (1-line), estimated_effort
+3. top_priorities: Top 3 fixes (max 3 items) each with finding_id (MUST be copied verbatim from the list above), title, severity (lowercase: "critical" | "high" | "medium" | "low"), fix_summary (1-line), estimated_effort
 4. remediation_phases: Three phases — immediate (CRITICAL, fix today), this_sprint (HIGH, fix this week), backlog (MEDIUM/LOW, schedule)
-   Each phase: phase, description, finding_ids, total_estimated_effort
-5. trend_prediction: "improving" | "stable" | "declining"
+   Each phase: phase, description, finding_ids (ONLY finding_id values present in the list above), total_estimated_effort
 
 Response schema:
 {response_schema}
 """
 
 REMEDIATION_PLAN_PROMPT = """\
-You are a Kubernetes security expert creating a prioritized remediation plan for a Kubernetes cluster.
+You are a Kubernetes security expert creating a prioritized remediation plan for a cluster-wide Kubernetes compliance scan.
 
-## Violations to Fix
+## Scan Context
+- Scan ID: {scan_id} (scope: cluster)
+- Data Validity & Coverage: {coverage_line}
+
+## Failing Policy/Check Groups to Fix (ordered Critical -> High -> Medium -> Low)
 {violations_detail}
 
 Create a prioritized remediation plan. Organize by urgency:
@@ -267,7 +272,7 @@ Create a prioritized remediation plan. Organize by urgency:
 For each phase provide:
 - phase: "immediate" | "this_sprint" | "backlog"
 - description: brief phase description
-- finding_ids: list of finding IDs in this phase
+- finding_ids: list of finding IDs in this phase (MUST ONLY use finding_id values from the list above)
 - total_estimated_effort: aggregated effort estimate for the phase
 
 Response schema:
@@ -286,18 +291,48 @@ def build_executive_summary_prompt(
     low: int,
     findings_summary: str,
     response_schema: str,
+    *,
+    scan_id: int | None = None,
+    valid: bool = True,
+    coverage: float = 1.0,
+    bad_sources: list[str] | None = None,
+    total_failed_checks: int | None = None,
+    supplementary_cve_count: int = 0,
 ) -> str:
-    """Build executive summary prompt."""
+    """Build executive summary prompt (handling valid=false like /scores and recording coverage)."""
+    cov_pct = round(max(0.0, min(1.0, coverage)) * 100)
+    if valid and overall_score is not None:
+        coverage_line = f"valid=true, coverage={cov_pct}% ({coverage:.2f})"
+        score_line = f"{round(overall_score, 1)}/100 ({classification})"
+    else:
+        missing_str = f"; missing/error sources: {', '.join(bad_sources)}" if bad_sources else ""
+        partial_note = (
+            f"partial domain-only value={round(overall_score, 1)} — NOT a valid cluster score"
+            if overall_score is not None
+            else "no domain data available"
+        )
+        coverage_line = f"valid=false, coverage={cov_pct}% ({coverage:.2f}) — INCOMPLETE SCAN DATA{missing_str}"
+        score_line = f"INVALID / INCOMPLETE ({partial_note})"
+
+    failed_total = total_failed_checks if total_failed_checks is not None else (critical + high + medium + low)
+    cve_note = (
+        f"- Supplementary Trivy CVE detail records (not counted in check totals above): {supplementary_cve_count}\n"
+        if supplementary_cve_count > 0
+        else ""
+    )
     return EXECUTIVE_SUMMARY_PROMPT.format(
-        overall_score=round(overall_score, 1) if overall_score is not None else "N/A (no data)",
-        classification=classification,
+        scan_id=scan_id if scan_id is not None else "unknown",
+        coverage_line=coverage_line,
+        score_line=score_line,
         domain_scores=domain_scores,
         total_findings=total_findings,
+        total_failed_checks=failed_total,
         critical=critical,
         high=high,
         medium=medium,
         low=low,
-        findings_summary=findings_summary,
+        cve_note=cve_note,
+        findings_summary=findings_summary or "- (No failed check findings)",
         response_schema=response_schema,
     )
 
@@ -305,10 +340,22 @@ def build_executive_summary_prompt(
 def build_remediation_plan_prompt(
     violations_detail: str,
     response_schema: str,
+    *,
+    scan_id: int | None = None,
+    valid: bool = True,
+    coverage: float = 1.0,
 ) -> str:
     """Build remediation plan prompt."""
+    cov_pct = round(max(0.0, min(1.0, coverage)) * 100)
+    coverage_line = (
+        f"valid=true, coverage={cov_pct}% ({coverage:.2f})"
+        if valid
+        else f"valid=false, coverage={cov_pct}% ({coverage:.2f}) — INCOMPLETE SCAN DATA"
+    )
     return REMEDIATION_PLAN_PROMPT.format(
-        violations_detail=violations_detail,
+        scan_id=scan_id if scan_id is not None else "unknown",
+        coverage_line=coverage_line,
+        violations_detail=violations_detail or "- (No failed check findings)",
         response_schema=response_schema,
     )
 
