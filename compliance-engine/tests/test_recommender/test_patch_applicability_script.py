@@ -33,7 +33,7 @@ def _pod(**status):
 
 def test_refuses_non_kind_context(mod):
     with pytest.raises(SystemExit, match="only kind-"):
-        mod.Cluster("arn:aws:eks:us-east-1:000000000000:cluster/ecommerce-cluster")
+        mod.Cluster("ecommerce-cluster")
 
 
 def test_saved_outputs_contain_the_63_planned_patches(mod):

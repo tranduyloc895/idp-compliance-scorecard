@@ -459,26 +459,34 @@ def control_cases() -> list[tuple[str, str, str, str]]:
 def verify_controls(checker: Checker, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Manifest gốc phải tái hiện vi phạm và chạy được; các ca đối chứng phải ra đúng bước."""
     problems: list[str] = []
-    rows: list[dict[str, Any]] = []
     for sid, workload in KYVERNO_SAMPLES.items():
         policy = policy_from_finding_id(next(r["finding_id"] for r in raw if r["sample_id"] == sid))
         if checker.before[workload].get(policy) != "fail":
             problems.append(f"{sid}: baseline {workload} does not violate {policy}")
-    for i, (name, manifest) in enumerate(checker.live.items()):
+
+    def baseline(item: tuple[int, tuple[str, dict[str, Any]]]) -> tuple[dict[str, Any], str]:
+        i, (name, manifest) = item
         ok, why, images = runtime_check(
             checker.cluster, manifest, f"baseline-{i}", ready_timeout=checker.ready_timeout, observe=checker.observe
         )
-        rows.append({"control": f"baseline {name}", "expected": "runs", "actual": "runs" if ok else why, "images": images})
-        if not ok:
-            problems.append(f"baseline {name} is not healthy: {why}")
-    for i, (name, policy, text, expected) in enumerate(control_cases()):
+        row = {"control": f"baseline {name}", "expected": "runs", "actual": "runs" if ok else why, "images": images}
+        return row, "" if ok else f"baseline {name} is not healthy: {why}"
+
+    def control(item: tuple[int, tuple[str, str, str, str]]) -> tuple[dict[str, Any], str]:
+        i, (name, policy, text, expected) = item
         res = checker.check(PatchResult("CTRL", name, 1, "workload-a-poor", policy), text, f"control-{i}")
-        rows.append({
-            "control": name, "expected": expected or "all pass",
-            "actual": f"{res.failed_stage}: {res.reason}" if res.failed_stage else "all pass", "images": res.image_ids,
-        })  # fmt: skip
-        if res.infra_error or res.failed_stage != expected:
-            problems.append(f"control {name}: expected '{expected}', got '{res.failed_stage}' ({res.reason})")
+        actual = f"{res.failed_stage}: {res.reason}" if res.failed_stage else "all pass"
+        row = {"control": name, "expected": expected or "all pass", "actual": actual, "images": res.image_ids}
+        bad = res.infra_error or res.failed_stage != expected
+        return row, f"control {name}: expected '{expected}', got '{res.failed_stage}' ({res.reason})" if bad else ""
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        outcomes = [
+            *pool.map(baseline, enumerate(checker.live.items())),
+            *pool.map(control, enumerate(control_cases())),
+        ]
+    rows = [row for row, _ in outcomes]
+    problems += [problem for _, problem in outcomes if problem]
     if problems:
         raise SystemExit("Control check failed, results would not be trustworthy:\n- " + "\n- ".join(problems))
     return rows
