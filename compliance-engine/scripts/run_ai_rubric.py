@@ -11,11 +11,16 @@ Sinh đầy đủ artefact cho cả 2 tầng đánh giá (xem `docs/experiments/
   - results.csv                 Mọi lượt chạy (latency, token, chi phí, kiểm tra Tầng 1, lỗi)
   - raw_outputs.json            Đầy đủ đầu ra thô để tra cứu/kiểm chứng
   - summary.json & summary.md   Bảng tổng hợp Tầng 1 (coverage, YAML valid, latency p50/p95, $/1,000 lượt)
-  - blind_sheet.md              Bảng mù lượt 1 (Option A/B/C xáo ngẫu nhiên, ẩn nguồn)
-  - blind_scores_template.csv   Mẫu CSV để người chấm điền accuracy/applicability/specificity (1-5)
+  - blind_sheet.md              Bảng chấm mù lượt 1 (Option A/B/C xáo ngẫu nhiên, ẩn nguồn)
+  - blind_scores_template.csv   Mẫu CSV để điền accuracy/applicability/specificity (1-5)
   - blind_key.json              Khóa giải mã blind_sheet (chỉ dùng sau khi chấm xong)
 
-Giải mã bảng chấm tay:
+Dựng lại bảng chấm mù đã chuẩn hóa từ raw_outputs.json (không gọi Gemini):
+  python compliance-engine/scripts/run_ai_rubric.py \
+      --rebuild-blind <raw_outputs.json> --samples <sample-findings-20.json> \
+      --seed <seed> --out-dir <out> [--key-out <blind_key.json>]
+
+Giải mã bảng chấm mù:
   python compliance-engine/scripts/run_ai_rubric.py \
       --decode-scores <filled.csv> --key <blind_key.json> --out-dir <out>
 """
@@ -55,7 +60,54 @@ from app.models.finding import (  # noqa: E402
     UnifiedComplianceFinding,
 )
 from app.recommender.ai_recommender import AIRecommender  # noqa: E402
-from app.recommender.rules import RuleBasedRecommender  # noqa: E402
+from app.recommender.rules import RULES, RuleBasedRecommender  # noqa: E402
+
+_BLIND_HEADER_LINE_RE = re.compile(
+    r"^\s*#\s*(?:Fix\s+Template|Reference|Target)\b.*$",
+    re.IGNORECASE,
+)
+_BLIND_RULE_CODE_PAREN_RE = re.compile(
+    r"\s*\(\s*(?:(?:WS|SC|PC|CS)-\d+|CIS-EKS(?:-[A-Z0-9.]+)?)\s*\)",
+    re.IGNORECASE,
+)
+_BLIND_RULE_CODE_BARE_RE = re.compile(
+    r"\b(?:(?:WS|SC|PC|CS)-\d+|CIS-EKS(?:-[A-Z0-9.]+)?)\b",
+    re.IGNORECASE,
+)
+
+
+def normalize_yaml_for_blind(yaml_fix: str | None) -> str:
+    """
+    Chuẩn hóa YAML bằng cùng một quy tắc cho cả 3 phương án trước khi đưa vào bảng mù:
+      - Bỏ các dòng comment tiêu đề lộ nguồn template (`# Fix Template...`, `# Reference...`, `# Target...`).
+      - Xóa mã rule (`WS-*`, `SC-*`, `PC-*`, `CS-*`, `CIS-EKS*`) nếu xuất hiện trong dòng comment.
+      - Giữ nguyên mọi ghi chú có nội dung (`# Note:`, `# Action:`, `# Scope:`, `# Remediation steps:`...)
+        và giữ nguyên toàn bộ cấu trúc/giá trị YAML để kết quả `yaml.safe_load_all` không đổi.
+    """
+    if not yaml_fix:
+        return ""
+
+    kept_lines: list[str] = []
+    for line in yaml_fix.splitlines():
+        if _BLIND_HEADER_LINE_RE.match(line):
+            continue
+        stripped = line.lstrip()
+        if stripped.startswith("#"):
+            cleaned = _BLIND_RULE_CODE_PAREN_RE.sub("", line)
+            cleaned = _BLIND_RULE_CODE_BARE_RE.sub("", cleaned)
+            # Nếu dòng vốn có chữ nhưng sau khi xóa mã rule chỉ còn dấu '#', bỏ dòng rỗng đó
+            if stripped.strip("#").strip() and not cleaned.lstrip().strip("#").strip():
+                continue
+            kept_lines.append(cleaned.rstrip())
+        else:
+            kept_lines.append(line)
+
+    while kept_lines and not kept_lines[0].strip():
+        kept_lines.pop(0)
+    while kept_lines and not kept_lines[-1].strip():
+        kept_lines.pop()
+
+    return "\n".join(kept_lines)
 
 _PLACEHOLDER_PATTERNS = (
     re.compile(r"\bYOUR_[A-Z0-9_]+\b"),
@@ -329,7 +381,13 @@ async def run_experiment(
                 "confidence": "",
                 "error": "",
             }
-            raw_outputs.append({**row, "explanation": rule_rec.fix_description, "yaml_fix": rule_rec.yaml_fix, "references": rule_rec.reference})
+            raw_outputs.append({
+                **row,
+                "summary": rule_rec.title,
+                "explanation": rule_rec.fix_description,
+                "yaml_fix": rule_rec.yaml_fix,
+                "references": rule_rec.reference,
+            })
             run1_candidates[sid]["rule_based"] = {
                 "available": True,
                 "summary": rule_rec.title,
@@ -595,19 +653,21 @@ def _write_blind_packet(
     *,
     out_dir: Path,
     seed: int,
+    key_out: Path | None = None,
 ) -> None:
     """
     Xuất bảng chấm mù lượt 1: xáo ngẫu nhiên `Option A / B / C` cho từng finding,
-    chuẩn hóa cùng bố cục và ẩn hoàn toàn tên nguồn / tên model / rule_id.
+    chuẩn hóa cùng bố cục + chuẩn hóa YAML ẩn dấu vết nguồn / tên model / rule_id.
     """
+    out_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     labels = ["Option A", "Option B", "Option C"]
     key_map: dict[str, dict[str, str]] = {}
     sheet_lines: list[str] = [
-        "# Bảng chấm tay mù (Blinded Evaluation Sheet — Lượt 1)",
+        "# Bảng chấm mù (Blinded Evaluation Sheet — Lượt 1)",
         "",
         "Chấm mỗi Option theo thang **1–5** cho 3 tiêu chí (`accuracy`, `applicability`, `specificity`) ",
-        "theo neo trong `docs/experiments/ai-rubric.md` và điền vào `blind_scores_template.csv`.",
+        "theo bảng neo thang điểm đi kèm và điền vào file CSV chấm điểm.",
         "Thứ tự Option A/B/C đã được xáo trộn ngẫu nhiên độc lập cho từng mẫu.",
         "",
     ]
@@ -640,6 +700,7 @@ def _write_blind_packet(
                 f"NoPlaceholder={'OK' if l1['no_placeholders'] else 'FAIL'}, "
                 f"Scope={'OK' if l1['scope_correct'] else 'FAIL'}"
             )
+            normalized_yaml = normalize_yaml_for_blind(item.get("yaml_fix"))
             sheet_lines.extend([
                 f"### {label}",
                 f"- **Layer-1 automated check:** {l1_badge}",
@@ -648,7 +709,7 @@ def _write_blind_packet(
                 f"- **References:** {item['references'] or 'None'}",
                 "",
                 "```yaml",
-                (item["yaml_fix"] or "# (No YAML provided)").rstrip(),
+                (normalized_yaml or "# (No YAML provided)").rstrip(),
                 "```",
                 "",
             ])
@@ -666,7 +727,9 @@ def _write_blind_packet(
             })
 
     (out_dir / "blind_sheet.md").write_text("\n".join(sheet_lines), encoding="utf-8")
-    (out_dir / "blind_key.json").write_text(
+    target_key_path = key_out if key_out is not None else (out_dir / "blind_key.json")
+    target_key_path.parent.mkdir(parents=True, exist_ok=True)
+    target_key_path.write_text(
         json.dumps({"seed": seed, "mapping": key_map}, indent=2) + "\n",
         encoding="utf-8",
     )
@@ -690,8 +753,81 @@ def _write_blind_packet(
         writer.writerows(csv_rows)
 
 
+def rebuild_blind_packet_from_raw(
+    samples: list[dict[str, Any]],
+    raw_outputs_path: Path,
+    *,
+    out_dir: Path,
+    seed: int,
+    key_out: Path | None = None,
+) -> None:
+    """
+    Dựng lại bảng chấm mù lượt 1 từ `raw_outputs.json` đã lưu mà KHÔNG gọi Gemini.
+    Giữ nguyên nội dung đã sinh ở thực nghiệm gốc và áp dụng `normalize_yaml_for_blind`
+    đồng nhất cho cả 3 phương án.
+    """
+    raw_rows: list[dict[str, Any]] = json.loads(raw_outputs_path.read_text(encoding="utf-8"))
+    rule_titles_by_id = {r.rule_id: r.title for r in RULES.values()}
+
+    by_sample_approach: dict[tuple[str, str], dict[str, Any]] = {}
+    for r in raw_rows:
+        if int(r.get("run", 1)) == 1:
+            by_sample_approach[(r["sample_id"], r["approach"])] = r
+
+    run1_candidates: dict[str, dict[str, dict[str, Any]]] = {}
+    for sample in samples:
+        sid = sample["sample_id"]
+        run1_candidates[sid] = {}
+        for approach in ("rule_based", "ai_basic", "ai_context_enriched"):
+            rec = by_sample_approach.get((sid, approach))
+            if rec is None:
+                raise ValueError(f"Missing run=1 entry for ({sid}, {approach}) in {raw_outputs_path}")
+            l1 = {
+                "yaml_valid": bool(rec.get("yaml_valid", False)),
+                "no_placeholders": bool(rec.get("no_placeholders", False)),
+                "scope_correct": bool(rec.get("scope_correct", False)),
+                "auto_pass": bool(rec.get("auto_pass", False)),
+            }
+            avail = bool(rec.get("available", False))
+            if approach == "rule_based":
+                if avail:
+                    summary_text = (
+                        rec.get("summary")
+                        or rule_titles_by_id.get(str(rec.get("rule_id") or ""), "")
+                        or rec.get("explanation", "")
+                    )
+                    expl_text = rec.get("explanation", "")
+                else:
+                    summary_text = "(No recommendation produced)"
+                    expl_text = "No recommendation available for this finding."
+            else:
+                if avail:
+                    summary_text = rec.get("root_cause", "")
+                    expl_text = f"Impact if unfixed: {rec.get('impact_if_unfixed', '')}"
+                else:
+                    summary_text = "(Generation error)"
+                    expl_text = f"Error: {str(rec.get('error', ''))[:200]}"
+
+            run1_candidates[sid][approach] = {
+                "available": avail,
+                "summary": summary_text,
+                "explanation": expl_text,
+                "yaml_fix": rec.get("yaml_fix", ""),
+                "references": rec.get("references", ""),
+                "layer1": l1,
+            }
+
+    _write_blind_packet(
+        samples,
+        run1_candidates,
+        out_dir=out_dir,
+        seed=seed,
+        key_out=key_out,
+    )
+
+
 def decode_blind_scores(scores_csv: Path, key_json: Path, out_dir: Path) -> dict[str, Any]:
-    """Giải mã CSV chấm tay mù bằng blind_key.json và tổng hợp bảng so sánh cuối cùng."""
+    """Giải mã CSV chấm mù bằng blind_key.json và tổng hợp bảng so sánh cuối cùng."""
     mapping = json.loads(key_json.read_text(encoding="utf-8"))["mapping"]
     grouped: dict[str, list[dict[str, float]]] = {}
 
@@ -774,6 +910,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Keep succeeded rows in out-dir/raw_outputs.json and re-run only failed AI rows",
     )
+    p.add_argument(
+        "--rebuild-blind",
+        type=Path,
+        default=None,
+        help="Rebuild blind_sheet.md & template CSV from saved raw_outputs.json without calling Gemini",
+    )
+    p.add_argument(
+        "--key-out",
+        type=Path,
+        default=None,
+        help="Optional custom output path for blind_key.json (e.g. scratchpad outside repo)",
+    )
     p.add_argument("--decode-scores", type=Path, default=None, help="Decode a completed blind scores CSV")
     p.add_argument("--key", type=Path, default=None, help="Path to blind_key.json (required with --decode-scores)")
     return p.parse_args(argv)
@@ -791,6 +939,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     samples = load_samples(args.samples)
+
+    if args.rebuild_blind is not None:
+        rebuild_blind_packet_from_raw(
+            samples,
+            args.rebuild_blind,
+            out_dir=args.out_dir,
+            seed=args.seed,
+            key_out=args.key_out,
+        )
+        print(f"Rebuilt blind packet (seed={args.seed}) -> {args.out_dir}")
+        return 0
+
     strategies = [s.strip() for s in args.strategies.split(",") if s.strip()]
 
     if args.mock:
