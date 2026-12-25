@@ -1,0 +1,52 @@
+{
+  "evaluated_by": "AI only (two independent blinded AI subagents; NO human rater)",
+  "judge_model": "Gemini Carbon (high thinking level)",
+  "evaluated_generator_model": "gemini-3.5-flash-lite",
+  "source_raw_outputs": "docs/evidence/ai/20261222-rubric/raw_outputs.json",
+  "decoded_yet": false,
+  "judges": [
+    {
+      "id": "judge-1",
+      "conversation_id": "b2c98f47-f1b6-48a7-9b36-b3597fbc82fd",
+      "seed": 20261225,
+      "started_at_utc": "2026-12-25T01:51:33Z",
+      "csv_saved_at_utc": "2026-12-25T01:54:31.115536+00:00",
+      "rows_validated": 60,
+      "scores_csv_path": "docs/evidence/ai/20261225-ai-rubric-v2/judge-1/blind_scores_filled.csv",
+      "scores_csv_sha256": "6cfbf5f1cc5be68d7d3571d39f76b4097856d1281c8b49ce9a1e2f12bf21923f",
+      "blind_key_sha256_in_scratchpad": "abac861994eabb823d77b3a57d04576a79c083d6722fe0c0039e0ad53f8ed511",
+      "files_read_verified_from_transcript": [
+        "docs/evidence/ai/20261225-ai-rubric-v2/inputs/scoring_anchors.md",
+        "docs/evidence/ai/20261225-ai-rubric-v2/inputs/workload-a-poor.deployment.yaml",
+        "docs/evidence/ai/20261225-ai-rubric-v2/inputs/workload-c-fair.deployment.yaml",
+        "docs/evidence/ai/20261225-ai-rubric-v2/judge-1/blind_sheet.md",
+        "docs/evidence/ai/20261225-ai-rubric-v2/judge-1/blind_scores_template.csv"
+      ],
+      "files_written_verified_from_transcript": [
+        "docs/evidence/ai/20261225-ai-rubric-v2/judge-1/blind_scores_filled.csv"
+      ]
+    },
+    {
+      "id": "judge-2",
+      "conversation_id": "17d2b436-c83a-49fe-b67f-a9886879a76e",
+      "seed": 20260808,
+      "started_at_utc": "2026-12-25T01:51:33Z",
+      "csv_saved_at_utc": "2026-12-25T01:53:51.470873+00:00",
+      "rows_validated": 60,
+      "scores_csv_path": "docs/evidence/ai/20261225-ai-rubric-v2/judge-2/blind_scores_filled.csv",
+      "scores_csv_sha256": "ecf5b9652f0d30ecbfffc613094ec3beed5981116e139f20e23d059668115d1b",
+      "blind_key_sha256_in_scratchpad": "0c2659351e47dfd464c1b33fa1311106cae57581428477d221ebc3556084b84e",
+      "files_read_verified_from_transcript": [
+        "docs/evidence/ai/20261225-ai-rubric-v2/inputs/scoring_anchors.md",
+        "docs/evidence/ai/20261225-ai-rubric-v2/inputs/workload-a-poor.deployment.yaml",
+        "docs/evidence/ai/20261225-ai-rubric-v2/inputs/workload-c-fair.deployment.yaml",
+        "docs/evidence/ai/20261225-ai-rubric-v2/judge-2/blind_sheet.md",
+        "docs/evidence/ai/20261225-ai-rubric-v2/judge-2/blind_scores_template.csv"
+      ],
+      "files_written_verified_from_transcript": [
+        "docs/evidence/ai/20261225-ai-rubric-v2/judge-2/blind_scores_filled.csv"
+      ]
+    }
+  ]
+}
+
