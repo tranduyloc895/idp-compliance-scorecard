@@ -1,0 +1,27 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: shop-demo
+  title: shop-demo
+  description: "Go microservice scaffolded via IDP Golden Path"
+  annotations:
+    github.com/project-slug: tranduyloc895/idp-compliance-scorecard
+    github.com/workflows: ci-golden-path.yml
+    argocd/app-name: golden-shop-demo
+    idp.compliance/workload: golden-path/shop-demo
+  tags:
+    - go
+    - golden-path
+  links:
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/tree/main/idp-microservices/golden/shop-demo
+      title: Source Code
+      icon: github
+    - url: https://github.com/tranduyloc895/idp-compliance-scorecard/actions/workflows/ci-golden-path.yml
+      title: CI Pipeline
+      icon: github
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: retail-store
