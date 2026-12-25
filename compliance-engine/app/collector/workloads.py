@@ -61,7 +61,7 @@ def summarize_workload(obj: dict[str, Any]) -> dict[str, Any]:
             "podLabels": (template.get("metadata") or {}).get("labels"),
             "podSecurityContext": pod.get("securityContext"),
             "containers": [_summarize_container(c) for c in pod.get("containers") or []],
-            "volumes": [v.get("name") for v in pod.get("volumes") or []],
+            "volumes": [_summarize_volume(v) for v in pod.get("volumes") or []],
         }
     )
 
@@ -82,6 +82,13 @@ def _summarize_container(c: dict[str, Any]) -> dict[str, Any]:
             ],
         }
     )
+
+
+def _summarize_volume(v: dict[str, Any]) -> dict[str, Any]:
+    """Tên và loại volume. Thiếu loại thì AI từng đề xuất thay PVC bằng emptyDir."""
+    source = next((k for k in v if k != "name"), "emptyDir")
+    claim = (v.get("persistentVolumeClaim") or {}).get("claimName")
+    return _compact({"name": v.get("name"), "type": source, "claimName": claim})
 
 
 def _summarize_probe(probe: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
+from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 import yaml
@@ -18,7 +22,13 @@ from app.models.finding import (
     UnifiedComplianceFinding,
 )
 from app.normalizer.mapper import enrich_workload_metadata
-from app.recommender.ai_recommender import _format_workload_context
+from app.recommender.ai_recommender import (
+    AIRecommendationSchema,
+    AIRecommender,
+    _format_workload_context,
+    find_data_volume_conflict,
+    withhold_patch,
+)
 from app.recommender.rules import RuleBasedRecommender
 
 DIGEST = "sha256:" + "b" * 64
@@ -156,3 +166,106 @@ def test_read_only_rootfs_adds_missing_paths_and_keeps_existing_mounts():
 def test_prompt_context_contains_live_spec_and_digest():
     text = _format_workload_context(_finding("p", summarize_workload(DEPLOYMENT), image_digest=DIGEST))
     assert DIGEST in text and '"selector"' in text and "80" in text
+
+
+# --- Chốt chặn mất dữ liệu (thực nghiệm v2: AI thay PVC của redis/dynamodb bằng emptyDir) ---
+
+LIVE = {
+    "containers": [{"name": "redis", "volumeMounts": [{"name": "data", "mountPath": "/data"}]}],
+    "volumes": [{"name": "data", "type": "persistentVolumeClaim", "claimName": "redis-data"}],
+}
+
+
+def _patch(volumes: str, mounts: str) -> str:
+    return (
+        "spec:\n  template:\n    spec:\n"
+        f"      volumes: {volumes}\n"
+        f"      containers: [{{name: redis, volumeMounts: {mounts}}}]\n"
+    )
+
+
+def test_summary_reports_volume_type_and_claim():
+    obj = {
+        "spec": {
+            "template": {
+                "spec": {
+                    "volumes": [
+                        {"name": "data", "persistentVolumeClaim": {"claimName": "redis-data"}},
+                        {"name": "tmp", "emptyDir": {}},
+                    ]
+                }
+            }
+        }
+    }
+    assert summarize_workload(obj)["volumes"] == [
+        {"name": "data", "type": "persistentVolumeClaim", "claimName": "redis-data"},
+        {"name": "tmp", "type": "emptyDir"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("volumes", "mounts"),
+    [
+        ("[{name: data, emptyDir: {}}]", "[{name: data, mountPath: /data}]"),
+        ("[{name: data, persistentVolumeClaim: {claimName: other}}]", "[]"),
+        # API chấp nhận trường hợp này: mount khác đè lên /data
+        ("[{name: scratch, emptyDir: {}}]", "[{name: scratch, mountPath: /data}]"),
+    ],
+)
+def test_data_volume_conflicts_are_detected(volumes, mounts):
+    assert find_data_volume_conflict(_patch(volumes, mounts), LIVE)
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        _patch("[{name: tmp, emptyDir: {}}]", "[{name: tmp, mountPath: /tmp}]"),
+        _patch("[{name: data, persistentVolumeClaim: {claimName: redis-data}}]", "[{name: data, mountPath: /data}]"),
+        _patch("[{name: data}]", "[]"),
+        "# only guidance",
+        "spec:\n\tbroken",
+        "just text",
+        "spec: {template: {spec: {volumes: null, containers: null}}}",
+    ],
+)
+def test_safe_or_unusable_patches_are_left_alone(patch):
+    assert find_data_volume_conflict(patch, LIVE) is None
+    assert find_data_volume_conflict(patch, None) is None
+
+
+def test_withheld_patch_is_only_comments():
+    text = withhold_patch(_patch("[{name: data, emptyDir: {}}]", "[]"), "reason")
+    assert yaml.safe_load(text) is None
+    assert "reason" in text and "emptyDir" in text
+
+
+@pytest.mark.asyncio
+async def test_recommend_withholds_patch_that_would_detach_data():
+    unsafe = _patch("[{name: data, emptyDir: {}}]", "[]")
+    reply = AIRecommendationSchema(root_cause="r", yaml_fix=unsafe, impact_if_unfixed="i")
+    rec = AIRecommender.__new__(AIRecommender)
+    rec.model = "test-model"
+    rec._call_gemini = AsyncMock(return_value=SimpleNamespace(text=reply.model_dump_json(), usage_metadata=None))
+    out = await rec.recommend(_finding("require-read-only-rootfs", LIVE))
+    assert out.yaml_fix.startswith("# PATCH WITHHELD")
+    assert yaml.safe_load(out.yaml_fix) is None
+
+
+def test_guard_catches_the_real_v2_outputs():
+    """Đúng 5 bản vá redis/dynamodb đã thay PVC bằng emptyDir và 2 bản vá mariadb bịa tên PVC."""
+    root = Path(__file__).parents[3]
+    raw = json.loads((root / "docs/evidence/ai/20261225-patch-v2/raw_outputs.json").read_text(encoding="utf-8"))
+    flagged = Counter()
+    for row in raw:
+        if row["approach"] not in ("ai_context_v2", "rule_v2") or not row["sample_id"].startswith("H"):
+            continue
+        name = {"H04": "checkout-redis", "H22": "cart-dynamodb", "H16": "catalog-mysql", "H10": "orders-postgres"}.get(
+            row["sample_id"]
+        )
+        if not name:
+            continue
+        manifest = root / f"idp-gitops/apps/databases/{name}/deployment.yaml"
+        live = summarize_workload(yaml.safe_load(manifest.read_text(encoding="utf-8")))
+        if find_data_volume_conflict(row["yaml_fix"], live):
+            flagged[row["approach"], row["sample_id"]] += 1
+    assert flagged == {("ai_context_v2", "H04"): 3, ("ai_context_v2", "H22"): 2, ("ai_context_v2", "H16"): 2}

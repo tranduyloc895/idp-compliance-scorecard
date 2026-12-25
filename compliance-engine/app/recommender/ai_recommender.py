@@ -17,9 +17,11 @@ import json
 import logging
 import re
 import time
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Literal
 
+import yaml
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
@@ -137,6 +139,64 @@ def _format_workload_context(finding: UnifiedComplianceFinding) -> str:
         lines.append(json.dumps(spec, indent=1, ensure_ascii=False))
 
     return "\n".join(lines) if lines else "No additional scanner metadata provided."
+
+
+def _pod_specs(yaml_fix: str) -> Iterator[dict]:
+    """Pod spec trong từng document của bản vá, kể cả mảnh YAML bắt đầu ở cấp pod spec."""
+    for doc in yaml.safe_load_all(yaml_fix):
+        if not isinstance(doc, dict):
+            continue
+        spec = doc.get("spec") if isinstance(doc.get("spec"), dict) else doc
+        template = spec.get("template")
+        if isinstance(template, dict):
+            spec = template.get("spec")
+        if isinstance(spec, dict):
+            yield spec
+
+
+def find_data_volume_conflict(yaml_fix: str, workload_spec: dict | None) -> str | None:
+    """
+    Lý do nếu bản vá có thể tách dữ liệu đang có khỏi Pod, ngược lại None.
+
+    Hai trường hợp: định nghĩa lại volume đang có bằng nguồn khác, hoặc mount một volume
+    khác lên mountPath đang dùng. Trường hợp sau được API chấp nhận nên phải chặn ở đây.
+    """
+    live = workload_spec or {}
+    volumes = {v["name"]: v for v in live.get("volumes") or [] if isinstance(v, dict) and v.get("name")}
+    mounts = {
+        (c.get("name"), m.get("mountPath")): m.get("name")
+        for c in live.get("containers") or []
+        for m in c.get("volumeMounts") or []
+    }
+    try:
+        for spec in _pod_specs(yaml_fix):
+            for v in spec.get("volumes") or []:
+                old = volumes.get(v.get("name"))
+                source = next((k for k in v if k != "name"), None)
+                if not old or source is None:
+                    continue
+                claim = (v.get(source) or {}).get("claimName") if source == "persistentVolumeClaim" else None
+                if source != old.get("type") or claim != old.get("claimName"):
+                    return f"it redefines the existing volume '{v['name']}' ({old.get('type')}) as {source}"
+            for c in spec.get("containers") or []:
+                for m in c.get("volumeMounts") or []:
+                    current = mounts.get((c.get("name"), m.get("mountPath")))
+                    if current and m.get("name") != current:
+                        return f"it replaces the volume '{current}' mounted at {m['mountPath']}"
+    except (yaml.YAMLError, AttributeError, TypeError):
+        return None  # YAML hỏng không áp được nên không gây mất dữ liệu
+    return None
+
+
+def withhold_patch(yaml_fix: str, reason: str) -> str:
+    """Giữ bản vá để xem lại nhưng biến thành comment, không áp được bằng cách sao chép."""
+    lines = [
+        f"# PATCH WITHHELD: {reason}.",
+        "# Applying it could detach persistent data. Keep the existing volumes and mounts,",
+        "# and add any new writable path as a separate volume. Original suggestion:",
+        "#",
+    ]
+    return "\n".join(lines + [f"# {line}".rstrip() for line in yaml_fix.splitlines()])
 
 
 # ---------------------------------------------------------------------------
@@ -389,6 +449,12 @@ class AIRecommender:
             cost_usd = estimate_cost_usd(self.model, input_tokens, output_tokens)
 
             rec_data = AIRecommendationSchema.model_validate_json(response.text)
+            conflict = find_data_volume_conflict(
+                rec_data.yaml_fix, (finding.raw_metadata or {}).get("workload_spec")
+            )
+            if conflict:
+                logger.warning("AI patch withheld: finding=%s reason=%s", finding.finding_id, conflict)
+                rec_data.yaml_fix = withhold_patch(rec_data.yaml_fix, conflict)
 
             result = AIRecommendation(
                 finding_id=finding.finding_id,
