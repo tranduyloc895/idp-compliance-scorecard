@@ -113,11 +113,14 @@ async def test_get_ai_summary_no_recommender():
         yield AsyncMock()
 
     with patch(
-        "app.api.routes.ai_analysis._load_latest_findings",
-        new=AsyncMock(return_value=[MagicMock()]),  # Return non-empty to pass the check
+        "app.api.routes.ai_analysis._get_latest_completed_cluster_scan_id",
+        new=AsyncMock(return_value=5),
     ), patch(
-        "app.api.routes.ai_analysis._load_latest_score",
-        new=AsyncMock(return_value=MagicMock()),
+        "app.api.routes.ai_analysis._load_cluster_score_for_scan",
+        new=AsyncMock(return_value=MagicMock(valid=True)),
+    ), patch(
+        "app.api.routes.ai_analysis._load_findings_for_scan",
+        new=AsyncMock(return_value=[MagicMock()]),
     ):
         app = FastAPI()
         app.include_router(router, prefix="/api/v1")
@@ -133,7 +136,7 @@ async def test_get_ai_summary_no_recommender():
 
 @pytest.mark.asyncio
 async def test_get_ai_summary_no_scan_data(mock_ai_summary):
-    """Returns 404 when no scan data exists."""
+    """Returns 404 when no completed cluster-wide scan exists."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from app.api.routes.ai_analysis import router
@@ -145,10 +148,9 @@ async def test_get_ai_summary_no_scan_data(mock_ai_summary):
     async def mock_get_db():
         yield MagicMock()
 
-    # Mock DB to return empty findings
     with patch(
-        "app.api.routes.ai_analysis._load_latest_findings",
-        new=AsyncMock(return_value=[]),
+        "app.api.routes.ai_analysis._get_latest_completed_cluster_scan_id",
+        new=AsyncMock(return_value=None),
     ):
         app = FastAPI()
         app.include_router(router, prefix="/api/v1")

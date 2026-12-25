@@ -392,15 +392,19 @@ class TestAISummaryAndPlanScanIdCache:
         async def _fake_scan_id(_db):
             return current_scan["id"]
 
-        async def _fake_findings(_db):
-            return [_make_finding_record(scan_id=current_scan["id"]).to_unified()]
+        async def _fake_findings(_db, scan_id: int):
+            return [_make_finding_record(scan_id=scan_id).to_unified()]
 
-        async def _fake_score(_db):
-            return score_obj
+        async def _fake_score(_db, scan_id: int):
+            return score_obj.model_copy(update={"scan_id": scan_id})
 
-        monkeypatch.setattr("app.api.routes.ai_analysis._get_latest_completed_scan_id", _fake_scan_id)
-        monkeypatch.setattr("app.api.routes.ai_analysis._load_latest_findings", _fake_findings)
-        monkeypatch.setattr("app.api.routes.ai_analysis._load_latest_score", _fake_score)
+        async def _fake_trend(_db):
+            return "stable"
+
+        monkeypatch.setattr("app.api.routes.ai_analysis._get_latest_completed_cluster_scan_id", _fake_scan_id)
+        monkeypatch.setattr("app.api.routes.ai_analysis._load_findings_for_scan", _fake_findings)
+        monkeypatch.setattr("app.api.routes.ai_analysis._load_cluster_score_for_scan", _fake_score)
+        monkeypatch.setattr("app.api.routes.ai_analysis._compute_cluster_trend", _fake_trend)
 
         fake_db = MagicMock()
         fake_db.commit = AsyncMock()
@@ -415,25 +419,27 @@ class TestAISummaryAndPlanScanIdCache:
         app.state.cache = mock_cache
 
         with TestClient(app) as client:
-            # Scan 5 -> miss -> hit -> verify key has scan:5 (NOT :latest)
+            # Scan 5 -> miss -> hit -> verify v2 key has scan:5 (NOT v1 or :latest)
             assert client.get("/api/v1/ai/summary").status_code == 200
             assert client.get("/api/v1/ai/summary").status_code == 200
             assert mock_rec.generate_summary.call_count == 1
-            assert await mock_cache.get_json("ai:summary:scan:5") is not None
+            assert await mock_cache.get_json("ai:v2:summary:scan:5") is not None
+            assert await mock_cache.get_json("ai:summary:scan:5") is None
             assert await mock_cache.get_json("ai:summary:latest") is None
 
             assert client.get("/api/v1/ai/remediation-plan").status_code == 200
             assert client.get("/api/v1/ai/remediation-plan").status_code == 200
             assert mock_rec.generate_remediation_plan.call_count == 1
-            assert await mock_cache.get_json("ai:remediation-plan:scan:5") is not None
+            assert await mock_cache.get_json("ai:v2:remediation-plan:scan:5") is not None
+            assert await mock_cache.get_json("ai:remediation-plan:scan:5") is None
             assert await mock_cache.get_json("ai:remediation-plan:latest") is None
 
             # Scan 6 mới -> phải bỏ qua cache của scan 5 và gọi Gemini lại!
             current_scan["id"] = 6
             assert client.get("/api/v1/ai/summary").status_code == 200
             assert mock_rec.generate_summary.call_count == 2
-            assert await mock_cache.get_json("ai:summary:scan:6") is not None
+            assert await mock_cache.get_json("ai:v2:summary:scan:6") is not None
 
             assert client.get("/api/v1/ai/remediation-plan").status_code == 200
             assert mock_rec.generate_remediation_plan.call_count == 2
-            assert await mock_cache.get_json("ai:remediation-plan:scan:6") is not None
+            assert await mock_cache.get_json("ai:v2:remediation-plan:scan:6") is not None

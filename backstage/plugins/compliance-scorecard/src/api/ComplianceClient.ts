@@ -24,15 +24,19 @@ import type {
 } from './ComplianceApi';
 import {
   RawAIRecommendation,
+  RawAISummaryResponse,
   RawCompareEnvelope,
   RawFindingsEnvelope,
   RawHistoryEnvelope,
+  RawRemediationPlanResponse,
   RawRuleRecommendation,
   RawWorkloadScoresEnvelope,
   toAIRecommendation,
+  toAISummaryResponse,
   toCompareResponse,
   toFindingsResponse,
   toHistory,
+  toRemediationPlanResponse,
   toRuleRecommendation,
   toScoresResponse,
   toWorkloadScores,
@@ -159,11 +163,11 @@ export class ComplianceClient implements ComplianceApi {
   }
 
   async getAISummary(): Promise<AISummaryResponse> {
-    return this.get<AISummaryResponse>('/ai/summary');
+    return toAISummaryResponse(await this.get<RawAISummaryResponse>('/ai/summary'));
   }
 
   async getRemediationPlan(): Promise<RemediationPlanResponse> {
-    return this.get<RemediationPlanResponse>('/ai/remediation-plan');
+    return toRemediationPlanResponse(await this.get<RawRemediationPlanResponse>('/ai/remediation-plan'));
   }
 
   async batchAnalyze(

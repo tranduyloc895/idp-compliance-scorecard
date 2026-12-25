@@ -205,7 +205,7 @@ export function CompliancePage() {
       )}
 
       {/* AI Summary Panel (chỉ khi đã có dữ liệu scan) */}
-      {scores && <AISummaryPanel />}
+      {scores && <AISummaryPanel scanId={scores.scan_id} />}
 
       {/* Score Overview + Domain Breakdown */}
       {scores && (

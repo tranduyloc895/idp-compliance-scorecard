@@ -1,10 +1,12 @@
 ﻿/**
  * AISummaryPanel — AI Executive Security Assessment widget.
  *
- * Shows Gemini-generated security posture summary with:
- * - Risk level badge
+ * Always describes the latest completed cluster-wide scan (`scope=cluster`, `scan_id`).
+ * Shows:
+ * - Explicit cluster-wide scope ("toàn cụm") + `scan_id` + incomplete-scan warning if `valid=false`
+ * - Risk level badge & server-computed trend (hidden when `trend_prediction` is `null`)
  * - Overall assessment narrative
- * - Top 3 priority fixes with effort estimates
+ * - Top 3 priority fixes with normalized lowercase severity icons
  * - Remediation roadmap (Immediate / Sprint / Backlog)
  */
 
@@ -46,6 +48,15 @@ const PHASE_CONFIG: Record<string, { label: string; color: string }> = {
   backlog:     { label: '📋 Backlog', color: '#3b82f6' },
 };
 
+const SEVERITY_ICONS: Record<string, { icon: string; color: string }> = {
+  critical: { icon: '🔴', color: '#ef4444' },
+  high:     { icon: '🟠', color: '#f97316' },
+  medium:   { icon: '🟡', color: '#ca8a04' },
+  low:      { icon: '🔵', color: '#3b82f6' },
+};
+
+const INVALID_COLOR = '#f87171';
+
 const useStyles = makeStyles(theme => ({
   root: {
     background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
@@ -58,6 +69,7 @@ const useStyles = makeStyles(theme => ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     marginBottom: theme.spacing(2),
   },
   headerTitle: {
@@ -65,7 +77,11 @@ const useStyles = makeStyles(theme => ({
     color: '#f1f5f9',
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(1),
+  },
+  scopeCaption: {
+    color: '#94a3b8',
+    display: 'block',
+    marginTop: 2,
   },
   assessment: {
     color: '#cbd5e1',
@@ -79,7 +95,6 @@ const useStyles = makeStyles(theme => ({
   priorityItem: {
     display: 'flex',
     alignItems: 'flex-start',
-    gap: theme.spacing(1.5),
     padding: theme.spacing(1),
     borderRadius: 6,
     background: '#ffffff08',
@@ -94,7 +109,6 @@ const useStyles = makeStyles(theme => ({
   },
   phaseRow: {
     display: 'flex',
-    gap: theme.spacing(1),
     flexWrap: 'wrap',
     marginBottom: theme.spacing(1),
   },
@@ -113,7 +127,12 @@ const useStyles = makeStyles(theme => ({
   },
 }));
 
-export function AISummaryPanel() {
+export interface AISummaryPanelProps {
+  /** Optional cluster scan_id from `/scores` so the panel refreshes when a new cluster scan finishes. */
+  scanId?: number;
+}
+
+export function AISummaryPanel({ scanId }: AISummaryPanelProps = {}) {
   const client = useApi(complianceApiRef);
   const classes = useStyles();
   const [summary, setSummary] = useState<AISummaryResponse | null>(null);
@@ -133,7 +152,9 @@ export function AISummaryPanel() {
     }
   }, [client]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load, scanId]);
 
   if (loading) {
     return (
@@ -158,23 +179,58 @@ export function AISummaryPanel() {
   }
 
   const risk = RISK_CONFIG[summary.risk_level] ?? RISK_CONFIG.moderate;
+  const scopeLabel =
+    summary.scan_id !== null && summary.scan_id !== undefined
+      ? `Phạm vi: toàn cụm (cluster-wide) · Scan #${summary.scan_id}`
+      : 'Phạm vi: toàn cụm (cluster-wide)';
+  const trendText = summary.trend_prediction
+    ? TREND_CONFIG[summary.trend_prediction] ?? summary.trend_prediction
+    : null;
 
   return (
     <Box className={classes.root}>
       {/* Header */}
       <Box className={classes.header}>
-        <Typography variant="subtitle1" className={classes.headerTitle}>
-          🤖 AI Security Assessment
-        </Typography>
-        <Box display="flex" alignItems="center" style={{ gap: 8 }}>
+        <Box>
+          <Typography variant="subtitle1" className={classes.headerTitle}>
+            🤖 AI Security Assessment
+          </Typography>
+          <Typography
+            variant="caption"
+            className={classes.scopeCaption}
+            data-testid="ai-summary-scope"
+          >
+            {scopeLabel}
+          </Typography>
+        </Box>
+        <Box display="flex" alignItems="center" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {!summary.valid && (
+            <Chip
+              data-testid="ai-summary-invalid"
+              label={`⚠ Invalid scan · coverage ${Math.round((summary.coverage ?? 0) * 100)}%`}
+              size="small"
+              style={{
+                background: `${INVALID_COLOR}22`,
+                color: INVALID_COLOR,
+                fontWeight: 700,
+                border: `1px solid ${INVALID_COLOR}`,
+              }}
+            />
+          )}
           <Chip
             label={risk.label}
             size="small"
             style={{ background: `${risk.color}22`, color: risk.color, fontWeight: 700, border: `1px solid ${risk.color}` }}
           />
-          <Typography variant="caption" style={{ color: '#475569' }}>
-            {TREND_CONFIG[summary.trend_prediction] ?? summary.trend_prediction}
-          </Typography>
+          {trendText !== null && (
+            <Typography
+              variant="caption"
+              data-testid="ai-summary-trend"
+              style={{ color: '#94a3b8' }}
+            >
+              {trendText}
+            </Typography>
+          )}
           <Button
             size="small"
             startIcon={<RefreshIcon style={{ fontSize: 14 }} />}
@@ -197,14 +253,10 @@ export function AISummaryPanel() {
       </Typography>
       <Box mt={1} mb={2}>
         {summary.top_priorities.map((p, i) => {
-          const sevConfig = {
-            critical: { icon: '🔴', color: '#ef4444' },
-            high: { icon: '🟠', color: '#f97316' },
-            medium: { icon: '🟡', color: '#ca8a04' },
-            low: { icon: '🔵', color: '#3b82f6' },
-          }[p.severity] ?? { icon: '⚪', color: '#94a3b8' };
+          const normalizedSeverity = String(p.severity ?? '').trim().toLowerCase();
+          const sevConfig = SEVERITY_ICONS[normalizedSeverity] ?? { icon: '⚪', color: '#94a3b8' };
           return (
-            <Box key={p.finding_id} className={classes.priorityItem}>
+            <Box key={p.finding_id} className={classes.priorityItem} style={{ gap: 12 }}>
               <Typography style={{ fontSize: '0.85rem', color: '#94a3b8', minWidth: 18 }}>{i + 1}.</Typography>
               <Box flex={1}>
                 <Typography variant="body2" style={{ color: '#e2e8f0', fontWeight: 500 }}>
@@ -231,7 +283,7 @@ export function AISummaryPanel() {
           </Typography>
         </AccordionSummary>
         <AccordionDetails className={classes.accordionDetails}>
-          <Box className={classes.phaseRow}>
+          <Box className={classes.phaseRow} style={{ gap: 8 }}>
             {summary.remediation_phases.map(phase => {
               const ph = PHASE_CONFIG[phase.phase] ?? { label: phase.phase, color: '#94a3b8' };
               return (

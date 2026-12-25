@@ -9,9 +9,11 @@
 
 import type {
   AIRecommendation,
+  AISummaryResponse,
   CompareRecommendationsResponse,
   Finding,
   FindingsResponse,
+  RemediationPlanResponse,
   RuleRecommendation,
   ScoreHistoryPoint,
   ScoresResponse,
@@ -109,6 +111,42 @@ export interface RawCompareEnvelope {
     ai_basic: ({ available: true } & RawAIRecommendation) | { available: false };
     ai_context_enriched: ({ available: true } & RawAIRecommendation) | { available: false };
   };
+}
+
+/** GET /ai/summary */
+export interface RawAISummaryResponse {
+  scan_id?: number | null;
+  scope?: 'cluster' | string;
+  valid?: boolean;
+  coverage?: number;
+  overall_assessment: string;
+  risk_level: AISummaryResponse['risk_level'];
+  top_priorities?: AISummaryResponse['top_priorities'];
+  remediation_phases?: AISummaryResponse['remediation_phases'];
+  trend_prediction?: AISummaryResponse['trend_prediction'];
+  generated_at: string;
+  latency_ms?: number | null;
+  model?: string | null;
+  input_tokens?: number;
+  output_tokens?: number;
+  estimated_cost_usd?: number;
+}
+
+/** GET /ai/remediation-plan */
+export interface RawRemediationPlanResponse {
+  scan_id?: number | null;
+  scope?: 'cluster' | string;
+  valid?: boolean;
+  coverage?: number;
+  phases?: RemediationPlanResponse['phases'];
+  total_findings: number;
+  total_estimated_effort: string;
+  generated_at: string;
+  latency_ms?: number | null;
+  model?: string | null;
+  input_tokens?: number;
+  output_tokens?: number;
+  estimated_cost_usd?: number;
 }
 
 // ─── Adapters ────────────────────────────────────────────────────────────────
@@ -215,5 +253,46 @@ export function toCompareResponse(raw: RawCompareEnvelope): CompareRecommendatio
     context_enriched: r.ai_context_enriched.available
       ? toAIRecommendation(r.ai_context_enriched as RawAIRecommendation)
       : null,
+  };
+}
+
+export function toAISummaryResponse(raw: RawAISummaryResponse): AISummaryResponse {
+  return {
+    scan_id: raw.scan_id ?? null,
+    scope: 'cluster',
+    valid: raw.valid ?? true,
+    coverage: raw.coverage ?? 1,
+    overall_assessment: raw.overall_assessment,
+    risk_level: raw.risk_level,
+    top_priorities: (raw.top_priorities ?? []).map(p => ({
+      ...p,
+      severity: String(p.severity ?? '').trim().toLowerCase(),
+    })),
+    remediation_phases: raw.remediation_phases ?? [],
+    trend_prediction: raw.trend_prediction ?? null,
+    generated_at: raw.generated_at,
+    latency_ms: raw.latency_ms ?? 0,
+    model: raw.model ?? null,
+    input_tokens: raw.input_tokens,
+    output_tokens: raw.output_tokens,
+    estimated_cost_usd: raw.estimated_cost_usd,
+  };
+}
+
+export function toRemediationPlanResponse(raw: RawRemediationPlanResponse): RemediationPlanResponse {
+  return {
+    scan_id: raw.scan_id ?? null,
+    scope: 'cluster',
+    valid: raw.valid ?? true,
+    coverage: raw.coverage ?? 1,
+    phases: raw.phases ?? [],
+    total_findings: raw.total_findings ?? 0,
+    total_estimated_effort: raw.total_estimated_effort,
+    generated_at: raw.generated_at,
+    latency_ms: raw.latency_ms ?? 0,
+    model: raw.model ?? null,
+    input_tokens: raw.input_tokens,
+    output_tokens: raw.output_tokens,
+    estimated_cost_usd: raw.estimated_cost_usd,
   };
 }
