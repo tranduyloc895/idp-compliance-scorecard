@@ -628,8 +628,9 @@ Kế hoạch: `docs/plans/session-8-ai-hardening-lab-8.md`. Chi tiết: `context
 |---|---|---|
 | PR #33 — đầu vào AI Summary, Remediation Plan | **Đã merge** (`f204c50`) | CI xanh. Chưa kiểm với Gemini thật trên EKS (Lab 8) |
 | PR #34 — đo bản vá trên `kind`, `--rebuild-blind` | **Đã merge** (`f822b3f`) | `docs/evidence/ai/20261225-patch-applicability/` |
-| PR #35 — recommender dùng spec thật, prompt v2 | **Đã mở, CI xanh, chưa merge** | Held-out 25 mẫu: rule 60% → 68%, AI 48% → 64%; chưa đạt 80%, chưa có ý nghĩa thống kê. `docs/evidence/ai/20261225-patch-v2/`. Còn lỗi AI thay PVC bằng `emptyDir` |
+| PR #35 — recommender dùng spec thật, prompt v2 | **Đã merge** (`1203835`) | Held-out 25 mẫu: rule 60% → 68%, AI 48% → 64%; chưa đạt 80%, chưa có ý nghĩa thống kê. `docs/evidence/ai/20261225-patch-v2/`. |
+| PR #36 — chặn bản vá AI thay volume dữ liệu, prompt v3 | **Đã merge** (`3e75c20`) | Bắt đúng 7 bản vá nguy hiểm trong output v2, không báo nhầm. Prompt v3 chưa đo lại tỷ lệ áp dụng |
 | 5.4 — khả năng áp dụng của bản vá | **Đã đo; không đạt kỳ vọng ≥ 80%** | n = 9: rule 4/9, `ai_context_enriched` 3/9, `ai_basic` 0/9. Thay cho số "80%" ở bảng Buổi 6, vốn do AI chấm và chưa áp thật |
 | 5.4 — chấm mù v2 | **Không dùng được mức điểm** | Hai judge chỉ cho 2 hoặc 3 điểm, trái neo (`docs/evidence/ai/20261225-ai-rubric-v2/README.md` mục 6) |
 | 5.5 — NetworkPolicy | **Giới hạn đã ghi** | `compliance-engine/README.md`, quyết định D5 |
-| Lab 8 trên EKS | **Chưa làm** | — |
+| Lab 8 trên EKS | **Chưa làm** | `aws-up.sh --dry-run --with-backstage` ngày 2026-12-25 04:17 UTC: exit 0, đủ 8 image, đủ tham số SSM, 01-network 19 add. Không tạo tài nguyên |
