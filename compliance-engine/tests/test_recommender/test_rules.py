@@ -48,6 +48,11 @@ def _assert_no_placeholders(yaml_text: str, context: str = "") -> None:
         assert m is None, f"Leftover placeholder {m.group(0)!r} in {context}:\n{yaml_text}"
 
 
+def _is_guidance_only(yaml_fix: str) -> bool:
+    """Rule không đủ dữ liệu để viết bản vá đúng thì chỉ trả hướng dẫn dạng comment."""
+    return all(not line.strip() or line.startswith("#") for line in yaml_fix.splitlines())
+
+
 def _assert_valid_yaml(yaml_text: str, context: str = "") -> list:
     docs = [d for d in yaml.safe_load_all(yaml_text) if d is not None]
     assert docs, f"Rendered YAML produced no documents for {context}:\n{yaml_text}"
@@ -284,7 +289,8 @@ class TestRuleBasedRecommender:
         assert len(rec.fix_description) > 10
         assert len(rec.reference) > 5
         _assert_no_placeholders(rec.yaml_fix, rule_key)
-        _assert_valid_yaml(rec.yaml_fix, rule_key)
+        if not _is_guidance_only(rec.yaml_fix):
+            _assert_valid_yaml(rec.yaml_fix, rule_key)
 
     def test_matches_run_as_non_root_by_finding_id(self, recommender):
         finding = make_finding_with_id("KYV-require-run-as-non-root-abc12345")
@@ -317,7 +323,12 @@ class TestRuleBasedRecommender:
             "KYV-disallow-latest-tag-def67890",
             workload_name="workload-a-poor",
             resource_name="workload-a-poor",
-            raw_metadata={"policy": "disallow-latest-tag", "container_name": "app", "image": "library/nginx:latest"},
+            raw_metadata={
+                "policy": "disallow-latest-tag",
+                "container_name": "app",
+                "image": "library/nginx:latest",
+                "image_digest": "sha256:" + "a" * 64,
+            },
         )
         rec = recommender.get_recommendation(finding)
         assert rec is not None
@@ -325,7 +336,7 @@ class TestRuleBasedRecommender:
         assert "5.4.1" not in rec.reference  # CIS 5.4.1 là Secrets as files, không phải image tag
         docs = _assert_valid_yaml(rec.yaml_fix, "SC-001")
         img = docs[0]["spec"]["template"]["spec"]["containers"][0]["image"]
-        assert img.startswith("library/nginx:") and not img.endswith(":latest")
+        assert img == "library/nginx@sha256:" + "a" * 64
 
     def test_matches_by_title_keyword_within_kyverno_scope(self, recommender):
         finding = make_finding_with_id(
@@ -457,6 +468,9 @@ class TestEvidenceAndFixtureRendering:
                 rec = recommender.get_recommendation(finding)
                 assert rec is not None, f"FAIL finding {finding.finding_id} in {fname} matched no rule"
                 _assert_no_placeholders(rec.yaml_fix, f"{fname}:{finding.finding_id}")
+                if _is_guidance_only(rec.yaml_fix):
+                    assert rec.rule_id == "SC-001"  # evidence cũ không có digest
+                    continue
                 docs = _assert_valid_yaml(rec.yaml_fix, f"{fname}:{finding.finding_id}")
 
                 if finding.source == "kyverno":
@@ -510,6 +524,9 @@ class TestEvidenceAndFixtureRendering:
                 rec = recommender.get_recommendation(ff)
                 assert rec is not None, f"{wl}: no rule for {ff.finding_id}"
                 _assert_no_placeholders(rec.yaml_fix, f"{wl}:{ff.finding_id}")
+                if _is_guidance_only(rec.yaml_fix):
+                    assert rec.rule_id == "SC-001"  # fixture cũ không có digest của A
+                    continue
                 docs = _assert_valid_yaml(rec.yaml_fix, f"{wl}:{ff.finding_id}")
                 assert docs[0]["metadata"]["name"] == f"workload-{wl}"
                 assert docs[0]["metadata"]["namespace"] == "compliance-test"

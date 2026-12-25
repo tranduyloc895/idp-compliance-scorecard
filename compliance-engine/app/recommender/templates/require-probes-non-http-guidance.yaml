@@ -1,0 +1,8 @@
+# Fix Template: require-probes (PC-003)
+# Reference: Kubernetes Probe Best Practices | Platform Config Standard
+# Target: ${workload_kind}/${workload_name} (namespace: ${namespace}, container: ${container_name})
+# No patch is generated: this container already has readiness and liveness probes, but not httpGet ones.
+# Switching a non-HTTP service to httpGet would make Kubernetes kill a healthy pod.
+# Remediation steps:
+# 1. If the service has an HTTP health endpoint, replace both probes with httpGet on that port.
+# 2. Otherwise keep the current probes and add a Kyverno PolicyException for require-probes on this workload.

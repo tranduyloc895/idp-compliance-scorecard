@@ -101,6 +101,7 @@ def _format_workload_context(finding: UnifiedComplianceFinding) -> str:
     field_labels = (
         ("container_name", "Container Name"),
         ("image", "Container Image"),
+        ("image_digest", "Digest Of The Running Image"),
         ("policy", "Kyverno Policy"),
         ("rule", "Kyverno Rule"),
         ("check_level", "Trivy Image Check Level"),
@@ -129,6 +130,11 @@ def _format_workload_context(finding: UnifiedComplianceFinding) -> str:
     remediation = meta.get("remediation")
     if isinstance(remediation, str) and remediation.strip():
         lines.append(f"- Scanner Remediation Hint: {remediation.strip()[:400]}")
+
+    spec = meta.get("workload_spec")
+    if isinstance(spec, dict) and spec:
+        lines.append("- Live Workload Spec (read from the cluster, env and commands omitted):")
+        lines.append(json.dumps(spec, indent=1, ensure_ascii=False))
 
     return "\n".join(lines) if lines else "No additional scanner metadata provided."
 

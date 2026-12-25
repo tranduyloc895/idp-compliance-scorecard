@@ -13,6 +13,12 @@ của 9 mẫu Kyverno S01-S09 đi qua 4 bước, dừng ở bước đầu tiên
 `docs/experiments/ai-rubric.md` coi bản vá làm hỏng workload là không áp dụng được.
 Tỷ lệ qua bước 3 luôn được báo kèm.
 
+Bản vá chỉ gồm comment (hướng dẫn, không đề xuất YAML) được đếm riêng là `declined`:
+không tính là áp dụng được, cũng không tính là bản vá hỏng.
+
+`--samples` dùng bộ mẫu có `manifest` và `split` (docs/experiments/patch-v2.md) thay cho
+9 mẫu mặc định.
+
 Với S10-S15 (Trivy) chỉ kiểm image tag đề xuất có tồn tại trên registry, báo bảng riêng.
 
 Chỉ chạy trên cluster `kind`: context không bắt đầu bằng `kind-` bị từ chối.
@@ -29,6 +35,7 @@ import csv
 import json
 import math
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -56,7 +63,10 @@ KYVERNO_SAMPLES = {f"S0{i}": "workload-a-poor" for i in range(1, 8)} | {
     "S09": "workload-c-fair",
 }
 TRIVY_SAMPLES = tuple(f"S{i}" for i in range(10, 16))
-APPROACHES = ("rule_based", "ai_basic", "ai_context_enriched")
+APPROACHES = ("rule_based", "ai_basic", "ai_context_enriched", "rule_v1", "rule_v2", "ai_context_v1", "ai_context_v2")
+DECLINED = "no patch proposed (guidance only)"
+# Secret mà các database trong repo cần; giá trị sinh ngẫu nhiên cho mỗi namespace.
+SECRETS = {"catalog-mysql-secret": ("password", "root-password"), "orders-postgres-secret": ("password",)}
 STAGES = ("parse", "api", "policy", "runtime")
 
 _INFRA_ERROR_RE = re.compile(
@@ -82,6 +92,8 @@ class PatchResult:
     run: int
     workload: str
     policy: str
+    namespace: str = "compliance-test"
+    split: str = "all"
     parse: str = "not_run"  # pass | fail | not_run | infra_error
     api: str = "not_run"
     policy_fixed: str = "not_run"
@@ -98,6 +110,10 @@ class PatchResult:
     @property
     def infra_error(self) -> bool:
         return any(self.stage(s) == "infra_error" for s in STAGES)
+
+    @property
+    def declined(self) -> bool:
+        return self.failed_stage == "parse" and self.reason == DECLINED
 
     @property
     def applicable(self) -> bool:
@@ -123,6 +139,8 @@ def select_patch_doc(yaml_text: str | None) -> dict[str, Any]:
         docs = [d for d in yaml.safe_load_all(yaml_text) if d is not None]
     except yaml.YAMLError as exc:
         raise ValueError(f"invalid YAML: {' '.join(str(exc).split())[:200]}") from exc
+    if not docs:
+        raise ValueError(DECLINED)
     for doc in docs:
         if isinstance(doc, dict) and doc.get("kind", "Deployment") == "Deployment":
             return doc
@@ -222,6 +240,8 @@ def summarize(results: list[PatchResult]) -> dict[str, Any]:
         return {
             "n": n,
             "infra_errors": sum(r.infra_error for r in rows),
+            "declined": sum(r.declined for r in rows),
+            "broken": sum(bool(r.failed_stage) and not r.declined and not r.infra_error for r in rows),
             "passed": passed,
             "applicable": ok,
             "applicable_pct": round(100 * ok / n, 1) if n else 0.0,
@@ -229,7 +249,7 @@ def summarize(results: list[PatchResult]) -> dict[str, Any]:
         }
 
     out: dict[str, Any] = {}
-    for approach in APPROACHES:
+    for approach in present_approaches(results):
         rows = [r for r in results if r.approach == approach]
         run1 = block([r for r in rows if r.run == 1])
         run1["applicable_wilson95"] = wilson(run1["applicable"], run1["n"])
@@ -243,6 +263,34 @@ def summarize(results: list[PatchResult]) -> dict[str, Any]:
             ),
         }
     return out
+
+
+def present_approaches(results: list[PatchResult]) -> list[str]:
+    found = {r.approach for r in results}
+    return [a for a in APPROACHES if a in found]
+
+
+def load_plan(samples_path: Path | None) -> dict[str, dict[str, str]]:
+    """sample_id -> {workload, namespace, manifest, split}."""
+    if samples_path is None:
+        return {
+            sid: {
+                "workload": w,
+                "namespace": "compliance-test",
+                "manifest": str(BASELINES[w].relative_to(REPO_ROOT)),
+                "split": "all",
+            }
+            for sid, w in KYVERNO_SAMPLES.items()
+        }
+    return {
+        f["sample_id"]: {
+            "workload": f["workload_name"],
+            "namespace": f["resource"]["namespace"],
+            "manifest": f["manifest"],
+            "split": f["split"],
+        }
+        for f in json.loads(samples_path.read_text(encoding="utf-8"))["findings"]
+    }
 
 
 # --------------------------------------------------------------------------- công cụ ngoài
@@ -300,11 +348,31 @@ def kyverno_verdicts(manifest: dict[str, Any]) -> dict[str, str]:
     return verdicts
 
 
+def prepare_namespace(cluster: Cluster, namespace: str, manifest_path: Path) -> None:
+    """Namespace kèm PVC và Secret mà workload cần để khởi động."""
+    cluster.must("create", "namespace", namespace)
+    pvc_path = manifest_path.with_name("pvc.yaml")
+    if not pvc_path.is_file():
+        return
+    pvc = yaml.safe_load(pvc_path.read_text(encoding="utf-8"))
+    pvc["metadata"]["namespace"] = namespace
+    objects = [pvc] + [
+        {
+            "apiVersion": "v1",
+            "kind": "Secret",
+            "metadata": {"name": name, "namespace": namespace},
+            "stringData": {k: secrets.token_hex(12) for k in keys},
+        }
+        for name, keys in SECRETS.items()
+    ]
+    cluster.must("create", "-f", "-", stdin=json.dumps({"apiVersion": "v1", "kind": "List", "items": objects}))
+
+
 def runtime_check(
-    cluster: Cluster, manifest: dict[str, Any], namespace: str, *, ready_timeout: int, observe: int
+    cluster: Cluster, manifest: dict[str, Any], namespace: str, manifest_path: Path, *, ready_timeout: int, observe: int
 ) -> tuple[bool, str, str]:
     """Tạo Deployment trong namespace riêng, chờ Available rồi quan sát restart."""
-    cluster.must("create", "namespace", namespace)
+    prepare_namespace(cluster, namespace, manifest_path)
     try:
         cluster.must(
             "create", "-f", "-", stdin=json.dumps(strip_server_fields(manifest, namespace), default=str)
@@ -341,7 +409,7 @@ def _last_log_line(cluster: Cluster, namespace: str) -> str:
     pods = json.loads(cluster.must("get", "pods", "-n", namespace, "-o", "json"))["items"]
     for pod in pods:
         for extra in (["--previous"], []):
-            p = cluster.kubectl("logs", pod["metadata"]["name"], "-n", namespace, "-c", "app", "--tail=1", *extra)
+            p = cluster.kubectl("logs", pod["metadata"]["name"], "-n", namespace, "--tail=1", *extra)
             if p.returncode == 0 and p.stdout.strip():
                 return ": " + " ".join(p.stdout.split())[-180:]
     return ""
@@ -393,18 +461,22 @@ def image_exists(image: str) -> tuple[str, str]:
 
 
 class Checker:
-    def __init__(self, cluster: Cluster, *, ready_timeout: int, observe: int) -> None:
+    def __init__(self, cluster: Cluster, plan: dict[str, dict[str, str]], *, ready_timeout: int, observe: int) -> None:
         self.cluster = cluster
+        self.plan = plan
+        self.paths = {p["workload"]: REPO_ROOT / p["manifest"] for p in plan.values()}
+        self.namespaces = {p["workload"]: p["namespace"] for p in plan.values()}
         self.ready_timeout = ready_timeout
         self.observe = observe
         self.live: dict[str, dict[str, Any]] = {}
         self.before: dict[str, dict[str, str]] = {}
 
     def load_baselines(self) -> None:
-        self.cluster.must("apply", "-f", str(EXPERIMENTS / "namespace.yaml"))
-        for name, path in BASELINES.items():
+        for namespace in sorted(set(self.namespaces.values())):
+            self.cluster.must("create", "namespace", namespace)
+        for name, path in self.paths.items():
             self.cluster.must("apply", "-f", str(path))
-            live = json.loads(self.cluster.must("get", "deployment", name, "-n", "compliance-test", "-o", "json"))
+            live = json.loads(self.cluster.must("get", "deployment", name, "-n", self.namespaces[name], "-o", "json"))
             (live["metadata"].get("annotations") or {}).pop("kubectl.kubernetes.io/last-applied-configuration", None)
             self.live[name] = live
             self.before[name] = kyverno_verdicts(live)
@@ -419,7 +491,7 @@ class Checker:
             res.parse = "pass"
 
             stage = "api"
-            patched, msg = self.cluster.dry_run_patch(res.workload, "compliance-test", patch)
+            patched, msg = self.cluster.dry_run_patch(res.workload, res.namespace, patch)
             if patched is None:
                 return self._fail(res, stage, msg)
             res.api, res.api_warnings = "pass", msg
@@ -434,7 +506,7 @@ class Checker:
 
             stage = "runtime"
             ok, why, res.image_ids = runtime_check(
-                self.cluster, patched, ns, ready_timeout=self.ready_timeout, observe=self.observe
+                self.cluster, patched, ns, self.paths[res.workload], ready_timeout=self.ready_timeout, observe=self.observe
             )
             if not ok:
                 return self._fail(res, stage, why)
@@ -472,7 +544,8 @@ def control_cases() -> list[tuple[str, str, str, str]]:
 def verify_controls(checker: Checker, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Manifest gốc phải tái hiện vi phạm và chạy được; các ca đối chứng phải ra đúng bước."""
     problems: list[str] = []
-    for sid, workload in KYVERNO_SAMPLES.items():
+    for sid, item in checker.plan.items():
+        workload = item["workload"]
         policy = policy_from_finding_id(next(r["finding_id"] for r in raw if r["sample_id"] == sid))
         if checker.before[workload].get(policy) != "fail":
             problems.append(f"{sid}: baseline {workload} does not violate {policy}")
@@ -480,7 +553,8 @@ def verify_controls(checker: Checker, raw: list[dict[str, Any]]) -> list[dict[st
     def baseline(item: tuple[int, tuple[str, dict[str, Any]]]) -> tuple[dict[str, Any], str]:
         i, (name, manifest) = item
         ok, why, images = runtime_check(
-            checker.cluster, manifest, f"baseline-{i}", ready_timeout=checker.ready_timeout, observe=checker.observe
+            checker.cluster, manifest, f"baseline-{i}", checker.paths[name],
+            ready_timeout=checker.ready_timeout, observe=checker.observe,
         )
         row = {"control": f"baseline {name}", "expected": "runs", "actual": "runs" if ok else why, "images": images}
         return row, "" if ok else f"baseline {name} is not healthy: {why}"
@@ -523,6 +597,22 @@ def check_trivy_images(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
+def render_table(summary: dict[str, Any], scope: str) -> list[str]:
+    lines = [
+        "| Phương án | n | API nhận | Hết vi phạm | **Áp dụng được** | Không đề xuất bản vá | Bản vá hỏng | Lỗi hạ tầng đo |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for approach, data in summary.items():
+        b = data[scope]
+        p = b["passed"]
+        ci = "" if scope != "run1" else " (Wilson 95%: {}–{}%)".format(*b["applicable_wilson95"])
+        lines.append(
+            f"| `{approach}` | {b['n']} | {p['api']} | {p['policy']} | **{b['applicable']} ({b['applicable_pct']}%)**{ci} "
+            f"| {b['declined']} | {b['broken']} | {b['infra_errors']} |"
+        )
+    return lines
+
+
 def render_markdown(
     summary: dict[str, Any], results: list[PatchResult], images: list[dict[str, Any]],
     controls: list[dict[str, Any]], meta: dict[str, Any],
@@ -532,54 +622,32 @@ def render_markdown(
         "",
         f"- **Thời điểm (UTC):** {meta['generated_at_utc']}",
         f"- **Môi trường:** {meta['versions']}",
-        "- **Dữ liệu:** `docs/evidence/ai/20261222-rubric/raw_outputs.json` (output đã lưu, không gọi Gemini)",
-        "- **Phạm vi:** 9 mẫu Kyverno `S01`–`S09`. kube-bench (`S16`–`S18`, `S20`) và `S19` không đo.",
+        f"- **Dữ liệu:** `{meta['raw']}` (output đã lưu, không gọi Gemini)",
         "- **Áp dụng được** = qua cả 4 bước: YAML đọc được, API nhận, hết vi phạm và không hỏng policy khác, Pod chạy ổn định.",
-        "",
-        "## 1. Lượt 1 (cùng tập với bảng chấm rubric)",
-        "",
-        "| Phương án | n | Đọc được | API nhận | Hết vi phạm | Chạy được | Áp dụng được | Wilson 95% |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "- **Không đề xuất bản vá** = chỉ có hướng dẫn dạng comment. **Bản vá hỏng** = có YAML nhưng trượt một trong 4 bước.",
     ]
-    for a in APPROACHES:
-        b = summary[a]["run1"]
-        lo, hi = b["applicable_wilson95"]
-        p = b["passed"]
-        lines.append(
-            f"| `{a}` | {b['n']} | {p['parse']} | {p['api']} | {p['policy']} | {p['runtime']} "
-            f"| **{b['applicable_pct']}%** | {lo}–{hi}% |"
-        )
-    lines += [
-        "",
-        "## 2. Mọi lượt (rule 1 lượt, AI 3 lượt; các lượt của cùng mẫu không độc lập)",
-        "",
-        "| Phương án | Số bản vá | Đọc được | API nhận | Hết vi phạm | Áp dụng được | Lỗi hạ tầng đo |",
-        "|---|---:|---:|---:|---:|---:|---:|",
-    ]
-    for a in APPROACHES:
-        b = summary[a]["all_runs"]
-        p = b["passed"]
-        lines.append(
-            f"| `{a}` | {b['n']} | {p['parse']} | {p['api']} | {p['policy']} ({b['policy_fixed_pct']}%) "
-            f"| {b['applicable']} ({b['applicable_pct']}%) | {b['infra_errors']} |"
-        )
+    for split in dict.fromkeys(r.split for r in results):
+        part = summarize([r for r in results if r.split == split])
+        lines += ["", f"## 1. Lượt 1 — tập `{split}`", "", *render_table(part, "run1")]
+        lines += ["", f"## 2. Mọi lượt — tập `{split}` (các lượt của cùng mẫu không độc lập)", "", *render_table(part, "all_runs")]
     lines += ["", "## 3. Từng bản vá", "", "| Mẫu | Policy | Phương án | Lượt | Kết quả | Lý do trượt |", "|---|---|---|---:|---|---|"]
     for r in results:
         verdict = "áp dụng được" if r.applicable else f"trượt ở `{r.failed_stage}`"
         reason = r.reason.replace("|", "/")[:220]
         lines.append(f"| {r.sample_id} | `{r.policy}` | `{r.approach}` | {r.run} | {verdict} | {reason} |")
-    lines += [
-        "", "## 4. Image tag trong bản vá Trivy (`S10`–`S15`), báo riêng", "",
-        "Chỉ kiểm tag có trên registry hay không. Tag tồn tại **không** có nghĩa là đã hết CVE.", "",
-        "| Phương án | Số image đề xuất | Tồn tại | Không tồn tại | Tham chiếu sai | Không kiểm được | Không đề xuất image |",
-        "|---|---:|---:|---:|---:|---:|---:|",
-    ]  # fmt: skip
-    for a in APPROACHES:
-        c = Counter(i["status"] for i in images if i["approach"] == a)
-        total = sum(v for k, v in c.items() if k != "no_image")
-        lines.append(
-            f"| `{a}` | {total} | {c['exists']} | {c['not_found']} | {c['invalid']} | {c['error']} | {c['no_image']} |"
-        )
+    if images:
+        lines += [
+            "", "## 4. Image tag trong bản vá Trivy (`S10`–`S15`), báo riêng", "",
+            "Chỉ kiểm tag có trên registry hay không. Tag tồn tại **không** có nghĩa là đã hết CVE.", "",
+            "| Phương án | Số image đề xuất | Tồn tại | Không tồn tại | Tham chiếu sai | Không kiểm được | Không đề xuất image |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]  # fmt: skip
+        for a in dict.fromkeys(i["approach"] for i in images):
+            c = Counter(i["status"] for i in images if i["approach"] == a)
+            total = sum(v for k, v in c.items() if k != "no_image")
+            lines.append(
+                f"| `{a}` | {total} | {c['exists']} | {c['not_found']} | {c['invalid']} | {c['error']} | {c['no_image']} |"
+            )
     lines += ["", "## 5. Đối chứng công cụ đo", "", "| Ca | Kỳ vọng | Thực tế |", "|---|---|---|"]
     lines += [f"| {c['control']} | {c['expected']} | {str(c['actual']).replace('|', '/')[:200]} |" for c in controls]
     return "\n".join(lines) + "\n"
@@ -602,6 +670,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Measure whether saved remediation patches really apply (kind only)")
     p.add_argument("--context", required=True, help="kubectl context, must start with 'kind-'")
     p.add_argument("--raw", type=Path, default=RAW_OUTPUTS)
+    p.add_argument("--samples", type=Path, default=None, help="Sample file with manifest and split (patch-v2)")
+    p.add_argument("--approach", action="append", default=None, help="Only measure this approach (repeatable)")
     p.add_argument("--out-dir", type=Path, required=True)
     p.add_argument("--ready-timeout", type=int, default=150)
     p.add_argument("--observe", type=int, default=60, help="Seconds the pod must stay Ready without restart")
@@ -613,19 +683,23 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     cluster = Cluster(args.context)
     raw: list[dict[str, Any]] = json.loads(args.raw.read_text(encoding="utf-8"))
-    checker = Checker(cluster, ready_timeout=args.ready_timeout, observe=args.observe)
+    plan = load_plan(args.samples)
+    checker = Checker(cluster, plan, ready_timeout=args.ready_timeout, observe=args.observe)
     checker.load_baselines()
     controls = verify_controls(checker, raw)
     print("Controls OK")
 
-    jobs = [r for r in raw if r["sample_id"] in KYVERNO_SAMPLES]
+    jobs = [
+        r for r in raw if r["sample_id"] in plan and (args.approach is None or r["approach"] in args.approach)
+    ]
     jobs.sort(key=lambda r: (r["sample_id"], APPROACHES.index(r["approach"]), r["run"]))
 
     def one(item: tuple[int, dict[str, Any]]) -> PatchResult:
         i, r = item
         res = PatchResult(
             r["sample_id"], r["approach"], int(r["run"]),
-            KYVERNO_SAMPLES[r["sample_id"]], policy_from_finding_id(r["finding_id"]),
+            plan[r["sample_id"]]["workload"], policy_from_finding_id(r["finding_id"]),
+            plan[r["sample_id"]]["namespace"], plan[r["sample_id"]]["split"],
         )  # fmt: skip
         checker.check(res, r.get("yaml_fix"), f"patch-{i:03d}")
         print(f"{res.sample_id} {res.approach} run={res.run}: {res.failed_stage or 'applicable'} {res.reason[:120]}", flush=True)
@@ -633,16 +707,17 @@ def main(argv: list[str] | None = None) -> int:
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         results = list(pool.map(one, enumerate(jobs)))
-    images = check_trivy_images(raw)
+    images = [] if args.samples else check_trivy_images(raw)
 
     summary = summarize(results)
-    meta = {"generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds"), "versions": tool_versions(cluster)}
+    meta = {"generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds"), "versions": tool_versions(cluster), "raw": args.raw.name}
     args.out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(
         args.out_dir / "patch-applicability.csv",
         [{**asdict(r), "regressions": " ".join(r.regressions), "applicable": r.applicable} for r in results],
     )
-    write_csv(args.out_dir / "trivy-image-tags.csv", images)
+    if images:
+        write_csv(args.out_dir / "trivy-image-tags.csv", images)
     (args.out_dir / "summary.json").write_text(
         json.dumps({**meta, "approaches": summary, "controls": controls}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
