@@ -23,6 +23,8 @@ dependencies = [
     # Data validation
     "pydantic>=2.9",
     "pydantic-settings>=2.5",
+    # Kiểm bản vá AI trước khi trả về
+    "pyyaml>=6.0",
     # HTTP client (TestClient + health checks)
     "httpx>=0.27",
 ]

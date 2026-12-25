@@ -13,7 +13,8 @@ from __future__ import annotations
 
 # Phiên bản của CONTEXT_ENRICHED_PROMPT_TEMPLATE. v1: thực nghiệm 2026-12-22.
 # v2 (2026-12-25): thêm spec thật của workload và ràng buộc để bản vá áp được nguyên trạng.
-CONTEXT_ENRICHED_PROMPT_VERSION = 2
+# v3 (2026-12-25): thêm loại volume và cấm định nghĩa lại volume đang có. Chưa đo lại tỷ lệ áp dụng.
+CONTEXT_ENRICHED_PROMPT_VERSION = 3
 
 # ---------------------------------------------------------------------------
 # Reference context excerpts — dùng trong context_enriched prompt
@@ -168,6 +169,7 @@ workload metadata and reference context to give a precise, directly applicable f
      - NEVER include `spec.selector` (immutable) or `spec.replicas`, and never change the value of an existing label.
      - Include `image` only when the finding is about the image. NEVER invent a tag or digest: for a mutable tag use `<repository>@<digest of the running image>` when that digest is given above.
      - The container must still start and stay healthy. Check the live workload spec: use the real containerPort, keep working settings, mount emptyDir on paths the image writes to when the root filesystem becomes read-only, and add only the minimal companion settings the image needs to run under the new restriction. State those companion settings in `root_cause`.
+     - NEVER redefine an existing volume or put another volume on an existing mountPath: that can detach persistent data. Every volume you add needs a new name and a new mountPath.
      - A probe has exactly one handler: when replacing one, set the old handler to null. Do not point httpGet at a service that does not speak HTTP.
      - If no configuration change can satisfy the policy without breaking this workload, or a required value is unknown, make `yaml_fix` contain only YAML comments that state what is missing and what to do instead (for example a policy exception or a different image).
      - Do not bundle unrelated changes (for example, do not add runAsNonRoot to a privilege-escalation-only fix).
