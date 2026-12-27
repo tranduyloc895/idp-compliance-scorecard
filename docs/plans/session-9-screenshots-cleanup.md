@@ -15,6 +15,8 @@ Cách chụp ảnh: <dùng Chrome của tôi qua Claude in Chrome / tôi tự ch
 1. **Kiểm ba mục kube-bench đang FAIL, làm đầu tiên khi có cluster (bị bỏ sót ở Lab 8):** `CIS-3.2.1`, `CIS-3.2.2`, `CIS-3.2.6`.
    - [ ] Với từng node: `kubectl get --raw "/api/v1/nodes/<node>/proxy/configz"`, lưu vào evidence.
    - [ ] Nếu `authentication.anonymous.enabled=false` và `authorization.mode=Webhook` thì kube-bench báo sai cho hai mục đầu. Khả năng cần kiểm: kube-bench v0.8.0 (`eks-1.2.0`) không tìm thấy file cấu hình kubelet của AL2023.
+   - Đã tra offline 2026-12-27: `cfg/config.yaml` của kube-bench v0.8.0 tìm `/etc/kubernetes/kubelet/kubelet-config.json`, **không có** `/etc/kubernetes/kubelet/config.json` là đường dẫn dự kiến của AL2023 (cần xác nhận trên node, ví dụ bằng tham số `--config` của tiến trình kubelet). Cả ba check đều `set: true`, nên không đọc được file thì FAIL.
+   - Số dự kiến, chưa đo: hiện 7 pass / 16 → 43,75 − 3 High × 5 = 28,75. Nếu cả ba thật ra đạt thì 10/16 = **62,5 (Fair)**. `CIS-3.2.6` phải xem riêng `protectKernelDefaults` trong `configz`.
    - Ảnh hưởng: điểm hạ tầng 28.75 và điểm toàn cụm. **Không** ảnh hưởng A/B/C và điểm service, vì chúng không có miền Cluster Security.
    - Không sửa kube-bench hay công thức trước khi có số `configz`. Nếu đúng là báo sai, báo người dùng chọn: ghi là giới hạn, hoặc sửa rồi đo lại.
 2. **Ảnh trên EC2 (dựng lại cluster, khoảng 2 giờ, dưới $1).** Danh sách đầy đủ 16 ảnh `A01`–`A16`, kèm thứ tự ưu tiên, ở `C:\workspace\it\project\khoa-luan-idp\danh-sach-anh-can-chup.md` (ngoài repo).
@@ -27,7 +29,7 @@ Cách chụp ảnh: <dùng Chrome của tôi qua Claude in Chrome / tôi tự ch
 ## Chuẩn bị trước khi dựng, để không tốn giờ chờ
 
 - [ ] **Chốt cách chụp trước.** Ở Lab 8, người dùng đăng nhập bằng Chrome riêng nên khung trình duyệt của agent không chụp được, và lab phải chờ khoảng 45 phút.
-- [ ] Nếu dùng Chrome: cài và kết nối tiện ích Claude in Chrome, thử mở một trang trước khi chạy `aws-up`.
+- [ ] Nếu dùng Chrome: tiện ích Claude in Chrome đã kết nối lúc kiểm 2026-12-27; kiểm lại trước khi chạy `aws-up`.
 - [ ] Token tạo service (SSM `/idp/backstage/scaffolder-token`, tạo 2026-12-23) còn hạn.
 - [ ] Build lại workload B: `gh workflow run ci-workload-b.yml --ref main`.
 - [ ] `aws-up.sh --dry-run --with-backstage`.
