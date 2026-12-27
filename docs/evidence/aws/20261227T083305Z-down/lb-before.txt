@@ -1,0 +1,2 @@
+argocd         argocd-server-internal                      LoadBalancer   172.20.42.65     internal-a18ecc6aabfb14785849033fca59c26a-1289676211.us-east-1.elb.amazonaws.com   80:31244/TCP                   40m
+compliance     compliance-engine-internal                  LoadBalancer   172.20.41.89     internal-ac223c881dce94c26b960db832869367-127212874.us-east-1.elb.amazonaws.com    8000:32261/TCP                 40m

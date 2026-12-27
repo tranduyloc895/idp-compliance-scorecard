@@ -634,3 +634,14 @@ Kế hoạch: `docs/plans/session-8-ai-hardening-lab-8.md`. Chi tiết: `context
 | 5.4 — chấm mù v2 | **Không dùng được mức điểm** | Hai judge chỉ cho 2 hoặc 3 điểm, trái neo (`docs/evidence/ai/20261225-ai-rubric-v2/README.md` mục 6) |
 | 5.5 — NetworkPolicy | **Giới hạn đã ghi** | `compliance-engine/README.md`, quyết định D5 |
 | Lab 8 trên EKS | **Một phần** | Đạt: smoke 16/16, A/B/C 31.15/100/40.64, AI Summary đúng scan toàn cụm, recommender dùng spec thật, `/create` trên EC2 → 100 điểm, vòng 100 → 86.54 → 100, huỷ sạch. **Chưa có ảnh dashboard và OAuth trên EC2.** `docs/evidence/aws/20261225T070200Z-lab8/`; việc còn lại ở `docs/plans/session-9-screenshots-cleanup.md` |
+
+## 2026-12-27 — Buổi 9
+
+Kế hoạch: `docs/plans/session-9-screenshots-cleanup.md`. Chi tiết: `context/2026-12-27_kube-bench-al2023-config.md`, `docs/evidence/aws/20261227T081500Z-lab9/README.md`.
+
+| Việc | Trạng thái | Bằng chứng / Hạn chế |
+|---|---|---|
+| Ba check kube-bench FAIL | **Báo sai, đã sửa** (PR #38, `a982099`) | `configz` 3 node; hạ tầng 28.75 → **81.25**, toàn cụm 20.95 → **39.71**. Số hạ tầng và toàn cụm của các lab trước bị ảnh hưởng |
+| Ảnh dashboard và OAuth trên EC2 | **Đủ 16 ảnh** | `screenshots/` |
+| A/B/C, 5 service, `shop-demo` | Không đổi | 31.15 / 100 / 40.64; 16.41; 100 |
+| Huỷ AWS | **Sạch** | `docs/evidence/aws/20261227T083305Z-down/independent-check.txt` |

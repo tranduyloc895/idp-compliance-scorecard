@@ -1,0 +1,12 @@
+Independent AWS check at 2026-12-27T08:53:45Z (region=us-east-1, profile=idp)
+EKS clusters            : []
+EC2 (non-terminated)    : []
+NAT gateways (active)   : []
+Elastic IPs             : []
+ALB/NLB (elbv2)         : []
+Classic ELB (elb)       : []
+Non-default VPCs        : []
+EBS volumes             : []
+ENIs                    : []
+Lab IAM roles           : []
+ECR repos (kept)        : ["golden/shop-demo","retail-store/backstage","retail-store/cart","retail-store/catalog","retail-store/checkout","retail-store/compliance-engine","retail-store/orders","retail-store/ui","retail-store/workload-b-excellent"]

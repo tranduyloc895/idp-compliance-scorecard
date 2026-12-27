@@ -21,5 +21,6 @@ Ba check hạ tầng FAIL ở mọi lab trước (`CIS-3.2.1`, `CIS-3.2.2`, `CIS
 
 ## Ghi chú / Vấn đề còn lại
 
+- Đo sau khi merge PR #38 trên cùng cụm: hạ tầng 28.75 → **81.25**, toàn cụm 20.95 → **39.71**. Dự kiến 81.25 khớp số đo.
 - Không đổi công thức chấm điểm. WARN vẫn nằm trong mẫu số.
 - Ba mẫu kube-bench `S16`–`S18` của rubric 2026-12-22 dựa trên các FAIL sai này. Khuyến nghị cho chúng vẫn đúng về nội dung CIS, nhưng vi phạm không có thật trên cụm.
