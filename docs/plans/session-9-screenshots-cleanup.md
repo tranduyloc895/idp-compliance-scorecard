@@ -12,14 +12,17 @@ Cách chụp ảnh: <dùng Chrome của tôi qua Claude in Chrome / tôi tự ch
 
 ## Còn lại
 
-1. **Ảnh trên EC2 (cần dựng lại cluster, khoảng 2 giờ, dưới $1):**
-   - [ ] Settings: tên người dùng và Platform Team sau khi đăng nhập GitHub.
-   - [ ] `/compliance`: điểm cụm, A/B/C, xu hướng, AI Security Assessment có `Scan #<id>` và phạm vi toàn cụm.
-   - [ ] So sánh khuyến nghị rule và AI cho một vi phạm.
-   - [ ] Trang `ui` và `shop-demo`: điểm, Argo CD, tab CI/CD.
-   - [ ] `/create`.
+1. **Kiểm ba mục kube-bench đang FAIL, làm đầu tiên khi có cluster (bị bỏ sót ở Lab 8):** `CIS-3.2.1`, `CIS-3.2.2`, `CIS-3.2.6`.
+   - [ ] Với từng node: `kubectl get --raw "/api/v1/nodes/<node>/proxy/configz"`, lưu vào evidence.
+   - [ ] Nếu `authentication.anonymous.enabled=false` và `authorization.mode=Webhook` thì kube-bench báo sai cho hai mục đầu. Khả năng cần kiểm: kube-bench v0.8.0 (`eks-1.2.0`) không tìm thấy file cấu hình kubelet của AL2023.
+   - Ảnh hưởng: điểm hạ tầng 28.75 và điểm toàn cụm. **Không** ảnh hưởng A/B/C và điểm service, vì chúng không có miền Cluster Security.
+   - Không sửa kube-bench hay công thức trước khi có số `configz`. Nếu đúng là báo sai, báo người dùng chọn: ghi là giới hạn, hoặc sửa rồi đo lại.
+2. **Ảnh trên EC2 (dựng lại cluster, khoảng 2 giờ, dưới $1).** Danh sách đầy đủ 16 ảnh `A01`–`A16`, kèm thứ tự ưu tiên, ở `C:\workspace\it\project\khoa-luan-idp\danh-sach-anh-can-chup.md` (ngoài repo).
+   - `A13` (trang chạy template) cần chạy lại `/create`: lịch sử Scaffolder mất khi huỷ EC2. Tạo một tên khác, chụp, rồi đóng PR mà không merge.
+   - `A07`–`A09`, `A12`: cụm luôn có sẵn finding FAIL của `workload-a-poor`, không cần push thêm vi phạm nào.
+   - `A15`, `A16` (Argo CD, Grafana) cần port-forward riêng.
    - [ ] Video demo dự phòng, nếu muốn. Không commit video.
-2. **Sau khi chụp, gỡ `shop-demo`:** xoá `idp-microservices/golden/shop-demo`, `idp-gitops/golden/shop-demo`, `idp-gitops/argocd/golden-shop-demo-application.yml` qua PR, **sau đó** mới xoá ECR repo `golden/shop-demo`. Giữ lại tới lúc chụp để có trang entity 100 điểm.
+3. **Sau khi chụp, gỡ `shop-demo`:** xoá `idp-microservices/golden/shop-demo`, `idp-gitops/golden/shop-demo`, `idp-gitops/argocd/golden-shop-demo-application.yml` qua PR, **sau đó** mới xoá ECR repo `golden/shop-demo`. Giữ lại tới lúc chụp để có trang entity 100 điểm.
 
 ## Chuẩn bị trước khi dựng, để không tốn giờ chờ
 
@@ -31,7 +34,7 @@ Cách chụp ảnh: <dùng Chrome của tôi qua Claude in Chrome / tôi tự ch
 
 ## Trình tự gợi ý
 
-`aws-up.sh --yes --with-backstage` (43 phút) → mở `scripts/backstage-tunnel.sh` → quét toàn cụm hai lần để có xu hướng → đăng nhập → tạo tạm một vi phạm trên `shop-demo` nếu cần ảnh so sánh (hỏi trước khi push) → chụp → trả lại → `aws-down.sh --yes` (22 phút) → kiểm độc lập → che thông tin trong ảnh.
+`aws-up.sh --yes --with-backstage` (43 phút) → đọc `configz` → mở `scripts/backstage-tunnel.sh` → quét toàn cụm hai lần để có xu hướng → đăng nhập → chụp → `aws-down.sh --yes` (22 phút) → kiểm độc lập → che thông tin trong ảnh.
 
 Lệnh lấy điểm và nhãn Pod: Pod của Golden Path dùng nhãn `app=<tên>`, không phải `app.kubernetes.io/name`. API `/findings` giới hạn số dòng mỗi trang; lọc theo `workload` thay vì đặt `limit` lớn.
 
