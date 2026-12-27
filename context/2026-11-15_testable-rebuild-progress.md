@@ -645,3 +645,4 @@ Kế hoạch: `docs/plans/session-9-screenshots-cleanup.md`. Chi tiết: `contex
 | Ảnh dashboard và OAuth trên EC2 | **Đủ 16 ảnh** | `screenshots/` |
 | A/B/C, 5 service, `shop-demo` | Không đổi | 31.15 / 100 / 40.64; 16.41; 100 |
 | Huỷ AWS | **Sạch** | `docs/evidence/aws/20261227T083305Z-down/independent-check.txt` |
+| Gỡ `shop-demo` | **Xong** (PR #40, `e9ef0b2`) | Đã xoá ECR `golden/shop-demo`; còn 8 repo lớp nền |

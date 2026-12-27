@@ -1,5 +1,7 @@
 # Buổi 9 — Ảnh dashboard trên EC2 và dọn `shop-demo` (lập 2026-12-25)
 
+**Trạng thái 2026-12-27: đã làm xong toàn bộ.** Kết quả: `docs/evidence/aws/20261227T081500Z-lab9/README.md`, PR #38, PR #40.
+
 Lab 8 dừng trước khi chụp ảnh. Mọi việc khác của Buổi 8 đã xong: `docs/evidence/aws/20261225T070200Z-lab8/README.md`.
 
 ## Prompt để dán
