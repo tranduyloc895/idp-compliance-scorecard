@@ -39,7 +39,14 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - kube-bench run --targets node --benchmark eks-1.2.0 --json > /results/results.json
+                - |
+                  set -e
+                  # kubelet của AL2023 dùng /etc/kubernetes/kubelet/config.json. kube-bench v0.8.0 không
+                  # biết đường dẫn này, đọc nhầm kubeconfig và báo FAIL sai cho 3.2.1, 3.2.2, 3.2.6.
+                  cp -r /opt/kube-bench/cfg /results/cfg
+                  sed -i 's#/etc/kubernetes/kubelet/kubelet-config.json#/etc/kubernetes/kubelet/config.json#' /results/cfg/config.yaml
+                  grep -q '/etc/kubernetes/kubelet/config.json' /results/cfg/config.yaml
+                  kube-bench --config-dir /results/cfg run --targets node --benchmark eks-1.2.0 --json > /results/results.json
               resources:
                 requests: { cpu: 100m, memory: 128Mi }
                 limits: { cpu: 500m, memory: 256Mi }
