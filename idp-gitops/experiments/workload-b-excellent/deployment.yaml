@@ -66,7 +66,7 @@ spec:
       containers:
         - name: app
           # ✅ Pinned tag + digest, do CI ghi (scripts/ci-set-image.sh)
-          image: 736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/workload-b-excellent:29df938-5@sha256:c761659c7e0a7315cf1cce43007477a186e5c4c6f6105a2f777b55e3f1234e62
+          image: 736508008585.dkr.ecr.us-east-1.amazonaws.com/retail-store/workload-b-excellent:b42a533-6@sha256:24528b7cb4746179d765e75f5b2e2cb37326d085f54830c5b4223e53eb2f17e5
           securityContext:                        # ✅ Container security context
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
