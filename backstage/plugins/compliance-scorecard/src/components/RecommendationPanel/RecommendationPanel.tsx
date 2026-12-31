@@ -1,8 +1,8 @@
 /**
  * RecommendationPanel — Rule-based, AI Basic, AI Enriched tabs + Compare view.
  *
- * For thesis experiment: shows all 3 approaches side-by-side with
- * latency, confidence, and CIS references for comparison.
+ * Mỗi khuyến nghị hiện YAML diff so với cấu hình đang chạy, rồi tới toàn văn bản vá.
+ * Tab Compare đặt cạnh nhau ba phương án: giải thích, diff, độ tin cậy và độ trễ.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -17,9 +17,15 @@ import {
   Chip,
 } from '@material-ui/core';
 import CompareArrowsIcon from '@material-ui/icons/CompareArrows';
-import type { Finding, RuleRecommendation, AIRecommendation } from '../../api/ComplianceApi';
+import type {
+  AIRecommendation,
+  CompareRecommendationsResponse,
+  Finding,
+  RuleRecommendation,
+} from '../../api/ComplianceApi';
 import { useApi } from '@backstage/core-plugin-api';
 import { complianceApiRef } from '../../api/ref';
+import { YamlDiff } from '../YamlDiff/YamlDiff';
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -79,10 +85,10 @@ const useStyles = makeStyles(theme => ({
   },
   compareGrid: {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr 1fr',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     gap: theme.spacing(1.5),
-    [theme.breakpoints.down('sm')]: {
-      gridTemplateColumns: '1fr',
+    [theme.breakpoints.down('md')]: {
+      gridTemplateColumns: 'minmax(0, 1fr)',
     },
   },
   compareCard: {
@@ -111,6 +117,8 @@ const useStyles = makeStyles(theme => ({
     color: '#6366f1',
     fontFamily: 'monospace',
   },
+  compareText: { color: '#e2e8f0', fontSize: '0.82rem', marginBottom: theme.spacing(1) },
+  compareEmpty: { color: '#94a3b8', fontSize: '0.8rem' },
   emptyState: {
     color: '#475569',
     textAlign: 'center' as const,
@@ -140,6 +148,7 @@ export function RecommendationPanel({ finding }: Props) {
   const [ruleRec, setRuleRec] = useState<RuleRecommendation | null>(null);
   const [basicRec, setBasicRec] = useState<AIRecommendation | null>(null);
   const [enrichedRec, setEnrichedRec] = useState<AIRecommendation | null>(null);
+  const [compare, setCompare] = useState<CompareRecommendationsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Đổi finding thì bỏ recommendation của finding trước.
@@ -148,6 +157,7 @@ export function RecommendationPanel({ finding }: Props) {
     setRuleRec(null);
     setBasicRec(null);
     setEnrichedRec(null);
+    setCompare(null);
     setError(null);
   }, [findingId]);
 
@@ -174,9 +184,12 @@ export function RecommendationPanel({ finding }: Props) {
     if (!finding) return;
     setLoading(true); setError(null);
     try {
-      const { basic, context_enriched } = await client.compareRecommendations(finding.id);
-      setBasicRec(basic);
-      setEnrichedRec(context_enriched);
+      const result = await client.compareRecommendations(finding.id);
+      setCompare(result);
+      // Cùng một kết quả cho các tab còn lại; phương án lỗi thì giữ nút tải của tab đó.
+      if (result.rule_based) setRuleRec(result.rule_based);
+      if (result.basic) setBasicRec(result.basic);
+      if (result.context_enriched) setEnrichedRec(result.context_enriched);
     } catch (e: any) { setError(e?.message); }
     finally { setLoading(false); }
   };
@@ -240,6 +253,12 @@ export function RecommendationPanel({ finding }: Props) {
               <Typography className={classes.label}>Fix</Typography>
               <Typography className={classes.value}>{ruleRec.fix}</Typography>
             </Box>
+            {ruleRec.diff && (
+              <Box className={classes.section}>
+                <Typography className={classes.label}>YAML Diff</Typography>
+                <YamlDiff diff={ruleRec.diff} />
+              </Box>
+            )}
             {ruleRec.yaml_fix && (
               <Box className={classes.section}>
                 <Typography className={classes.label}>YAML</Typography>
@@ -284,7 +303,7 @@ export function RecommendationPanel({ finding }: Props) {
 
       {/* Compare tab */}
       <TabPanel value={tab} index={3}>
-        {!basicRec && !enrichedRec ? (
+        {!compare ? (
           <Button
             variant="outlined"
             size="small"
@@ -295,49 +314,57 @@ export function RecommendationPanel({ finding }: Props) {
             Run 3-way Comparison
           </Button>
         ) : (
-          <Box className={classes.compareGrid}>
-            {/* Rule-based column */}
+          <Box className={classes.compareGrid} data-testid="compare-grid">
             <Box className={classes.compareCard}>
               <Typography className={classes.compareTitle}>📋 Rule-based</Typography>
-              {ruleRec ? (
+              {compare.rule_based ? (
                 <>
-                  <Typography style={{ color: '#e2e8f0', fontSize: '0.82rem', marginBottom: 8 }}>{ruleRec.fix}</Typography>
-                  <Typography style={{ color: '#64748b', fontSize: '0.75rem' }}>Ref: {ruleRec.reference}</Typography>
-                  <Box mt={1}><span className={classes.latencyBadge}>⚡ {ruleRec.latency_ms.toFixed(2)}ms</span></Box>
+                  <Typography className={classes.compareText}>{compare.rule_based.fix}</Typography>
+                  <YamlDiff diff={compare.rule_based.diff} />
+                  <Box mt={1}>
+                    <span className={classes.latencyBadge}>⚡ {compare.rule_based.latency_ms.toFixed(2)}ms</span>
+                  </Box>
                 </>
               ) : (
-                <Typography style={{ color: '#475569', fontSize: '0.8rem' }}>
-                  Load Rule-based tab first
-                </Typography>
+                <Typography className={classes.compareEmpty}>No matching rule</Typography>
               )}
             </Box>
-
-            {/* AI Basic column */}
-            <Box className={classes.compareCard}>
-              <Typography className={classes.compareTitle}>🤖 AI Basic</Typography>
-              {basicRec && (
-                <>
-                  <Typography style={{ color: '#e2e8f0', fontSize: '0.82rem', marginBottom: 8 }}>{basicRec.root_cause}</Typography>
-                  <Chip label={`Confidence: ${(basicRec.confidence * 100).toFixed(0)}%`} size="small" className={classes.badge} style={{ background: '#1e293b', color: '#94a3b8' }} />
-                  <Box mt={1}><span className={classes.latencyBadge}>⏱ {basicRec.latency_ms.toFixed(0)}ms</span></Box>
-                </>
-              )}
-            </Box>
-
-            {/* AI Enriched column */}
-            <Box className={classes.compareCard}>
-              <Typography className={classes.compareTitle}>🧠 AI Enriched</Typography>
-              {enrichedRec && (
-                <>
-                  <Typography style={{ color: '#e2e8f0', fontSize: '0.82rem', marginBottom: 8 }}>{enrichedRec.root_cause}</Typography>
-                  <Chip label={`Confidence: ${(enrichedRec.confidence * 100).toFixed(0)}%`} size="small" className={classes.badge} style={{ background: '#1e293b', color: '#94a3b8' }} />
-                  <Box mt={1}><span className={classes.latencyBadge}>⏱ {enrichedRec.latency_ms.toFixed(0)}ms</span></Box>
-                </>
-              )}
-            </Box>
+            <CompareAIColumn title="🤖 AI Basic" rec={compare.basic} classes={classes} />
+            <CompareAIColumn title="🧠 AI Enriched" rec={compare.context_enriched} classes={classes} />
           </Box>
         )}
       </TabPanel>
+    </Box>
+  );
+}
+
+interface CompareAIColumnProps {
+  title: string;
+  rec: AIRecommendation | null;
+  classes: ReturnType<typeof useStyles>;
+}
+
+function CompareAIColumn({ title, rec, classes }: CompareAIColumnProps) {
+  return (
+    <Box className={classes.compareCard}>
+      <Typography className={classes.compareTitle}>{title}</Typography>
+      {rec ? (
+        <>
+          <Typography className={classes.compareText}>{rec.root_cause}</Typography>
+          <YamlDiff diff={rec.diff} />
+          <Box mt={1} display="flex" alignItems="center" style={{ gap: 8 }}>
+            <span className={classes.latencyBadge}>⏱ {rec.latency_ms.toFixed(0)}ms</span>
+            <Chip
+              label={`Confidence: ${(rec.confidence * 100).toFixed(0)}%`}
+              size="small"
+              className={classes.badge}
+              style={{ background: '#0f172a', color: '#94a3b8' }}
+            />
+          </Box>
+        </>
+      ) : (
+        <Typography className={classes.compareEmpty}>AI recommendation failed</Typography>
+      )}
     </Box>
   );
 }
@@ -359,6 +386,12 @@ function AIRecView({ rec, classes }: AIRecViewProps) {
         <Typography className={classes.label}>Root Cause</Typography>
         <Typography className={classes.value}>{rec.root_cause}</Typography>
       </Box>
+      {rec.diff && (
+        <Box className={classes.section}>
+          <Typography className={classes.label}>YAML Diff</Typography>
+          <YamlDiff diff={rec.diff} />
+        </Box>
+      )}
       <Box className={classes.section}>
         <Typography className={classes.label}>YAML Fix</Typography>
         <pre className={classes.code}>{rec.yaml_fix}</pre>

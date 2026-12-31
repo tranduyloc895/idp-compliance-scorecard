@@ -117,6 +117,31 @@ export interface WorkloadScoresResponse {
   workloads: ScoresResponse[];
 }
 
+export type PatchDiffStatus =
+  | 'changed'
+  | 'unchanged'
+  | 'new_resource'
+  | 'no_context'
+  | 'not_comparable'
+  | 'withheld'
+  | 'invalid_yaml';
+
+/** Khác biệt giữa bản vá và cấu hình đang chạy (engine: app/recommender/patch_diff.py). */
+export interface PatchDiff {
+  status: PatchDiffStatus;
+  /** Unified diff không có tiêu đề; null khi không so được */
+  text: string | null;
+}
+
+/** GET /scans/{id} */
+export interface ScanStatusResponse {
+  scan_id: number;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  /** null khi lần quét chưa xong */
+  valid: boolean | null;
+  error_message: string | null;
+}
+
 export interface RuleRecommendation {
   finding_id: string;
   rule_id: string;
@@ -125,6 +150,8 @@ export interface RuleRecommendation {
   title: string;
   fix: string;
   yaml_fix: string;
+  /** null khi engine chưa hỗ trợ diff */
+  diff: PatchDiff | null;
   reference: string;
   latency_ms: number;
 }
@@ -141,6 +168,7 @@ export interface AIRecommendation {
   model: string;
   root_cause: string;
   yaml_fix: string;
+  diff: PatchDiff | null;
   impact_if_unfixed: string;
   cis_references: string[];
   urgency: 'immediate' | 'soon' | 'low';
@@ -249,6 +277,9 @@ export interface ComplianceApi {
 
   /** POST /scans — trigger a new compliance scan */
   triggerScan(namespace?: string): Promise<{ scan_id: number; status: string }>;
+
+  /** GET /scans/{id} — trạng thái một lần quét */
+  getScan(scanId: number): Promise<ScanStatusResponse>;
 
   /** GET /findings/{id}/recommendation — rule-based; id = Finding.id (DB id) */
   getRuleRecommendation(findingDbId: number): Promise<RuleRecommendation>;

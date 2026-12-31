@@ -45,6 +45,11 @@ const scoreShape = (s, scope) =>
   typeof s.sources === 'object' && typeof s.source_counts === 'object' &&
   Array.isArray(s.domains) && s.domains.length === 4 && s.domains.every(domainConsistent);
 
+console.log('scan.json -> ScanStatusResponse');
+const scanStatus = adapters.toScanStatus(load('scan.json'));
+check(scanStatus.status === 'completed' && scanStatus.valid === true, 'scan status completed, valid');
+check(scanStatus.error_message === null, 'error_message null for a valid scan');
+
 console.log('scores.json -> ScoresResponse');
 const scores = adapters.toScoresResponse(load('scores.json'));
 check(isNum(scores.overall_score), 'overall_score is number');
@@ -114,6 +119,8 @@ if (existsSync(join(dir, 'recommendation.json'))) {
   check(rec.policy === rec.rule_id, 'policy mirrors rule_id');
   check(isStr(rec.fix) && rec.fix.length > 0, 'fix (from fix_description)');
   check(isStr(rec.yaml_fix), 'yaml_fix');
+  check(rec.diff !== null && isStr(rec.diff.status), 'diff status known to the plugin');
+  check(rec.diff?.status !== 'changed' || /^[+-]/m.test(rec.diff.text ?? ''), 'changed diff has +/- lines');
 } else {
   console.log('  FAIL recommendation.json missing');
   failures += 1;

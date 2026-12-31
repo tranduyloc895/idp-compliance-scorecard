@@ -85,11 +85,19 @@ test('compliance dashboard renders engine data', async ({ page }) => {
     await shot(page, '03-findings-filtered');
 
     // 4. Rule-based recommendation for a FAIL finding of that workload
-    const failRow = rows.filter({ hasText: /fail/i }).first();
+    // Chọn check có diff chắc chắn: manifest của workload A chưa bỏ capability.
+    const failRow = rows.filter({ hasText: /Policy violation: drop-all-capabilities/ }).first();
     await failRow.click();
     await page.getByRole('button', { name: /Load Rule-based Recommendation/i }).click();
     await expect(page.getByTestId('rule-recommendation')).toBeVisible({ timeout: 30_000 });
+    const diff = page.getByTestId('yaml-diff');
+    await expect(diff).toHaveAttribute('data-status', 'changed');
+    await expect(diff).toContainText('+');
     await shot(page, '04-recommendation');
+
+    // 4b. Scan Now: chờ engine báo xong rồi mới tải lại điểm
+    await page.getByRole('button', { name: /Scan Now/i }).click();
+    await expect(page.getByText(/Scan #\d+ completed/)).toBeVisible({ timeout: 60_000 });
 
     // 5. Entity page card & monorepo links (PR 1: đọc annotation idp.compliance/workload,
     // gọi /scores/workloads?namespace=<ns>, không fallback sang điểm cluster /scores).
