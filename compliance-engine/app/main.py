@@ -169,8 +169,10 @@ from app.api.routes.scores import router as scores_router
 from app.api.routes.findings import router as findings_router
 from app.api.routes.recommendations import router as recommendations_router
 from app.api.routes.ai_analysis import router as ai_analysis_router
+from app.api.routes.metrics import router as metrics_router
 
 app.include_router(health_router)                              # /health
+app.include_router(metrics_router)                             # /metrics
 app.include_router(scan_router, prefix="/api/v1")             # /api/v1/scans
 app.include_router(scores_router, prefix="/api/v1")           # /api/v1/scores
 app.include_router(findings_router, prefix="/api/v1")         # /api/v1/findings

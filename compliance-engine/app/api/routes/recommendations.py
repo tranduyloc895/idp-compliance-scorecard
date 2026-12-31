@@ -3,7 +3,9 @@ Recommendations routes.
 
 GET /api/v1/findings/{id}/recommendation         — Rule-based (persists RecommendationRecord)
 GET /api/v1/findings/{id}/ai-recommendation      — AI (Gemini), cached by (scan_id, finding_id, strategy), persists RecommendationRecord
-GET /api/v1/findings/{id}/compare-recommendations — Rule + AI Basic + AI Context-Enriched
+GET /api/v1/findings/{id}/compare-recommendations — Rule + AI Basic + AI Context-Enriched (AI uses the same cache)
+
+Mỗi khuyến nghị kèm `diff`: khác biệt giữa bản vá và cấu hình đang chạy (app/recommender/patch_diff.py).
 GET /api/v1/recommendations/records              — JSON list + latency/token/cost summary
 GET /api/v1/recommendations/export.csv           — CSV export for thesis experiments
 """
@@ -23,12 +25,14 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, desc, select
 
 from app.api.dependencies import AIRec, CacheClient, DBSession, RuleRec
+from app.metrics import AI_CACHE_HITS
 from app.models.finding import FindingRecord
 from app.models.recommendation import (
     AIRecommendation,
     RecommendationRecord,
     RuleRecommendation,
 )
+from app.recommender.patch_diff import build_patch_diff
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["recommendations"])
@@ -105,6 +109,7 @@ async def get_rule_recommendation(
         "title": recommendation.title,
         "fix_description": recommendation.fix_description,
         "yaml_fix": recommendation.yaml_fix,
+        "diff": build_patch_diff(unified, recommendation.yaml_fix),
         "reference": recommendation.reference,
         "generated_at": recommendation.generated_at.isoformat(),
         "latency_ms": latency_ms,
@@ -121,6 +126,7 @@ async def get_ai_recommendation(
         "context_enriched",
         description="Prompt strategy for AI recommendation comparison",
     ),
+    refresh: bool = Query(False, description="Skip the cache and call Gemini again"),
 ) -> dict:
     """
     Get AI recommendation từ Gemini API.
@@ -136,70 +142,15 @@ async def get_ai_recommendation(
         )
 
     finding_record = await _get_finding_record(finding_db_id, db)
-    unified = finding_record.to_unified()
-    scan_id = finding_record.scan_id
-
-    # Try cache keyed by scan_id + finding_id + strategy
-    cached = await cache.get_ai_recommendation(unified.finding_id, strategy, scan_id=scan_id)
-    if cached:
-        logger.debug(
-            "AI recommendation cache hit: scan=%s finding=%s strategy=%s",
-            scan_id,
-            unified.finding_id,
-            strategy,
-        )
-        return {"cached": True, **cached}
-
-    # Generate new recommendation
-    t0 = time.perf_counter()
-    try:
-        recommendation = await ai_rec.recommend(unified, strategy=strategy)
-    except Exception as e:
-        err_latency = round((time.perf_counter() - t0) * 1000.0, 2)
-        await _persist_record(
-            db,
-            RecommendationRecord(
-                finding_id=unified.finding_id,
-                scan_id=scan_id,
-                rec_type="ai",
-                strategy=strategy,
-                model=ai_rec.model,
-                latency_ms=err_latency,
-                input_tokens=0,
-                output_tokens=0,
-                estimated_cost_usd=0.0,
-                error=str(e)[:1000],
-            ),
-        )
-        logger.error("AI recommendation error: %s", e)
+    result, error, record = await _ai_recommendation(finding_record, strategy, cache, ai_rec, refresh=refresh)
+    if record is not None:
+        await _persist_record(db, record)
+    if result is None:
         raise HTTPException(
             status_code=502,
-            detail=f"AI recommendation generation failed: {str(e)[:200]}",
+            detail=f"AI recommendation generation failed: {error[:200]}",
         )
-
-    await _persist_record(db, _record_from_ai(recommendation, scan_id=scan_id))
-
-    result = {
-        "finding_id": recommendation.finding_id,
-        "type": "ai_generated",
-        "strategy": recommendation.strategy_used,
-        "model": recommendation.model,
-        "root_cause": recommendation.root_cause,
-        "yaml_fix": recommendation.yaml_fix,
-        "impact_if_unfixed": recommendation.impact_if_unfixed,
-        "cis_references": recommendation.cis_references,
-        "urgency": recommendation.urgency,
-        "confidence": recommendation.confidence,
-        "latency_ms": recommendation.latency_ms,
-        "input_tokens": recommendation.input_tokens,
-        "output_tokens": recommendation.output_tokens,
-        "estimated_cost_usd": recommendation.estimated_cost_usd,
-        "generated_at": recommendation.generated_at.isoformat(),
-    }
-
-    await cache.set_ai_recommendation(unified.finding_id, strategy, result, scan_id=scan_id)
-
-    return {"cached": False, **result}
+    return result
 
 
 @router.get("/findings/{finding_db_id}/compare-recommendations")
@@ -209,10 +160,14 @@ async def compare_recommendations(
     cache: CacheClient,
     ai_rec: AIRec,
     rule_rec: RuleRec,
+    refresh: bool = Query(False, description="Skip the cache and call Gemini again"),
 ) -> dict:
     """
-    So sánh tất cả 3 recommendation approaches cho 1 finding và ghi đầy đủ
-    `RecommendationRecord` (rule + ai basic + ai context_enriched, kể cả lỗi).
+    So sánh tất cả 3 recommendation approaches cho 1 finding.
+
+    Hai chiến lược AI dùng chung bản lưu tạm với `/ai-recommendation`, nên mở tab so sánh
+    không gọi lại Gemini và cho cùng kết quả với tab bên cạnh. Mỗi lần gọi mới, kể cả
+    lỗi, được ghi vào `RecommendationRecord`.
     """
     if ai_rec is None:
         raise HTTPException(status_code=503, detail="AI recommender not available")
@@ -242,44 +197,17 @@ async def compare_recommendations(
             ),
         )
 
-    # 2. AI both strategies (parallel, capturing errors individually)
-    async def _run_strategy(strategy_name: Literal["basic", "context_enriched"]):
-        t_ai = time.perf_counter()
-        try:
-            rec = await ai_rec.recommend(unified, strategy=strategy_name)
-            return rec, None, rec.latency_ms
-        except Exception as exc:
-            return None, str(exc)[:1000], round((time.perf_counter() - t_ai) * 1000.0, 2)
-
-    (basic_rec, basic_err, basic_lat), (enr_rec, enr_err, enr_lat) = await asyncio.gather(
-        _run_strategy("basic"),
-        _run_strategy("context_enriched"),
+    # 2. AI: gọi Gemini song song, ghi DB lần lượt vì hai chiến lược dùng chung một session
+    ai_results = await asyncio.gather(
+        *(
+            _ai_recommendation(finding_record, name, cache, ai_rec, refresh=refresh)
+            for name in ("basic", "context_enriched")
+        )
     )
-
-    both_ai: dict[str, AIRecommendation] = {}
-    for strategy_name, rec, err, lat in (
-        ("basic", basic_rec, basic_err, basic_lat),
-        ("context_enriched", enr_rec, enr_err, enr_lat),
-    ):
-        if rec is not None:
-            both_ai[strategy_name] = rec
-            await _persist_record(db, _record_from_ai(rec, scan_id=scan_id))
-        else:
-            await _persist_record(
-                db,
-                RecommendationRecord(
-                    finding_id=unified.finding_id,
-                    scan_id=scan_id,
-                    rec_type="ai",
-                    strategy=strategy_name,
-                    model=ai_rec.model,
-                    latency_ms=lat,
-                    input_tokens=0,
-                    output_tokens=0,
-                    estimated_cost_usd=0.0,
-                    error=err,
-                ),
-            )
+    for _result, _error, record in ai_results:
+        if record is not None:
+            await _persist_record(db, record)
+    (basic, basic_error, _), (enriched, enriched_error, _) = ai_results
 
     return {
         "finding_id": unified.finding_id,
@@ -293,28 +221,15 @@ async def compare_recommendations(
                     "title": rule_result.title,
                     "fix_description": rule_result.fix_description,
                     "yaml_fix": rule_result.yaml_fix,
+                    "diff": build_patch_diff(unified, rule_result.yaml_fix),
                     "reference": rule_result.reference,
                     "latency_ms": rule_latency,
                 }
                 if rule_result
                 else {"available": False, "reason": "No matching rule"}
             ),
-            "ai_basic": (
-                {
-                    "available": True,
-                    **both_ai["basic"].model_dump(),
-                }
-                if "basic" in both_ai
-                else {"available": False, "error": basic_err}
-            ),
-            "ai_context_enriched": (
-                {
-                    "available": True,
-                    **both_ai["context_enriched"].model_dump(),
-                }
-                if "context_enriched" in both_ai
-                else {"available": False, "error": enr_err}
-            ),
+            "ai_basic": _compare_entry(basic, basic_error),
+            "ai_context_enriched": _compare_entry(enriched, enriched_error),
         },
     }
 
@@ -370,6 +285,76 @@ async def export_recommendations_csv(
 # ---------------------------------------------------------------------------
 # Utilities
 # ---------------------------------------------------------------------------
+
+
+async def _ai_recommendation(
+    finding_record: FindingRecord,
+    strategy: Literal["basic", "context_enriched"],
+    cache,
+    ai_rec,
+    *,
+    refresh: bool = False,
+) -> tuple[dict | None, str, RecommendationRecord | None]:
+    """
+    Lấy khuyến nghị AI từ bản lưu tạm (khóa scan_id, finding_id, strategy) hoặc từ Gemini.
+
+    Trả `(kết quả, lỗi, bản ghi cần lưu)`. Hàm không chạm DB để gọi song song được;
+    bản ghi là None khi lấy từ bản lưu tạm.
+    """
+    unified = finding_record.to_unified()
+    scan_id = finding_record.scan_id
+
+    if not refresh:
+        cached = await cache.get_ai_recommendation(unified.finding_id, strategy, scan_id=scan_id)
+        if cached:
+            AI_CACHE_HITS.labels(operation=strategy).inc()
+            return {"cached": True, **cached}, "", None
+
+    t0 = time.perf_counter()
+    try:
+        rec = await ai_rec.recommend(unified, strategy=strategy)
+    except Exception as e:
+        logger.error("AI recommendation error: %s", e)
+        error = str(e)[:1000]
+        return None, error, RecommendationRecord(
+            finding_id=unified.finding_id,
+            scan_id=scan_id,
+            rec_type="ai",
+            strategy=strategy,
+            model=ai_rec.model,
+            latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+            input_tokens=0,
+            output_tokens=0,
+            estimated_cost_usd=0.0,
+            error=error,
+        )
+
+    result = {
+        "finding_id": rec.finding_id,
+        "type": "ai_generated",
+        "strategy": rec.strategy_used,
+        "model": rec.model,
+        "root_cause": rec.root_cause,
+        "yaml_fix": rec.yaml_fix,
+        "diff": build_patch_diff(unified, rec.yaml_fix),
+        "impact_if_unfixed": rec.impact_if_unfixed,
+        "cis_references": rec.cis_references,
+        "urgency": rec.urgency,
+        "confidence": rec.confidence,
+        "latency_ms": rec.latency_ms,
+        "input_tokens": rec.input_tokens,
+        "output_tokens": rec.output_tokens,
+        "estimated_cost_usd": rec.estimated_cost_usd,
+        "generated_at": rec.generated_at.isoformat(),
+    }
+    await cache.set_ai_recommendation(unified.finding_id, strategy, result, scan_id=scan_id)
+    return {"cached": False, **result}, "", _record_from_ai(rec, scan_id=scan_id)
+
+
+def _compare_entry(result: dict | None, error: str) -> dict:
+    if result is None:
+        return {"available": False, "error": error}
+    return {"available": True, **result, "strategy_used": result["strategy"]}
 
 
 def _record_from_rule(

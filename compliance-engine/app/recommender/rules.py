@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 _RE_KYV_ID = re.compile(r"^KYV-(.+)-[0-9a-f]{8}$", re.IGNORECASE)
-_RE_KYV_TITLE = re.compile(r"^Policy violation:\s*(.+)$", re.IGNORECASE)
+_RE_KYV_TITLE = re.compile(r"^Policy (?:violation|passed|check):\s*(.+)$", re.IGNORECASE)
 _RE_TRV_IMG_ID = re.compile(r"^TRV-IMG-(CRITICAL|HIGH|MEDIUM)\b", re.IGNORECASE)
 _RE_TRV_CVE_ID = re.compile(r"^TRV-((?:CVE|GHSA|RUSTSEC|GO|PYSEC|DSA|USN|RHSA)-[A-Z0-9-]+)", re.IGNORECASE)
 _RE_CIS_ID = re.compile(r"^CIS-(\d+(?:\.\d+)+)$", re.IGNORECASE)
@@ -468,8 +468,9 @@ _CIS_EQUIVALENT_MAP: dict[str, str] = {
 _CIS_TARGET_FILES: dict[str, str] = {
     "3.1.1": "/var/lib/kubelet/kubeconfig",
     "3.1.2": "/var/lib/kubelet/kubeconfig",
-    "3.1.3": "/etc/kubernetes/kubelet/kubelet-config.json",
-    "3.1.4": "/etc/kubernetes/kubelet/kubelet-config.json",
+    # Đường dẫn của Amazon Linux 2023 (PR #38); AL2 dùng kubelet-config.json.
+    "3.1.3": "/etc/kubernetes/kubelet/config.json",
+    "3.1.4": "/etc/kubernetes/kubelet/config.json",
 }
 
 

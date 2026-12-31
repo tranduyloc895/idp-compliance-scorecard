@@ -38,6 +38,14 @@ logger = logging.getLogger(__name__)
 # `autogen-cronjob-X` (CronJob). Cùng một check → cùng một finding.
 _AUTOGEN_PREFIX = re.compile(r"^autogen-(cronjob-)?")
 
+# Tiêu đề theo kết quả: trước đây check PASS cũng mang tên "Policy violation".
+_KYVERNO_TITLE = {
+    FindingStatus.FAIL: "Policy violation",
+    FindingStatus.PASS: "Policy passed",
+    FindingStatus.WARN: "Policy check",
+    FindingStatus.SKIP: "Policy check",
+}
+
 # Thứ tự "xấu" khi gộp các kết quả của cùng một check
 _STATUS_RANK = {
     FindingStatus.FAIL: 3,
@@ -256,7 +264,7 @@ class NormalizerMapper:
                 name=resource_name,
                 namespace=resource_namespace,
             ),
-            title=f"Policy violation: {policy_name}",
+            title=f"{_KYVERNO_TITLE[status]}: {policy_name}",
             description=data.get("message", f"Resource violates policy: {policy_name}"),
             collected_at=datetime.utcnow(),
             workload_kind=workload[0] if workload else None,

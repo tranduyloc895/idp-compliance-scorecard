@@ -113,6 +113,17 @@ log "GET rule-based recommendation for finding $rec_id"
 curl -fsS "$API/api/v1/findings/$rec_id/recommendation" > "$EVIDENCE_DIR/recommendation.json"
 python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["type"]=="rule_based" and r["rule_id"], r; print("rule:", r["rule_id"])' \
   "$EVIDENCE_DIR/recommendation.json"
+python3 - "$EVIDENCE_DIR/recommendation.json" <<'PY'
+import json, sys
+diff = json.load(open(sys.argv[1]))["diff"]
+# Fixture có workloads.json nên engine phải so được với cấu hình đang chạy.
+assert diff["status"] in ("changed", "unchanged"), diff
+print("diff:", diff["status"])
+PY
+log "GET /metrics"
+curl -fsS "$API/metrics" > "$EVIDENCE_DIR/metrics.txt"
+grep -q '^compliance_scans_total{result="valid"} 1.0' "$EVIDENCE_DIR/metrics.txt"
+grep -q '^compliance_score{scope="cluster"' "$EVIDENCE_DIR/metrics.txt"
 step_time recommendation
 
 # ── Audit 5.3: điểm theo workload + tách điểm hạ tầng ───────────────────────

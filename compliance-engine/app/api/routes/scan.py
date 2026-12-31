@@ -6,8 +6,8 @@ Trigger compliance scan và theo dõi trạng thái.
 
 from __future__ import annotations
 
-import asyncio
 import logging
+import time
 from datetime import datetime
 from typing import Optional
 
@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import select, func
 
 from app.api.dependencies import CacheClient, DBSession
+from app.metrics import record_scan, record_scan_failure
 from app.models.finding import FindingRecord
 from app.models.scan import ScanRecord, ScanStatus
 from app.models.score import ScoreRecord
@@ -182,6 +183,7 @@ async def _run_scan_background(
     from app.models.score import ScoreRecord, ScoreScope
 
     factory = get_session_factory()
+    started = time.perf_counter()
 
     async with factory() as db:
         try:
@@ -260,6 +262,18 @@ async def _run_scan_background(
             # 7. Invalidate cache
             await cache.invalidate_all_scan_results()
 
+            # 8. Số liệu Prometheus. Lỗi ở đây không được biến lần quét đã lưu thành FAILED.
+            try:
+                record_scan(
+                    valid=scan_scores.valid,
+                    duration_s=time.perf_counter() - started,
+                    finished_at=time.time(),
+                    scores=scan_scores.scores,
+                    sources=collected.sources,
+                )
+            except Exception:  # noqa: BLE001
+                logger.exception("Scan %d: cannot record metrics", scan_id)
+
             primary = scan_scores.scores[0]
             logger.info(
                 "Scan %d completed: %d findings, %s score=%s (%s), valid=%s, %d workload scores",
@@ -274,6 +288,7 @@ async def _run_scan_background(
 
         except Exception as e:
             logger.error("Scan %d failed: %s", scan_id, e, exc_info=True)
+            record_scan_failure(time.perf_counter() - started)
             try:
                 scan.status = ScanStatus.FAILED
                 scan.error_message = str(e)[:1000]
