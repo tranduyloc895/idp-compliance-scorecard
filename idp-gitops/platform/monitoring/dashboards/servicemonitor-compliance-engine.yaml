@@ -1,0 +1,22 @@
+# Prometheus kéo GET /metrics của Compliance Engine. Đặt cùng Application platform-dashboards
+# (wave 15) thay vì cùng engine (wave 0): lúc đó CRD ServiceMonitor của kube-prometheus-stack
+# đã có. Nhãn part-of loại Service compliance-engine-internal, nếu không mỗi Pod bị kéo hai lần.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: compliance-engine
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: compliance-engine
+spec:
+  namespaceSelector:
+    matchNames: [compliance]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: compliance-engine
+      app.kubernetes.io/part-of: idp-platform
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

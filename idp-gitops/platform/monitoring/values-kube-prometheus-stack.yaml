@@ -46,6 +46,10 @@ prometheus:
 # -----------------------------------------------------------------------------
 alertmanager:
   alertmanagerSpec:
+    # Cấu hình định tuyến nằm trong Secret do scripts/k8s-secrets.sh tạo từ
+    # alertmanager.tmpl.yaml (chat id không để trong Git).
+    useExistingSecret: true
+    configSecret: alertmanager-config
     # Mount Secret chứa Telegram bot token vào
     # /etc/alertmanager/secrets/telegram-alertmanager-secret/bot-token
     # Secret tạo out-of-band (không commit token vào Git) — xem README.
@@ -66,40 +70,6 @@ alertmanager:
           resources:
             requests:
               storage: 2Gi
-
-  # Định tuyến: CHỈ alert demo (label channel=telegram) gửi Telegram; toàn bộ
-  # alert mặc định của kube-prometheus-stack -> receiver 'null' (tránh spam).
-  config:
-    global:
-      resolve_timeout: 5m
-    route:
-      receiver: 'null'
-      group_by: ['alertname']
-      group_wait: 30s
-      group_interval: 1m
-      repeat_interval: 4h
-      routes:
-        - receiver: 'null'
-          matchers:
-            - alertname = "Watchdog"
-        - receiver: 'telegram'
-          matchers:
-            - channel = "telegram"
-          group_wait: 20s
-          group_interval: 1m
-          repeat_interval: 1h
-    receivers:
-      - name: 'null'
-      - name: 'telegram'
-        telegram_configs:
-          - bot_token_file: /etc/alertmanager/secrets/telegram-alertmanager-secret/bot-token
-            chat_id: 5213906528
-            parse_mode: HTML
-            send_resolved: true
-            message: |-
-              {{ range .Alerts }}<b>{{ .Labels.alertname }}</b> [{{ .Status }}]
-              {{ .Annotations.summary }}
-              {{ end }}
 
 # -----------------------------------------------------------------------------
 # GRAFANA — UI
