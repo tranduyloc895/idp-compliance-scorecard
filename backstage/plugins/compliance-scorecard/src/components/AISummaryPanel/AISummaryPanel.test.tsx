@@ -14,6 +14,7 @@ function makeMockApi(summary: AISummaryResponse): ComplianceApi {
     getScoreHistory: jest.fn(),
     getFindings: jest.fn(),
     triggerScan: jest.fn(),
+    getScan: jest.fn(),
     getRuleRecommendation: jest.fn(),
     getAIRecommendation: jest.fn(),
     compareRecommendations: jest.fn(),

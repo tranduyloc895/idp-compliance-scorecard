@@ -2,6 +2,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
 
+resources:
+  - servicemonitor-compliance-engine.yaml
+
 configMapGenerator:
   - name: dashboard-node-exporter-full
     files: [node-exporter-full.json]
@@ -39,6 +42,13 @@ configMapGenerator:
     files: [microservices-nestjs.json]
     options:
       annotations: { grafana_folder: Microservices }
+      labels: { grafana_dashboard: "1" }
+
+  # === Compliance Engine: điểm, lần quét, chi phí AI ===
+  - name: dashboard-compliance-engine
+    files: [compliance-engine.json]
+    options:
+      annotations: { grafana_folder: Compliance }
       labels: { grafana_dashboard: "1" }
 
 generatorOptions:

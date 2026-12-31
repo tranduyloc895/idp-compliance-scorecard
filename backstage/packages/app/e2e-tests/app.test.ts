@@ -4,7 +4,8 @@
  *
  * Kiểm: đăng nhập guest, catalog, trang /compliance (điểm cluster, 3 workload, hạ tầng),
  * lọc finding theo workload, recommendation rule-based, card trên EntityPage, template ở Create.
- * Mọi request proxy /api/proxy/compliance-engine (trừ /ai/*) phải 200; ghi console + network.
+ * Mọi request proxy /api/proxy/compliance-engine (trừ /ai/*) phải 200, riêng POST /scans trả 202;
+ * ghi console + network.
  */
 import { test, expect, Page } from '@playwright/test';
 // Test Playwright chạy trên Node, không phải bundle frontend.
@@ -85,11 +86,19 @@ test('compliance dashboard renders engine data', async ({ page }) => {
     await shot(page, '03-findings-filtered');
 
     // 4. Rule-based recommendation for a FAIL finding of that workload
-    const failRow = rows.filter({ hasText: /fail/i }).first();
+    // Chọn check có diff chắc chắn: manifest của workload A chưa bỏ capability.
+    const failRow = rows.filter({ hasText: /Policy violation: drop-all-capabilities/ }).first();
     await failRow.click();
     await page.getByRole('button', { name: /Load Rule-based Recommendation/i }).click();
     await expect(page.getByTestId('rule-recommendation')).toBeVisible({ timeout: 30_000 });
+    const diff = page.getByTestId('yaml-diff');
+    await expect(diff).toHaveAttribute('data-status', 'changed');
+    await expect(diff).toContainText('+');
     await shot(page, '04-recommendation');
+
+    // 4b. Scan Now: chờ engine báo xong rồi mới tải lại điểm
+    await page.getByRole('button', { name: /Scan Now/i }).click();
+    await expect(page.getByText(/Scan #\d+ completed/)).toBeVisible({ timeout: 60_000 });
 
     // 5. Entity page card & monorepo links (PR 1: đọc annotation idp.compliance/workload,
     // gọi /scores/workloads?namespace=<ns>, không fallback sang điểm cluster /scores).
@@ -170,6 +179,7 @@ test('compliance dashboard renders engine data', async ({ page }) => {
     p =>
       p.status !== 200 &&
       !p.url.includes('/ai/') &&
+      !(p.status === 202 && p.url.endsWith('/compliance-engine/scans')) &&
       !(p.status === 404 && p.url.includes('/scores/workloads?namespace=retail-store')),
   );
   expect(bad, `non-200 proxy responses: ${JSON.stringify(bad)}`).toEqual([]);

@@ -26,6 +26,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
+from app.metrics import record_ai_call
 from app.models.ai_summary import AISummary, PriorityFix, RemediationPhase, RemediationPlan
 from app.models.finding import FindingStatus, FindingType, UnifiedComplianceFinding
 from app.models.recommendation import AIRecommendation
@@ -472,6 +473,9 @@ class AIRecommender:
                 estimated_cost_usd=cost_usd,
             )
 
+            record_ai_call(
+                strategy, "withheld" if conflict else "ok", latency_ms, input_tokens, output_tokens, cost_usd
+            )
             logger.info(
                 "AI recommendation generated: finding=%s strategy=%s latency=%.1fms tokens=%d/%d cost=$%.6f",
                 finding.finding_id,
@@ -485,6 +489,7 @@ class AIRecommender:
 
         except Exception as e:
             latency_ms = (time.perf_counter() - start_time) * 1000
+            record_ai_call(strategy, "error", latency_ms)
             logger.error(
                 "AI recommendation failed: finding=%s strategy=%s error=%s latency=%.1fms",
                 finding.finding_id,
@@ -705,6 +710,7 @@ class AIRecommender:
                 estimated_cost_usd=cost_usd,
             )
 
+            record_ai_call("summary", "ok", latency_ms, input_tokens, output_tokens, cost_usd)
             logger.info(
                 "AI summary generated: scan_id=%s risk=%s latency=%.1fms tokens=%d/%d cost=$%.6f checks=%d",
                 scan_id,
@@ -719,6 +725,7 @@ class AIRecommender:
 
         except Exception as e:
             latency_ms = (time.perf_counter() - start_time) * 1000
+            record_ai_call("summary", "error", latency_ms)
             logger.error("AI summary generation failed: error=%s latency=%.1fms", e, latency_ms)
             raise
 
@@ -790,6 +797,7 @@ class AIRecommender:
                 estimated_cost_usd=cost_usd,
             )
 
+            record_ai_call("remediation_plan", "ok", latency_ms, input_tokens, output_tokens, cost_usd)
             logger.info(
                 "Remediation plan generated: scan_id=%s phases=%d failed_checks=%d latency=%.1fms tokens=%d/%d",
                 scan_id,
@@ -803,6 +811,7 @@ class AIRecommender:
 
         except Exception as e:
             latency_ms = (time.perf_counter() - start_time) * 1000
+            record_ai_call("remediation_plan", "error", latency_ms)
             logger.error("Remediation plan generation failed: error=%s latency=%.1fms", e, latency_ms)
             raise
 

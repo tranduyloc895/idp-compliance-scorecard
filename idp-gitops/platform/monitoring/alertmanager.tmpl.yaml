@@ -1,0 +1,41 @@
+# Cấu hình Alertmanager. scripts/k8s-secrets.sh điền chat_id rồi lưu thành Secret
+# monitoring/alertmanager-config; chart đọc Secret đó (useExistingSecret). Chat id không
+# nằm trong Git vì repo public. Khi SSM thiếu bot token hoặc chat id, script bỏ receiver
+# telegram và cảnh báo chỉ hiện trên giao diện Alertmanager.
+#
+# Định tuyến: chỉ alert có nhãn channel=telegram được gửi; alert mặc định của
+# kube-prometheus-stack đi vào receiver 'null' để tránh spam.
+global:
+  resolve_timeout: 5m
+route:
+  receiver: 'null'
+  group_by: ['alertname']
+  group_wait: 30s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - receiver: 'null'
+      matchers:
+        - alertname = "Watchdog"
+    # BEGIN telegram
+    - receiver: 'telegram'
+      matchers:
+        - channel = "telegram"
+      group_wait: 20s
+      group_interval: 1m
+      repeat_interval: 1h
+    # END telegram
+receivers:
+  - name: 'null'
+  # BEGIN telegram
+  - name: 'telegram'
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/secrets/telegram-alertmanager-secret/bot-token
+        chat_id: __TELEGRAM_CHAT_ID__
+        parse_mode: HTML
+        send_resolved: true
+        message: |-
+          {{ range .Alerts }}<b>{{ .Labels.alertname }}</b> [{{ .Status }}]
+          {{ .Annotations.summary }}
+          {{ end }}
+  # END telegram

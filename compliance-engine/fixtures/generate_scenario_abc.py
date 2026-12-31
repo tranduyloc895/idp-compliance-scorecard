@@ -11,8 +11,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import yaml
+
 NS = "compliance-test"
 OUT = Path(__file__).parent / "scenario-abc"
+EXPERIMENTS = Path(__file__).parents[2] / "idp-gitops" / "experiments"
 
 # policy -> (rule, severity) khớp 8 ClusterPolicy trong idp-gitops/platform/kyverno/policies
 POLICIES = {
@@ -178,10 +181,22 @@ def kubebench() -> dict:
     }
 
 
+def workloads() -> dict:
+    """Deployment thật của A/B/C, chỉ thay image cho khớp VulnerabilityReport mô phỏng."""
+    items = []
+    for name, (repo, tag) in IMAGES.items():
+        docs = yaml.safe_load_all((EXPERIMENTS / name / "deployment.yaml").read_text(encoding="utf-8"))
+        deployment = next(d for d in docs if d and d["kind"] == "Deployment")
+        deployment["spec"]["template"]["spec"]["containers"][0]["image"] = f"{repo}:{tag}"
+        items.append(deployment)
+    return {"apiVersion": "v1", "kind": "List", "items": items}
+
+
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     for fname, data in {
         "policyreports.json": policy_reports(),
+        "workloads.json": workloads(),
         "vulnerabilityreports.json": vulnerability_reports(),
         "kubebench.json": kubebench(),
     }.items():

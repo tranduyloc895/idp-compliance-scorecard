@@ -21,6 +21,7 @@ import type {
   RemediationPlanResponse,
   BatchAnalyzeResponse,
   WorkloadScoresResponse,
+  ScanStatusResponse,
 } from './ComplianceApi';
 import {
   RawAIRecommendation,
@@ -30,6 +31,7 @@ import {
   RawHistoryEnvelope,
   RawRemediationPlanResponse,
   RawRuleRecommendation,
+  RawScanStatus,
   RawWorkloadScoresEnvelope,
   toAIRecommendation,
   toAISummaryResponse,
@@ -38,6 +40,7 @@ import {
   toHistory,
   toRemediationPlanResponse,
   toRuleRecommendation,
+  toScanStatus,
   toScoresResponse,
   toWorkloadScores,
 } from './adapters';
@@ -139,6 +142,10 @@ export class ComplianceClient implements ComplianceApi {
     return this.post<{ scan_id: number; status: string }>('/scans', {
       namespace: namespace ?? null,
     });
+  }
+
+  async getScan(scanId: number): Promise<ScanStatusResponse> {
+    return toScanStatus(await this.get<RawScanStatus>(`/scans/${scanId}`));
   }
 
   async getRuleRecommendation(findingDbId: number): Promise<RuleRecommendation> {

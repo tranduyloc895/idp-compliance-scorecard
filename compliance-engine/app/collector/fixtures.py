@@ -8,6 +8,7 @@ không có cluster). Mỗi thư mục fixture chứa:
   clusterpolicyreports.json   (tùy chọn) List ClusterPolicyReport
   vulnerabilityreports.json   List VulnerabilityReport (Trivy Operator)
   kubebench.json              Output `kube-bench run --json`
+  workloads.json              (tùy chọn) List Deployment/StatefulSet/DaemonSet
 
 Logic parse giữ nguyên của collector thật; chỉ thay phần lấy dữ liệu.
 """
@@ -22,6 +23,7 @@ from typing import Any, Optional
 from app.collector.kubebench import KubeBenchCollector
 from app.collector.kyverno import KyvernoCollector
 from app.collector.trivy import TrivyCollector
+from app.collector.workloads import WorkloadKey, summarize_workload
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +44,14 @@ def _items(path: Path, namespace: Optional[str] = None) -> list[dict]:
     if namespace:
         items = [i for i in items if i.get("metadata", {}).get("namespace") == namespace]
     return items
+
+
+def fixture_workload_specs(fixtures_dir: Path, namespace: Optional[str] = None) -> dict[WorkloadKey, dict[str, Any]]:
+    path = fixtures_dir / "workloads.json"
+    items = _items(path, namespace) if path.is_file() else []
+    return {
+        (i["metadata"].get("namespace"), i["kind"], i["metadata"]["name"]): summarize_workload(i) for i in items
+    }
 
 
 class FixtureKyvernoCollector(KyvernoCollector):

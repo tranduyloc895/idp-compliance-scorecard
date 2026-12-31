@@ -13,7 +13,7 @@ init_aws_context
 if [ "$DRY_RUN" = "1" ]; then
   for p in compliance/postgres-password compliance/gemini-api-key retail/catalog-db-password \
            retail/catalog-db-root-password retail/orders-db-password monitoring/grafana-admin-password \
-           monitoring/telegram-bot-token; do
+           monitoring/telegram-bot-token monitoring/telegram-chat-id; do
     if aws ssm get-parameter --name "$SSM_PREFIX/$p" >/dev/null 2>&1; then log "ssm ok      $SSM_PREFIX/$p"; else warn "ssm missing $SSM_PREFIX/$p"; fi
   done
   log "dry-run: không tạo Secret"
@@ -41,8 +41,26 @@ apply_secret() { # apply_secret <namespace> <name> key=value...
   log "secret $ns/$name"
 }
 
+# apply_secret_file <namespace> <name> <key>: nội dung nhiều dòng đọc từ stdin
+apply_secret_file() {
+  kc create secret generic "$2" -n "$1" --from-file="$3=/dev/stdin" --dry-run=client -o yaml | kc apply -f - >/dev/null
+  log "secret $1/$2"
+}
+
+# In cấu hình Alertmanager; thiếu token hoặc chat id thì bỏ khối telegram.
+render_alertmanager() { # <token> <chat_id>
+  local tmpl="$ROOT/idp-gitops/platform/monitoring/alertmanager.tmpl.yaml"
+  if [ -n "$1" ] && [ -n "$2" ]; then
+    [[ "$2" =~ ^-?[0-9]+$ ]] || die "SSM $SSM_PREFIX/monitoring/telegram-chat-id phải là số"
+    sed "s/__TELEGRAM_CHAT_ID__/$2/" "$tmpl"
+  else
+    sed '/# BEGIN telegram/,/# END telegram/d' "$tmpl"
+  fi
+}
+
 gemini="$(ssm_get compliance/gemini-api-key)"
 telegram="$(ssm_get monitoring/telegram-bot-token)"
+telegram_chat="$(ssm_get monitoring/telegram-chat-id)"
 
 engine_kv=("postgres-user=compliance" "postgres-password=$(req compliance/postgres-password)")
 [ -n "$gemini" ] && engine_kv+=("gemini-api-key=$gemini")
@@ -55,5 +73,7 @@ apply_secret retail-store orders-postgres-secret "password=$(req retail/orders-d
 apply_secret monitoring grafana-admin "admin-user=admin" "admin-password=$(req monitoring/grafana-admin-password)"
 # Alertmanager mount secret này; thiếu thì Pod không chạy. Không có token -> giá trị giả.
 apply_secret monitoring telegram-alertmanager-secret "bot-token=${telegram:-disabled}"
+render_alertmanager "$telegram" "$telegram_chat" | apply_secret_file monitoring alertmanager-config alertmanager.yaml
+[ -n "$telegram" ] && [ -n "$telegram_chat" ] || warn "Alertmanager không có kênh Telegram: thiếu bot token hoặc chat id trong SSM"
 
 log "k8s-secrets: OK"

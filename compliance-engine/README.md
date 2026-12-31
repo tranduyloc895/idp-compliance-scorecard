@@ -7,7 +7,7 @@ Python 3.12 / FastAPI backend cho Continuous Compliance Scorecard. Luồng xử 
 - `normalizer/`: chuyển dữ liệu về Unified Compliance Finding và gộp cùng một check trên Deployment/ReplicaSet/Pod.
 - `scorer/`: chấm điểm theo phạm vi (cluster, namespace, workload, infrastructure) và 4 miền.
 - `recommender/`: khuyến nghị theo rule và bằng AI (Gemini).
-- `api/`: REST API `/api/v1` (scans, scores, findings, recommendations, ai).
+- `api/`: REST API `/api/v1` (scans, scores, findings, recommendations, ai) và `GET /metrics`.
 
 Chạy test: `python -m pytest tests/ -q` (Python ≥ 3.12).
 
@@ -18,8 +18,27 @@ Schema PostgreSQL được khởi tạo lúc startup bằng `Base.metadata.creat
 - **Model mặc định:** `gemini-3.5-flash-lite` (override qua `GEMINI_MODEL`; từ 2026-12-01 Google deprecate `gemini-2.5-flash` và tự động định tuyến sang `gemini-3.5-flash-lite`).
 - **Telemetry & xuất CSV:** mọi lần gọi rule hoặc AI (kể cả lỗi) được ghi vào `recommendations` với `latency_ms`, `model`, `input_tokens`, `output_tokens` (gồm thinking tokens), `estimated_cost_usd`, `scan_id`, `error`. Truy vấn thống kê tại `GET /api/v1/recommendations/records` và xuất CSV tại `GET /api/v1/recommendations/export.csv`.
 - **Cache theo `scan_id`:** Redis cache cho AI summary (`ai:summary:scan:{scan_id}`), remediation plan (`ai:remediation-plan:scan:{scan_id}`) và AI recommendation (`ai_rec:{scan_id}:{finding_id}:{strategy}`) tự làm mới khi có scan mới.
+- **YAML diff:** mỗi khuyến nghị có `diff: {status, text}`, so bản vá với cấu hình workload đã lưu ở lần quét (`recommender/patch_diff.py`). Diff không gồm env, command, args và lệnh exec của probe vì collector cố ý không thu thập. `status`: `changed`, `unchanged`, `new_resource`, `no_context`, `not_comparable`, `withheld`, `invalid_yaml`.
+- **So sánh ba phương án** (`/compare-recommendations`) dùng chung cache với `/ai-recommendation`. Khi đo độ trễ phải thêm `?refresh=true` để gọi Gemini thật.
 - **Health check không tốn token:** `GET /health` gọi `models.get(model=...)` (metadata-only, 0 token, cache 60s), không gọi `generate_content`.
 - **Thực nghiệm rubric offline:** xem `docs/experiments/ai-rubric.md`, bộ mẫu `docs/experiments/sample-findings-20.json` và script `compliance-engine/scripts/run_ai_rubric.py`.
+
+## Số liệu Prometheus (`GET /metrics`)
+
+| Số liệu | Nhãn | Ý nghĩa |
+|---|---|---|
+| `compliance_scans_total` | `result`: valid, invalid, failed | Số lần quét |
+| `compliance_scan_duration_seconds` | – | Thời gian một lần quét |
+| `compliance_last_scan_timestamp_seconds` | – | Lần quét xong gần nhất |
+| `compliance_source_up` | `source` | 1 khi nguồn có dữ liệu |
+| `compliance_score` | `scope`, `workload_namespace`, `workload` | Điểm hợp lệ gần nhất; điểm không hợp lệ bị xóa khỏi số liệu |
+| `compliance_failed_checks` | `severity` | Phép kiểm tra không đạt trên toàn cụm |
+| `compliance_ai_requests_total` | `operation`, `result`: ok, withheld, error | Lần gọi Gemini |
+| `compliance_ai_cache_hits_total` | `operation` | Khuyến nghị lấy từ cache |
+| `compliance_ai_request_duration_seconds` | `operation` | Độ trễ Gemini |
+| `compliance_ai_tokens_total`, `compliance_ai_cost_usd_total` | `direction` (token) | Token và chi phí ước tính |
+
+Các gauge chỉ có giá trị sau lần quét đầu tiên kể từ khi Pod khởi động.
 
 ## Cách chấm điểm
 

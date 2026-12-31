@@ -116,7 +116,7 @@ AWS_PROFILE=idp bash backstage/scripts/deploy.sh <tag>
 
 ## Dashboard & Entity Pages
 
-- **`/compliance`:** điểm cluster và 4 miền, điểm hạ tầng (kube-bench), điểm từng workload, xu hướng điểm (đánh dấu scan không hợp lệ), bảng findings lọc theo `scan_id`, khuyến nghị Rule-based và AI (Gemini) cùng AI Executive Summary.
+- **`/compliance`:** điểm cluster và 4 miền, điểm hạ tầng (kube-bench), điểm từng workload, xu hướng điểm (đánh dấu scan không hợp lệ), bảng findings lọc theo `scan_id`, khuyến nghị Rule-based và AI (Gemini) kèm YAML diff so với cấu hình đang chạy, tab so sánh ba phương án, cùng AI Executive Summary.
 - **Trang entity của Component:**
   - **Overview:** `EntityComplianceCard` đọc annotation `idp.compliance/workload: <namespace>/<deployment>` để hiển thị điểm riêng của đúng workload (không có điểm thì hiện "chưa có dữ liệu", **không** thay bằng điểm cluster); `ArgocdDeploymentSummary` hiện trạng thái Sync/Health trực tiếp từ Argo CD.
   - **Tab CI/CD:** `ArgocdDeploymentLifecycle` + `EntityGithubActionsContent`.

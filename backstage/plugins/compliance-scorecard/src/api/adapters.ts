@@ -13,8 +13,11 @@ import type {
   CompareRecommendationsResponse,
   Finding,
   FindingsResponse,
+  PatchDiff,
+  PatchDiffStatus,
   RemediationPlanResponse,
   RuleRecommendation,
+  ScanStatusResponse,
   ScoreHistoryPoint,
   ScoresResponse,
   WorkloadScoresResponse,
@@ -70,6 +73,20 @@ export interface RawHistoryEnvelope {
   count: number;
 }
 
+/** GET /scans/{id} (chỉ các trường dashboard dùng) */
+export interface RawScanStatus {
+  scan_id: number;
+  status: ScanStatusResponse['status'];
+  valid?: boolean | null;
+  error_message?: string | null;
+}
+
+/** `diff` trong mọi response khuyến nghị */
+export interface RawPatchDiff {
+  status: string;
+  text: string | null;
+}
+
 /** GET /findings/{id}/recommendation */
 export interface RawRuleRecommendation {
   finding_id: string;
@@ -78,6 +95,7 @@ export interface RawRuleRecommendation {
   title: string;
   fix_description: string;
   yaml_fix: string;
+  diff?: RawPatchDiff | null;
   reference: string;
   generated_at: string;
   latency_ms: number;
@@ -93,6 +111,7 @@ export interface RawAIRecommendation {
   model: string;
   root_cause: string;
   yaml_fix: string;
+  diff?: RawPatchDiff | null;
   impact_if_unfixed: string;
   cis_references: string[];
   urgency: AIRecommendation['urgency'];
@@ -206,6 +225,31 @@ export function toWorkloadScores(raw: RawWorkloadScoresEnvelope): WorkloadScores
   };
 }
 
+const DIFF_STATUSES: readonly PatchDiffStatus[] = [
+  'changed',
+  'unchanged',
+  'new_resource',
+  'no_context',
+  'not_comparable',
+  'withheld',
+  'invalid_yaml',
+];
+
+/** Engine cũ không có `diff`, hoặc engine mới hơn có status lạ: bỏ qua thay vì hiện sai. */
+export function toPatchDiff(raw: RawPatchDiff | null | undefined): PatchDiff | null {
+  const status = DIFF_STATUSES.find(s => s === raw?.status);
+  return raw && status ? { status, text: raw.text ?? null } : null;
+}
+
+export function toScanStatus(raw: RawScanStatus): ScanStatusResponse {
+  return {
+    scan_id: raw.scan_id,
+    status: raw.status,
+    valid: raw.valid ?? null,
+    error_message: raw.error_message ?? null,
+  };
+}
+
 export function toRuleRecommendation(raw: RawRuleRecommendation): RuleRecommendation {
   return {
     finding_id: raw.finding_id,
@@ -214,6 +258,7 @@ export function toRuleRecommendation(raw: RawRuleRecommendation): RuleRecommenda
     title: raw.title,
     fix: raw.fix_description,
     yaml_fix: raw.yaml_fix,
+    diff: toPatchDiff(raw.diff),
     reference: raw.reference,
     latency_ms: raw.latency_ms ?? 0,
   };
@@ -226,6 +271,7 @@ export function toAIRecommendation(raw: RawAIRecommendation): AIRecommendation {
     model: raw.model,
     root_cause: raw.root_cause,
     yaml_fix: raw.yaml_fix,
+    diff: toPatchDiff(raw.diff),
     impact_if_unfixed: raw.impact_if_unfixed,
     cis_references: raw.cis_references ?? [],
     urgency: raw.urgency,

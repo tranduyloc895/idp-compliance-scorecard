@@ -43,6 +43,7 @@ class ComplianceAggregator:
 
     def __init__(self, k8s_client: Optional[ApiClient], fixtures_dir: Optional[str] = None) -> None:
         self._k8s_client = None if fixtures_dir else k8s_client
+        self._fixtures_dir = fixtures_dir
         if fixtures_dir:
             # COLLECTOR_MODE=fixtures: đọc file JSON, không cần cluster.
             from pathlib import Path
@@ -102,8 +103,16 @@ class ComplianceAggregator:
             len(all_findings),
             len(deduped),
         )
-        workloads = await collect_workload_specs(self._k8s_client, namespace) if self._k8s_client else {}
-        return CollectionResult(findings=deduped, sources=sources, workloads=workloads)
+        return CollectionResult(findings=deduped, sources=sources, workloads=await self._workload_specs(namespace))
+
+    async def _workload_specs(self, namespace: Optional[str]) -> dict[WorkloadKey, dict[str, Any]]:
+        if self._fixtures_dir:
+            from pathlib import Path
+
+            from app.collector.fixtures import fixture_workload_specs
+
+            return fixture_workload_specs(Path(self._fixtures_dir), namespace)
+        return await collect_workload_specs(self._k8s_client, namespace) if self._k8s_client else {}
 
     def _deduplicate(self, findings: list[RawFinding]) -> list[RawFinding]:
         """

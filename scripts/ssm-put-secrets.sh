@@ -26,6 +26,7 @@ PARAMS=(
   "retail/orders-db-password|ORDERS_DB_PASSWORD|gen"
   "monitoring/grafana-admin-password|GRAFANA_ADMIN_PASSWORD|gen"
   "monitoring/telegram-bot-token|TELEGRAM_BOT_TOKEN|optional"
+  "monitoring/telegram-chat-id|TELEGRAM_CHAT_ID|optional"
   "backstage/github-client-id|GITHUB_OAUTH_CLIENT_ID|optional"
   "backstage/github-client-secret|GITHUB_OAUTH_CLIENT_SECRET|optional"
   "backstage/scaffolder-token|GITHUB_SCAFFOLDER_TOKEN|optional"

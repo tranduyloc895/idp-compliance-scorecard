@@ -37,6 +37,7 @@ import { useWorkloadScores } from '../../hooks/useWorkloadScores';
 import { useApi } from '@backstage/core-plugin-api';
 import { complianceApiRef } from '../../api/ref';
 import type { Finding } from '../../api/ComplianceApi';
+import { scanMessage, waitForScan } from '../../api/waitForScan';
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -132,9 +133,14 @@ export function CompliancePage() {
   const handleScan = async () => {
     setScanning(true);
     try {
-      const result = await client.triggerScan();
-      setSnackMsg(`✅ Scan triggered (ID: ${result.scan_id}). Results in ~30s.`);
-      setTimeout(() => { refreshScores(); refreshFindings(); wl.refresh(); }, 5000);
+      const { scan_id } = await client.triggerScan();
+      const scan = await waitForScan(client, scan_id);
+      setSnackMsg(scanMessage(scan));
+      if (scan.status === 'completed') {
+        refreshScores();
+        refreshFindings();
+        wl.refresh();
+      }
     } catch (e: any) {
       setSnackMsg(`❌ Scan failed: ${e?.message}`);
     } finally {
